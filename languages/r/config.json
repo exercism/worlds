@@ -1,0 +1,14 @@
+{
+  "title": "R",
+  "main": "main.R",
+  "test_runner": true,
+  "library": {
+    "template": "library.R.tmpl",
+    "file": "{{.World}}.R"
+  },
+  "starter": "main.R.tmpl",
+  "editor": {
+    "keywords": "if else repeat while for in next break function return TRUE FALSE NULL NA Inf NaN source library",
+    "comment": "#"
+  }
+}

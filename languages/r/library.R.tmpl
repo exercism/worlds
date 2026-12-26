@@ -1,0 +1,16 @@
+source("interop.R")
+{{define "call"}}exec_interop("{{.Name}}"{{range .Args}}, {{.Name}}{{end}}){{end -}}
+{{range .Functions}}
+# {{.Description}}
+{{.Name}} <- function({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name}}{{end}}) {
+{{- if eq .Returns "number"}}
+  as.numeric({{template "call" .}})
+{{- else if eq .Returns "boolean"}}
+  {{template "call" .}} == "true"
+{{- else if .Returns}}
+  {{template "call" .}}
+{{- else}}
+  invisible({{template "call" .}})
+{{- end}}
+}
+{{end}}
