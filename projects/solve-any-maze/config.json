@@ -1,0 +1,34 @@
+{
+  "world": "maze",
+  "title": "Solve any maze",
+  "blurb": "Write one program that finds its way through every maze.",
+  "functions": [
+    "move",
+    "turn_left",
+    "turn_right",
+    "can_move",
+    "can_turn_left",
+    "can_turn_right"
+  ],
+  "stub": [],
+  "tasks": [
+    {
+      "slug": "follow-a-corridor",
+      "name": "Follow a corridor",
+      "scenarios": [
+        "straight-down",
+        "left-turn",
+        "right-turn"
+      ]
+    },
+    {
+      "slug": "solve-any-maze",
+      "name": "Solve any maze",
+      "scenarios": [
+        "forks",
+        "dead-ends",
+        "winding"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "world": "maze",
+  "title": "Solve the maze",
+  "blurb": "Walk one fixed maze by giving the character each instruction.",
+  "functions": [
+    "move",
+    "turn_left",
+    "turn_right"
+  ],
+  "stub": [
+    "move",
+    "move",
+    "turn_left"
+  ],
+  "tasks": [
+    {
+      "slug": "solve-the-maze",
+      "name": "Solve the maze",
+      "scenarios": [
+        "first-maze"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,252 @@
+// Package engine hosts a world for one run of a student's code: it creates the
+// pipes, starts and stops the student's program, runs the world's rules inside
+// itself, and writes the record of the run.
+package engine
+
+import (
+	"encoding/json"
+	"fmt"
+	"io/fs"
+	"path"
+	"sort"
+	"strings"
+
+	worlds "github.com/exercism/worlds"
+)
+
+// Name is a snake_case name from a world's functions.
+type Name string
+
+func (n Name) Camel() string {
+	parts := strings.Split(string(n), "_")
+	for i := 1; i < len(parts); i++ {
+		parts[i] = capitalise(parts[i])
+	}
+	return strings.Join(parts, "")
+}
+
+func (n Name) Pascal() string { return capitalise(n.Camel()) }
+
+// Predicate drops a leading "is_", for languages that mark a boolean function another way.
+func (n Name) Predicate() Name { return Name(strings.TrimPrefix(string(n), "is_")) }
+
+func capitalise(text string) string {
+	if text == "" {
+		return text
+	}
+	return strings.ToUpper(text[:1]) + text[1:]
+}
+
+type Arg struct {
+	Name Name   `json:"name"`
+	Type string `json:"type"`
+}
+
+type Function struct {
+	Name        Name   `json:"name"`
+	Args        []Arg  `json:"args"`
+	Returns     string `json:"returns"`
+	Description string `json:"description"`
+}
+
+type Scenario struct {
+	Slug        string          `json:"slug"`
+	Name        string          `json:"name"`
+	Description string          `json:"description"`
+	Initial     json.RawMessage `json:"initial"`
+}
+
+// World is what a world's script says about itself.
+type World struct {
+	Slug      string     `json:"slug"`
+	Title     string     `json:"title"`
+	Blurb     string     `json:"blurb"`
+	Functions []Function `json:"functions"`
+	Scenarios []Scenario `json:"scenarios"`
+}
+
+func (w *World) Function(name string) *Function {
+	for i := range w.Functions {
+		if string(w.Functions[i].Name) == name {
+			return &w.Functions[i]
+		}
+	}
+	return nil
+}
+
+type Task struct {
+	Slug      string   `json:"slug"`
+	Name      string   `json:"name"`
+	Bonus     bool     `json:"bonus,omitempty"`
+	Scenarios []string `json:"scenarios"`
+}
+
+type Project struct {
+	Slug         string   `json:"slug"`
+	WorldSlug    string   `json:"world"`
+	Title        string   `json:"title"`
+	Blurb        string   `json:"blurb"`
+	Functions    []string `json:"functions"`
+	Stub         []string `json:"stub"`
+	Tasks        []Task   `json:"tasks"`
+	Instructions string   `json:"instructions"`
+	World        *World   `json:"-"`
+}
+
+func (p *Project) ScenarioSlugs() []string {
+	slugs := []string{}
+	for _, task := range p.Tasks {
+		slugs = append(slugs, task.Scenarios...)
+	}
+	return slugs
+}
+
+type TemplateFile struct {
+	Template string `json:"template"`
+	File     string `json:"file"`
+}
+
+type Language struct {
+	Slug  string `json:"slug"`
+	Title string `json:"title"`
+	Main  string `json:"main"`
+	// Host says what runs the language: "engine" (the default), or "browser"
+	// for a language that the website runs in the page.
+	Host    string         `json:"host"`
+	Build   []string       `json:"build"`
+	Run     []string       `json:"run"`
+	Library TemplateFile   `json:"library"`
+	Starter string         `json:"starter"`
+	Extra   []TemplateFile `json:"extra"`
+}
+
+func (l *Language) RunsInBrowser() bool { return l.Host == "browser" }
+
+var languageOrder = []string{"ruby", "go", "bash", "csharp", "fsharp", "javascript"}
+
+type Catalog struct {
+	// Files holds languages/ and projects/.
+	Files fs.FS
+	// Bundle returns a world's script.
+	Bundle    func(world string) (string, error)
+	Projects  []*Project
+	Languages []*Language
+	worlds    map[string]*World
+}
+
+// Embedded is the catalog built into the engine.
+func Embedded() (*Catalog, error) {
+	return Load(worlds.Files, func(world string) (string, error) {
+		script, err := fs.ReadFile(worlds.Files, path.Join("dist", "worlds", world+".js"))
+		return string(script), err
+	})
+}
+
+func Load(files fs.FS, bundle func(world string) (string, error)) (*Catalog, error) {
+	catalog := &Catalog{Files: files, Bundle: bundle, worlds: map[string]*World{}}
+
+	entries, err := fs.ReadDir(files, "projects")
+	if err != nil {
+		return nil, err
+	}
+	for _, entry := range entries {
+		project := &Project{Slug: entry.Name()}
+		if err := catalog.readJSON(path.Join("projects", project.Slug, "config.json"), project); err != nil {
+			return nil, err
+		}
+		instructions, err := fs.ReadFile(files, path.Join("projects", project.Slug, "instructions.md"))
+		if err != nil {
+			return nil, err
+		}
+		project.Instructions = string(instructions)
+		if project.World, err = catalog.World(project.WorldSlug); err != nil {
+			return nil, err
+		}
+		catalog.Projects = append(catalog.Projects, project)
+	}
+	// Projects are listed by world, and within a world by how much they ask for.
+	sort.SliceStable(catalog.Projects, func(i, j int) bool {
+		a, b := catalog.Projects[i], catalog.Projects[j]
+		if a.WorldSlug != b.WorldSlug {
+			return a.WorldSlug < b.WorldSlug
+		}
+		return len(a.Functions) < len(b.Functions)
+	})
+
+	for _, slug := range languageOrder {
+		language := &Language{Slug: slug}
+		if err := catalog.readJSON(path.Join("languages", slug, "config.json"), language); err != nil {
+			return nil, err
+		}
+		catalog.Languages = append(catalog.Languages, language)
+	}
+	return catalog, nil
+}
+
+func (c *Catalog) World(slug string) (*World, error) {
+	if known, ok := c.worlds[slug]; ok {
+		return known, nil
+	}
+	script, err := c.script(slug)
+	if err != nil {
+		return nil, err
+	}
+	described := &World{}
+	if err := script.invokeInto(described, "describe"); err != nil {
+		return nil, err
+	}
+	c.worlds[slug] = described
+	return described, nil
+}
+
+func (c *Catalog) Worlds() []*World {
+	worlds := []*World{}
+	for _, project := range c.Projects {
+		if len(worlds) == 0 || worlds[len(worlds)-1] != project.World {
+			worlds = append(worlds, project.World)
+		}
+	}
+	return worlds
+}
+
+func (c *Catalog) script(slug string) (*worldScript, error) {
+	bundle, err := c.Bundle(slug)
+	if err != nil {
+		return nil, fmt.Errorf("the %s world has no script: %w", slug, err)
+	}
+	return loadWorld(slug, bundle)
+}
+
+func (c *Catalog) readJSON(name string, into any) error {
+	content, err := fs.ReadFile(c.Files, name)
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(content, into); err != nil {
+		return fmt.Errorf("%s: %w", name, err)
+	}
+	return nil
+}
+
+func (c *Catalog) Project(slug string) *Project {
+	for _, project := range c.Projects {
+		if project.Slug == slug {
+			return project
+		}
+	}
+	return nil
+}
+
+func (c *Catalog) Language(slug string) *Language {
+	for _, language := range c.Languages {
+		if language.Slug == slug {
+			return language
+		}
+	}
+	return nil
+}
+
+func (c *Catalog) Example(project *Project, language *Language) string {
+	content, _ := fs.ReadFile(c.Files, path.Join("projects", project.Slug, ".meta", "examples", language.Slug, language.Main))
+	return string(content)
+}

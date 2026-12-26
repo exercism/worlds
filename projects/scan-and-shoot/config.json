@@ -1,0 +1,33 @@
+{
+  "world": "space-invaders",
+  "title": "Scan and shoot",
+  "blurb": "Write one program that clears every fleet of aliens.",
+  "functions": [
+    "move_left",
+    "move_right",
+    "shoot",
+    "is_alien_above"
+  ],
+  "stub": [],
+  "tasks": [
+    {
+      "slug": "clear-the-fleets",
+      "name": "Clear the fleets",
+      "scenarios": [
+        "two-rows",
+        "sparse",
+        "crowded",
+        "late-start",
+        "zigzag"
+      ]
+    },
+    {
+      "slug": "stacked-aliens",
+      "name": "Stacked aliens",
+      "bonus": true,
+      "scenarios": [
+        "stacks"
+      ]
+    }
+  ]
+}

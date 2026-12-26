@@ -2,4 +2,7 @@ package main
 
 func main() {
 	// Write your solution here.
+{{- range .Stub}}
+	{{.Name.Camel}}()
+{{- end}}
 }

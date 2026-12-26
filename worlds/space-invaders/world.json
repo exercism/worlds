@@ -1,8 +1,0 @@
-{
-  "title": "Space Invaders",
-  "blurb": "Move a laser cannon and shoot down the aliens above it.",
-  "projects": [
-    "shoot-the-aliens",
-    "scan-and-shoot"
-  ]
-}

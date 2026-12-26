@@ -1,0 +1,21 @@
+{
+  "world": "space-invaders",
+  "title": "Shoot the aliens",
+  "blurb": "Shoot down one fixed row of aliens.",
+  "functions": [
+    "move_right",
+    "shoot"
+  ],
+  "stub": [
+    "move_right"
+  ],
+  "tasks": [
+    {
+      "slug": "shoot-the-aliens",
+      "name": "Shoot the aliens",
+      "scenarios": [
+        "one-row"
+      ]
+    }
+  ]
+}

@@ -25,8 +25,11 @@ jobs:
       - name: Vet
         run: go vet ./...
 
-      - name: Test
+      - name: Check that dist/ and generated/ are up to date
+        run: go run ./cmd/build -check
+
+      - name: Test, which runs every scenario through the engine
         run: go test ./...
 
-      - name: Check that generated/ is up to date
-        run: go run ./tool generate -check
+      - name: Check the TypeScript's types
+        run: npx --yes --package typescript@5.9 tsc -p .

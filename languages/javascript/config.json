@@ -1,0 +1,10 @@
+{
+  "title": "JavaScript",
+  "main": "main.js",
+  "host": "browser",
+  "library": {
+    "template": "library.d.ts.tmpl",
+    "file": "{{.World}}.d.ts"
+  },
+  "starter": "main.js.tmpl"
+}

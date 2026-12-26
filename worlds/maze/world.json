@@ -1,8 +1,0 @@
-{
-  "title": "Maze",
-  "blurb": "Guide a character through a maze, one step at a time.",
-  "projects": [
-    "solve-basic",
-    "solve-any"
-  ]
-}

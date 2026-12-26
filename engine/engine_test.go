@@ -1,0 +1,102 @@
+package engine
+
+import (
+	"os/exec"
+	"path/filepath"
+	"testing"
+
+	"os"
+)
+
+func embedded(t *testing.T) *Catalog {
+	catalog, err := Embedded()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return catalog
+}
+
+func TestEveryProjectFitsItsWorld(t *testing.T) {
+	for _, project := range embedded(t).Projects {
+		scenarios := map[string]bool{}
+		for _, scenario := range project.World.Scenarios {
+			scenarios[scenario.Slug] = true
+		}
+		if len(project.ScenarioSlugs()) == 0 {
+			t.Errorf("%s has no scenarios", project.Slug)
+		}
+		for _, slug := range project.ScenarioSlugs() {
+			if !scenarios[slug] {
+				t.Errorf("%s uses the scenario %s, which the %s world doesn't have", project.Slug, slug, project.WorldSlug)
+			}
+		}
+		for _, name := range append(append([]string{}, project.Functions...), project.Stub...) {
+			if project.World.Function(name) == nil {
+				t.Errorf("%s uses the function %s, which the %s world doesn't have", project.Slug, name, project.WorldSlug)
+			}
+		}
+	}
+}
+
+func TestEveryProjectHasAnExampleInEveryLanguage(t *testing.T) {
+	catalog := embedded(t)
+	for _, project := range catalog.Projects {
+		for _, language := range catalog.Languages {
+			if catalog.Example(project, language) == "" {
+				t.Errorf("%s has no example in %s", project.Slug, language.Slug)
+			}
+		}
+	}
+}
+
+// A browser runs newer JavaScript than the engine does, so every scenario of
+// every project is run here through the engine itself, with a real program on
+// the other end of the pipes. Bash is the language most machines have.
+func TestEveryScenarioThroughTheEngine(t *testing.T) {
+	if _, err := exec.LookPath("bash"); err != nil {
+		t.Skip("bash isn't installed")
+	}
+	catalog := embedded(t)
+	bash := catalog.Language("bash")
+
+	for _, project := range catalog.Projects {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, bash.Main), []byte(catalog.Example(project, bash)), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		result, err := catalog.Run(project, bash, dir)
+		if err != nil {
+			t.Fatalf("%s: %v", project.Slug, err)
+		}
+		if len(result.Scenarios) != len(project.ScenarioSlugs()) {
+			t.Errorf("%s: ran %d scenarios of %d", project.Slug, len(result.Scenarios), len(project.ScenarioSlugs()))
+		}
+		for _, scenario := range result.Scenarios {
+			if scenario.Status != "pass" {
+				t.Errorf("%s, %s: %s (%s) %s", project.Slug, scenario.Slug, scenario.Status, scenario.Message, scenario.Stderr)
+			}
+		}
+	}
+}
+
+func TestAWorldErrorFailsTheScenarioOnItsLine(t *testing.T) {
+	if _, err := exec.LookPath("bash"); err != nil {
+		t.Skip("bash isn't installed")
+	}
+	catalog := embedded(t)
+	project, bash := catalog.Project("shoot-the-aliens"), catalog.Language("bash")
+	dir := t.TempDir()
+	code := "source ./space_invaders.sh\n\nmove_right\nshoot\nshoot\n"
+	if err := os.WriteFile(filepath.Join(dir, bash.Main), []byte(code), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	result, err := catalog.Run(project, bash, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	scenario := result.Scenarios[0]
+	if result.Status != "fail" || scenario.Line != 5 || scenario.Error == nil || scenario.Error.Kind != "world" {
+		t.Fatalf("expected a world error on line 5, got %+v", scenario)
+	}
+}
