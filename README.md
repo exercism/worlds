@@ -10,7 +10,10 @@ It has two worlds, two projects in each, and six languages: Ruby, Go, Bash, C#, 
 
 ## Running it
 
-You need Go, and the toolchain of each language you want to run (Ruby, Go, Bash, and the .NET SDK for C# and F#).
+You need Go.
+Ruby and Go run inside their test runners' Docker images, so they need Docker and the two images.
+"Running a language in its test runner's image" below says how to build them.
+Bash, C# and F# run with the toolchain on your machine (Bash, and the .NET SDK).
 JavaScript needs nothing, because it runs in the page.
 
 ```
@@ -46,6 +49,8 @@ go run ./cmd/engine examples
 2. If the language has a build command, the engine runs it once.
 3. The engine loads the world's script from `dist/worlds/` into goja.
 4. For each scenario, the engine creates two named pipes and starts the student's program with their paths in `INTEROP_CALLS` and `INTEROP_REPLIES`.
+   If the language's test runner can run a program, the engine starts it by calling the runner's `bin/run-program.sh` with the folder.
+   Otherwise it uses the `run` command in the language's `config.json`.
 5. Each library function sends one tab-separated line: the function's name, the student's line number, then the arguments.
 6. The engine passes the call to the world's rules and sends back their reply: `ok` and a value, `error` and a reason, or `done`.
    On `error` the interop layer stops the student's program with exit code 1.
@@ -126,6 +131,7 @@ A syntax or compile error has nothing before it, so its tooltip shows straight a
 ## What a test runner adds
 
 The engine starts the student's program through the language's test runner, when the language has one that can run a program.
+The engine sits inside the test runner's container and calls the runner's `bin/run-program.sh`.
 The runner writes events to the calls pipe.
 An event is `@` and its type, then a JSON object, separated by a tab.
 The runners send a line number between the two today, and the engine reads either form.
@@ -144,15 +150,71 @@ Each feature in the `programs` group adds something to the record:
 A runner reports a variable's change with the line after the one that made it.
 The session moves each change back onto the line that made it.
 
-No deployed test runner can run a program yet, so two languages have a stand-in for their runner's `bin/run-program.sh`:
+No deployed test runner can run a program yet.
+Two test runners have the script on a branch:
 
-- Ruby's, in `languages/ruby/runner/`, has all three features.
-- Go's, in `languages/go/runner/`, has `structured_errors`.
+- Ruby's has all three features, each on its own branch.
+- Go's has `structured_errors`.
   It builds the student's code itself, so that a compile error comes back as data.
 
 The browser host does the same job for JavaScript, with all three features.
 For Bash, C# and F#, the output arrives as one block, and a syntax error or an exception goes to the Output panel with the line marked if the engine can find one in the error text.
 An error from a world's rules, such as walking into a wall, has a line in every language, because every call carries its line number.
+
+## Running a language in its test runner's image
+
+In production the engine sits inside the language's test runner container.
+On your machine it has to get there first, because a named pipe made on a Mac can't be shared with a container.
+So for a language with `"test_runner": true` in its `config.json`, the engine on your machine does this for each run:
+
+1. It builds itself for Linux with `go build`, once, and keeps the binary in your cache folder.
+   This step needs the engine to be started from inside the repo, as `go run ./cmd/engine`, `go run ./cmd/playground` and `go test ./...` are.
+2. It starts a container from the image named `worlds/<slug>-test-runner`, with no network.
+   It mounts three things into it: the Linux engine, the student's folder at `/solution`, and a copy of `languages/`, `projects/` and each world's script.
+3. The engine in the container runs `engine run`, which starts the student's program through `/opt/test-runner/bin/run-program.sh` and prints the result as JSON.
+4. The engine on your machine reads that result.
+   Docker removes the container.
+
+The playground, `engine test`, `engine examples` and the tests all go through this, so nothing else changes for them.
+`engine/image.go` holds all of it, and none of it runs in production.
+
+### Building an image
+
+Build the image from a checkout of the test runner, on the branch that has `bin/run-program.sh`, and give it the name the engine looks for:
+
+```
+docker build -t worlds/<slug>-test-runner <path to the test runner's checkout>
+```
+
+For example, `docker build -t worlds/ruby-test-runner ~/Code/exercism/ruby-test-runner`.
+Build it again after each change to the runner, because the image holds a copy of the runner's files.
+If Docker has no image with that name, the run will stop with a message that names the image.
+
+### What the engine asks of `bin/run-program.sh`
+
+- The engine runs `/opt/test-runner/bin/run-program.sh /solution`, so the script must be executable and the image must keep the runner in `/opt/test-runner`.
+- The engine runs the script once for each scenario, with `INTEROP_CALLS` and `INTEROP_REPLIES` set to the two pipes' paths, and with `/solution` as the working directory.
+- `/solution` holds the student's file, the interop layer, the world's library and the language's other files, all written by the engine before the first scenario.
+  The script can write there.
+- The script builds the program if the language needs that, runs it, and exits with the program's exit code.
+- Each call has 10 seconds, and the build is part of them.
+  After 10 seconds the engine sends `SIGTERM` to the script's process group, and `SIGKILL` half a second later.
+- The engine keeps what the script prints to stdout and stderr as the program's output.
+
+### Adding a language that runs this way
+
+1. Add `languages/<slug>/config.json` with `"test_runner": true` and no `build` or `run`.
+   `languages/ruby/config.json` and `languages/go/config.json` are the models.
+2. Add the interop layer in `languages/<slug>/files/`, and the library and starter templates.
+3. Add the slug to `languageOrder` in `engine/catalog.go`.
+4. Add an example solution for each project in `projects/<project>/.meta/examples/<slug>/`.
+5. Run `go run ./cmd/build`, which writes the language's libraries to `generated/`.
+6. Build the image, as above.
+7. Run `go run ./cmd/engine examples` and `go test ./...`.
+   Both run every project's example in the language through its image.
+   On a machine with no image for the language, such as CI, the test skips that language.
+
+To see what the script does on its own, start a shell in the image with `docker run --rm -it --entrypoint sh worlds/<slug>-test-runner`.
 
 ## Solving a project in your own editor
 
@@ -184,12 +246,14 @@ Then run `go run ./cmd/build`, which rewrites the library for every language.
 To add a world, add its folder under `worlds/`, then list it in `worlds/index.ts` and its animator in `playground/animators.ts`.
 
 To add a language, add its folder under `languages/` and list it in `engine/catalog.go`.
+"Adding a language that runs this way" above has the steps for a language that runs in its test runner's image.
 
 ## What the MVP leaves out
 
 - The engine runs on macOS and Linux only, because it uses Unix named pipes.
-- It runs code directly on your machine, with no sandbox.
-- Nothing connects it to the Exercism website, the test runners or the `exercism` CLI.
+- Bash, C# and F# run directly on your machine, with no sandbox.
+- A test runner's script builds the program again for each scenario, and the build counts towards the scenario's 10 seconds.
+- Nothing connects it to the Exercism website or the `exercism` CLI.
 - Arguments and return values are numbers, strings and booleans, and a string can't contain a tab or a new line.
 - In Bash, a function that returns a number or a string prints it, so calling it inside `$(...)` runs it in a subshell.
 - In the browser, the worker stops a run after 10 seconds, between two lines, and keeps what happened up to then.

@@ -17,12 +17,20 @@ const usage = `Usage:
   engine new <project> <language> <folder>    Create a folder to solve a project in
   engine test [-json] [<folder>]              Run the solution in a folder against the project's scenarios
   engine examples                             Run every project's example solution in every language
+  engine run <project> <language> <folder>    Run the code in a folder from inside a test runner's container,
+                                              and print the result as JSON
 `
 
 func main() {
 	if len(os.Args) < 2 {
 		fmt.Print(usage)
 		os.Exit(2)
+	}
+	if os.Args[1] == "run" {
+		if err := run(os.Args[2:]); err != nil {
+			fail(err)
+		}
+		return
 	}
 	catalog, err := engine.Embedded()
 	if err != nil {
@@ -124,6 +132,36 @@ func test(catalog *engine.Catalog, args []string) error {
 		os.Exit(1)
 	}
 	return nil
+}
+
+// run is how the engine is started inside a test runner's container. It starts
+// the student's program through the runner's bin/run-program.sh.
+func run(args []string) error {
+	flags := flag.NewFlagSet("run", flag.ExitOnError)
+	runner := flags.String("runner", "/opt/test-runner", "the folder of the test runner in this container")
+	files := flags.String("files", "", "a folder that holds languages/, projects/ and dist/, to use in place of the ones built into the engine")
+	flags.Parse(args)
+	if flags.NArg() != 3 {
+		return fmt.Errorf("run needs a project, a language and a folder")
+	}
+
+	catalog, err := engine.Embedded()
+	if *files != "" {
+		catalog, err = engine.Built(os.DirFS(*files))
+	}
+	if err != nil {
+		return err
+	}
+	catalog.TestRunner = *runner
+	project, language := catalog.Project(flags.Arg(0)), catalog.Language(flags.Arg(1))
+	if project == nil || language == nil {
+		return fmt.Errorf("unknown project or language")
+	}
+	result, err := catalog.Run(project, language, flags.Arg(2))
+	if err != nil {
+		return err
+	}
+	return json.NewEncoder(os.Stdout).Encode(result)
 }
 
 func printResult(project *engine.Project, language *engine.Language, result *engine.Result) {

@@ -1,11 +1,7 @@
 {
   "title": "Ruby",
   "main": "main.rb",
-  "run": [
-    "ruby",
-    "{{runner}}/run-program.rb",
-    "."
-  ],
+  "test_runner": true,
   "library": {
     "template": "library.rb.tmpl",
     "file": "{{.World}}.rb"

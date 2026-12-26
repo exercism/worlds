@@ -114,14 +114,15 @@ type Language struct {
 	Main  string `json:"main"`
 	// Host says what runs the language: "engine" (the default), or "browser"
 	// for a language that the website runs in the page.
-	Host  string   `json:"host"`
-	Build []string `json:"build"`
-	Run   []string `json:"run"`
-	// RunnerBuild builds the language's stand-in for its test runner, when it needs building.
-	RunnerBuild []string       `json:"runner_build"`
-	Library     TemplateFile   `json:"library"`
-	Starter     string         `json:"starter"`
-	Extra       []TemplateFile `json:"extra"`
+	Host string `json:"host"`
+	// TestRunner says that the language's test runner has bin/run-program.sh,
+	// so the engine starts a program through it and needs no Build or Run.
+	TestRunner bool           `json:"test_runner"`
+	Build      []string       `json:"build"`
+	Run        []string       `json:"run"`
+	Library    TemplateFile   `json:"library"`
+	Starter    string         `json:"starter"`
+	Extra      []TemplateFile `json:"extra"`
 }
 
 func (l *Language) RunsInBrowser() bool { return l.Host == "browser" }
@@ -132,16 +133,22 @@ type Catalog struct {
 	// Files holds languages/ and projects/.
 	Files fs.FS
 	// Bundle returns a world's script.
-	Bundle    func(world string) (string, error)
-	Projects  []*Project
-	Languages []*Language
-	worlds    map[string]*World
+	Bundle func(world string) (string, error)
+	// TestRunner is the folder of the test runner that the engine sits inside,
+	// such as /opt/test-runner. It is empty on a developer's machine.
+	TestRunner string
+	Projects   []*Project
+	Languages  []*Language
+	worlds     map[string]*World
 }
 
 // Embedded is the catalog built into the engine.
-func Embedded() (*Catalog, error) {
-	return Load(worlds.Files, func(world string) (string, error) {
-		script, err := fs.ReadFile(worlds.Files, path.Join("dist", "worlds", world+".js"))
+func Embedded() (*Catalog, error) { return Built(worlds.Files) }
+
+// Built is a catalog read from files that hold each world's script in dist/, as the repo does after a build.
+func Built(files fs.FS) (*Catalog, error) {
+	return Load(files, func(world string) (string, error) {
+		script, err := fs.ReadFile(files, path.Join("dist", "worlds", world+".js"))
 		return string(script), err
 	})
 }

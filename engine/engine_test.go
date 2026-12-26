@@ -143,3 +143,36 @@ func TestRunnerEventsBecomeOneOrderedRecord(t *testing.T) {
 		t.Errorf("unexpected features: %+v", features)
 	}
 }
+
+// CI has no test runner images, so a language is run here only on a machine that has built its image.
+func TestEveryExampleThroughItsTestRunnerImage(t *testing.T) {
+	catalog := embedded(t)
+	for _, language := range catalog.Languages {
+		if !language.TestRunner {
+			continue
+		}
+		t.Run(language.Slug, func(t *testing.T) {
+			if _, err := language.ImageArchitecture(); err != nil {
+				t.Skip(err)
+			}
+			for _, project := range catalog.Projects {
+				dir := t.TempDir()
+				if err := os.WriteFile(filepath.Join(dir, language.Main), []byte(catalog.Example(project, language)), 0o644); err != nil {
+					t.Fatal(err)
+				}
+				result, err := catalog.Run(project, language, dir)
+				if err != nil {
+					t.Fatalf("%s: %v", project.Slug, err)
+				}
+				if len(result.Scenarios) != len(project.ScenarioSlugs()) {
+					t.Errorf("%s: ran %d scenarios of %d", project.Slug, len(result.Scenarios), len(project.ScenarioSlugs()))
+				}
+				for _, scenario := range result.Scenarios {
+					if scenario.Status != "pass" {
+						t.Errorf("%s, %s: %s (%s) %s", project.Slug, scenario.Slug, scenario.Status, scenario.Message, scenario.Stderr)
+					}
+				}
+			}
+		})
+	}
+}

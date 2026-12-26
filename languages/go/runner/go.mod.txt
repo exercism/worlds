@@ -1,5 +1,0 @@
-module run-program
-
-go 1.26.0
-
-toolchain go1.26.12

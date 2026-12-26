@@ -5,10 +5,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"io/fs"
 	"os"
 	"os/exec"
-	"path"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -83,6 +81,9 @@ func (c *Catalog) Run(project *Project, language *Language, dir string) (*Result
 	if language.RunsInBrowser() {
 		return nil, fmt.Errorf("%s runs in the browser, so the engine doesn't run it", language.Title)
 	}
+	if language.TestRunner && c.TestRunner == "" {
+		return c.runInImage(project, language, dir)
+	}
 	library, err := c.Library(project.World, language)
 	if err != nil {
 		return nil, err
@@ -103,7 +104,7 @@ func (c *Catalog) Run(project *Project, language *Language, dir string) (*Result
 		}
 	}
 
-	runner, err := c.runnerDir(language)
+	command, err := c.command(language, dir)
 	if err != nil {
 		return nil, err
 	}
@@ -115,7 +116,7 @@ func (c *Catalog) Run(project *Project, language *Language, dir string) (*Result
 	features := noFeatures()
 	scenarios := []json.RawMessage{}
 	for _, slug := range project.ScenarioSlugs() {
-		scenario, launched, err := runScenario(script, project, language, slug, dir, runner)
+		scenario, launched, err := runScenario(script, project, language, slug, dir, command)
 		if err != nil {
 			return nil, err
 		}
@@ -147,9 +148,22 @@ func build(language *Language, dir string) (string, error) {
 	return strings.TrimSpace(output.String()), err
 }
 
+// command is what starts the student's program: the test runner's script when
+// the language has one, and the language's own command otherwise.
+func (c *Catalog) command(language *Language, dir string) ([]string, error) {
+	if !language.TestRunner {
+		return language.Run, nil
+	}
+	input, err := filepath.Abs(dir)
+	if err != nil {
+		return nil, err
+	}
+	return []string{filepath.Join(c.TestRunner, "bin", "run-program.sh"), input}, nil
+}
+
 func noFeatures() Features { return Features{Tests: []string{}, Programs: []string{}} }
 
-func runScenario(script *worldScript, project *Project, language *Language, slug, dir, runner string) (json.RawMessage, Features, error) {
+func runScenario(script *worldScript, project *Project, language *Language, slug, dir string, command []string) (json.RawMessage, Features, error) {
 	features := noFeatures()
 	if _, err := script.invoke("start", slug, project.Functions); err != nil {
 		return nil, features, err
@@ -161,10 +175,6 @@ func runScenario(script *worldScript, project *Project, language *Language, slug
 	}
 	defer p.Close()
 
-	command := make([]string, len(language.Run))
-	for i, part := range language.Run {
-		command[i] = strings.ReplaceAll(part, "{{runner}}", runner)
-	}
 	cmd := exec.Command(command[0], command[1:]...)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), "INTEROP_CALLS="+p.Calls, "INTEROP_REPLIES="+p.Replies)
@@ -318,41 +328,4 @@ func errorLine(language *Language, output string) int {
 		return line
 	}
 	return 0
-}
-
-// runnerDir writes the language's stand-in for its test runner, if it has one,
-// to a folder outside the student's, builds it if it needs building, and
-// returns that folder. A file's ".txt" ending is dropped: it keeps Go source
-// out of this repo's own build.
-func (c *Catalog) runnerDir(language *Language) (string, error) {
-	source := path.Join("languages", language.Slug, "runner")
-	entries, _ := fs.ReadDir(c.Files, source)
-	if len(entries) == 0 {
-		return "", nil
-	}
-	cache, err := os.UserCacheDir()
-	if err != nil {
-		return "", err
-	}
-	dir := filepath.Join(cache, "exercism-worlds", "runners", language.Slug)
-	files := map[string]string{}
-	for _, entry := range entries {
-		content, err := fs.ReadFile(c.Files, path.Join(source, entry.Name()))
-		if err != nil {
-			return "", err
-		}
-		files[strings.TrimSuffix(entry.Name(), ".txt")] = string(content)
-	}
-	if err := WriteFiles(dir, files); err != nil {
-		return "", err
-	}
-
-	if len(language.RunnerBuild) > 0 {
-		cmd := exec.Command(language.RunnerBuild[0], language.RunnerBuild[1:]...)
-		cmd.Dir = dir
-		if output, err := cmd.CombinedOutput(); err != nil {
-			return "", fmt.Errorf("the %s runner didn't build: %s", language.Title, strings.TrimSpace(string(output)))
-		}
-	}
-	return dir, nil
 }
