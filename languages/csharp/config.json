@@ -1,19 +1,7 @@
 {
   "title": "C#",
   "main": "Program.cs",
-  "build": [
-    "dotnet",
-    "build",
-    "--nologo",
-    "-v",
-    "quiet",
-    "-o",
-    ".build"
-  ],
-  "run": [
-    "dotnet",
-    ".build/project.dll"
-  ],
+  "test_runner": true,
   "library": {
     "template": "Library.cs.tmpl",
     "file": "{{.World.Pascal}}.cs"

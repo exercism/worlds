@@ -118,7 +118,8 @@ func TestAWorldErrorFailsTheScenarioOnItsLine(t *testing.T) {
 }
 
 // A test runner reports a variable's change with the line after the one that
-// made it, and may send a line number beside the JSON or leave it out.
+// made it, or by itself when no line follows. It may send a line number beside
+// the JSON or leave it out.
 func TestRunnerEventsBecomeOneOrderedRecord(t *testing.T) {
 	catalog := embedded(t)
 	script, err := catalog.script("maze")
@@ -134,6 +135,7 @@ func TestRunnerEventsBecomeOneOrderedRecord(t *testing.T) {
 		"@launched\t0\t{\"features\":{\"tests\":[],\"programs\":[\"executed_lines\"]}}",
 		"@line\t3\t{\"depth\":0}",
 		"@line\t{\"line\":4,\"depth\":0,\"variables\":{\"steps\":\"2\"}}",
+		"@variables\t4\t{\"depth\":0,\"variables\":{\"total\":\"5\"}}",
 		"@stdout\t4\t{\"text\":\"hello\\n\"}",
 		"@error\t5\t{\"kind\":\"runtime\",\"message\":\"boom\",\"start_line\":5}",
 	}
@@ -150,7 +152,7 @@ func TestRunnerEventsBecomeOneOrderedRecord(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	expected := `"events":[{"type":"line","line":3,"depth":0,"variables":{"steps":"2"}},{"type":"line","line":4,"depth":0},{"type":"stdout","text":"hello\n","line":4},{"type":"error","error":{"kind":"runtime","message":"boom","start_line":5}},{"type":"call","line":4,"name":"move"`
+	expected := `"events":[{"type":"line","line":3,"depth":0,"variables":{"steps":"2"}},{"type":"line","line":4,"depth":0,"variables":{"total":"5"}},{"type":"stdout","text":"hello\n","line":4},{"type":"error","error":{"kind":"runtime","message":"boom","start_line":5}},{"type":"call","line":4,"name":"move"`
 	if !strings.Contains(finished, expected) {
 		t.Errorf("unexpected record: %s", finished)
 	}
