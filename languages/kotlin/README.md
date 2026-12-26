@@ -1,9 +1,11 @@
 # Kotlin
 
 Kotlin runs inside its test runner's image, `worlds/kotlin-test-runner`.
-The runner's `bin/run-program.sh` has none of the `programs` features.
-It compiles every `.kt` file in the folder with the image's Kotlin compiler, then runs `main` from `Main.kt`, in about 1.6 seconds for each scenario.
-The compile is about 1.5 seconds of that, and the compiler's warnings come back at the start of the program's error output.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/kotlin-test-runner, and they have none of the `programs` features.
+`bin/build-program.sh` compiles every `.kt` file in the folder once with the image's Kotlin compiler, and leaves the classes in the folder's `classes` folder.
+`bin/run-program.sh` runs `main` from `Main.kt` for each scenario.
+In the image, the build takes about 1.5 seconds and a scenario about 0.06 seconds.
+The compiler's warnings come back at the start of each scenario's error output.
 
 The world's functions and the student's code are top-level functions in the same package, so `Main.kt` calls `move()` with no import.
 A program that defines its own `move()` will not compile, because the two functions conflict.
