@@ -31,6 +31,16 @@
       <section class="pane editor-pane">
         <div class="tabs" id="file-tabs"></div>
         <div class="editor" id="editor"></div>
+        <div class="inspector">
+          <section class="inspector-panel" id="variables-panel" hidden>
+            <h2>Variables</h2>
+            <div class="inspector-body" id="variables"></div>
+          </section>
+          <section class="inspector-panel">
+            <h2>Output</h2>
+            <div class="inspector-body output" id="output"></div>
+          </section>
+        </div>
         <div class="editor-actions">
           <button class="button primary" id="run-button">
             <span class="spinner"></span>
@@ -66,13 +76,8 @@
         </div>
         <div class="status" id="status"></div>
 
-        <div class="tabs info-tabs" id="info-tabs">
-          <button class="tab active" data-panel="instructions">Instructions</button>
-          <button class="tab" data-panel="output">Output</button>
-        </div>
         <div class="info">
           <article class="prose" id="instructions"></article>
-          <div class="output" id="output" hidden></div>
         </div>
       </section>
     </main>

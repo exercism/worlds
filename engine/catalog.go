@@ -82,15 +82,17 @@ type Task struct {
 }
 
 type Project struct {
-	Slug         string   `json:"slug"`
-	WorldSlug    string   `json:"world"`
-	Title        string   `json:"title"`
-	Blurb        string   `json:"blurb"`
-	Functions    []string `json:"functions"`
-	Stub         []string `json:"stub"`
-	Tasks        []Task   `json:"tasks"`
-	Instructions string   `json:"instructions"`
-	World        *World   `json:"-"`
+	Slug      string   `json:"slug"`
+	WorldSlug string   `json:"world"`
+	Title     string   `json:"title"`
+	Blurb     string   `json:"blurb"`
+	Functions []string `json:"functions"`
+	Stub      []string `json:"stub"`
+	Tasks     []Task   `json:"tasks"`
+	// Tick is how long one executed line takes in the player, in milliseconds, when a project sets it.
+	Tick         int    `json:"tick,omitempty"`
+	Instructions string `json:"instructions"`
+	World        *World `json:"-"`
 }
 
 func (p *Project) ScenarioSlugs() []string {
@@ -112,12 +114,14 @@ type Language struct {
 	Main  string `json:"main"`
 	// Host says what runs the language: "engine" (the default), or "browser"
 	// for a language that the website runs in the page.
-	Host    string         `json:"host"`
-	Build   []string       `json:"build"`
-	Run     []string       `json:"run"`
-	Library TemplateFile   `json:"library"`
-	Starter string         `json:"starter"`
-	Extra   []TemplateFile `json:"extra"`
+	Host  string   `json:"host"`
+	Build []string `json:"build"`
+	Run   []string `json:"run"`
+	// RunnerBuild builds the language's stand-in for its test runner, when it needs building.
+	RunnerBuild []string       `json:"runner_build"`
+	Library     TemplateFile   `json:"library"`
+	Starter     string         `json:"starter"`
+	Extra       []TemplateFile `json:"extra"`
 }
 
 func (l *Language) RunsInBrowser() bool { return l.Host == "browser" }

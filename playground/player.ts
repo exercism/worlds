@@ -1,24 +1,17 @@
-// Plays one scenario's steps on a timeline that can be paused and moved to any time.
+// Plays one scenario's record on a timeline that can be paused and moved to any time.
 //
-// An animator turns each step into animations. Every animation is created
-// paused, and the player sets the same time on all of them, so scrubbing
-// backwards works.
+// core/timeline.ts gives every event its time. The world's animator turns each
+// call into animations. Every animation is created paused, and the player sets
+// the same time on all of them, so scrubbing backwards works.
 
 import type { CreateAnimator } from "../core/animator";
-import type { Step } from "../core/result";
+import type { RunEvent } from "../core/result";
+import { buildTimeline, momentAt, type Moment, type Timeline } from "../core/timeline";
 
-const QUIET_STEP = 90;
 const TAIL = 350;
 
-export interface Frame {
-  index: number;
-  step: Step;
-  time: number;
-  end: number;
-}
-
 export class Player {
-  readonly frames: Frame[] = [];
+  readonly timeline: Timeline;
   readonly duration: number;
   time = 0;
   speed = 1;
@@ -30,45 +23,42 @@ export class Player {
     stage: HTMLElement,
     createAnimator: CreateAnimator<any>,
     initial: unknown,
-    steps: Step[],
+    events: RunEvent[],
+    tick: number | undefined,
     private readonly onTime: (player: Player) => void
   ) {
     stage.replaceChildren();
     stage.className = "stage";
     const animator = createAnimator(stage, initial);
 
-    let time = 0;
     let end = 0;
-    steps.forEach((step, index) => {
-      const drawn = animator.step(step);
-      for (const animation of drawn?.animations ?? []) {
-        const at = time + (animation.at ?? 0);
-        const duration = Math.max(animation.duration, 1);
-        const handle = animation.target.animate(animation.keyframes, {
-          delay: at,
-          duration,
-          easing: animation.easing ?? "ease-in-out",
-          fill: "forwards"
-        });
-        handle.pause();
-        this.animations.push(handle);
-        end = Math.max(end, at + duration);
+    this.timeline = buildTimeline(events, {
+      tick,
+      lengthOf: (call, time) => {
+        const drawn = animator.step(call);
+        for (const animation of drawn?.animations ?? []) {
+          const at = time + (animation.at ?? 0);
+          const duration = Math.max(animation.duration, 1);
+          const handle = animation.target.animate(animation.keyframes, {
+            delay: at,
+            duration,
+            easing: animation.easing ?? "ease-in-out",
+            fill: "forwards"
+          });
+          handle.pause();
+          this.animations.push(handle);
+          end = Math.max(end, at + duration);
+        }
+        return drawn?.duration ?? 0;
       }
-      const duration = drawn?.duration || QUIET_STEP;
-      this.frames.push({ index, step, time, end: time + duration });
-      time += duration;
     });
-    this.duration = this.frames.length > 0 ? Math.max(time, end) + TAIL : 0;
+    this.duration = this.timeline.stops.length > 0 ? Math.max(this.timeline.duration, end) + TAIL : 0;
     this.seek(0);
   }
 
-  frameAt(time: number): Frame | null {
-    let found: Frame | null = null;
-    for (const frame of this.frames) {
-      if (frame.time > time) break;
-      found = frame;
-    }
-    return found;
+  // The line, call or error that the run has reached.
+  get stop(): Moment | null {
+    return momentAt(this.timeline.stops, this.time);
   }
 
   get finished(): boolean {
@@ -112,14 +102,17 @@ export class Player {
     else this.play();
   }
 
-  // Moves to the start of the next or previous call.
+  // Moves to the next or previous line, call or error.
   stepBy(direction: number): void {
     this.pause();
-    const current = this.frameAt(this.time);
-    const index = (current ? current.index : -1) + direction;
+    const stops = this.timeline.stops;
+    const current = this.stop;
+    // Stepping back from part way through a stop goes to the start of that stop.
+    if (direction < 0 && current && this.time > current.time) return this.seek(current.time);
+    const index = (current ? stops.indexOf(current) : -1) + direction;
     if (index < 0) return this.seek(0);
-    if (index >= this.frames.length) return this.seek(this.duration);
-    this.seek(this.frames[index].time);
+    if (index >= stops.length) return this.seek(this.duration);
+    this.seek(stops[index].time);
   }
 
   destroy(): void {

@@ -67,8 +67,8 @@ export const createAnimator: CreateAnimator<{ aliens: number[][]; position: numb
   };
 
   return {
-    step(step) {
-      const event = (step.events || [])[0];
+    step(call) {
+      const event = (call.events || [])[0];
       return event ? draw[event.type](event) : null;
     }
   };

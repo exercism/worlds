@@ -27,17 +27,22 @@ const (
 // Result is the record of a run. The world's script writes most of it, in the
 // shape set out in core/result.ts.
 type Result struct {
-	Version   int              `json:"version"`
 	World     string           `json:"world"`
 	Project   string           `json:"project"`
 	Language  string           `json:"language"`
-	Features  []string         `json:"features"`
+	Features  Features         `json:"features"`
 	Status    string           `json:"status"`
 	Message   string           `json:"message,omitempty"`
 	Line      int              `json:"line,omitempty"`
 	Output    string           `json:"output,omitempty"`
 	Tasks     []TaskResult     `json:"tasks"`
 	Scenarios []ScenarioResult `json:"scenarios"`
+}
+
+// Features is what a test runner can do when it runs code, in the test runners' two groups.
+type Features struct {
+	Tests    []string `json:"tests"`
+	Programs []string `json:"programs"`
 }
 
 type TaskResult struct {
@@ -55,33 +60,22 @@ type ScenarioResult struct {
 	Status      string          `json:"status"`
 	Message     string          `json:"message"`
 	Line        int             `json:"line,omitempty"`
-	Error       *RunError       `json:"error,omitempty"`
+	Error       json.RawMessage `json:"error,omitempty"`
 	Initial     json.RawMessage `json:"initial"`
-	Steps       json.RawMessage `json:"steps"`
-	Stdout      string          `json:"stdout,omitempty"`
+	Events      json.RawMessage `json:"events"`
 	Stderr      string          `json:"stderr,omitempty"`
 	ExitCode    int             `json:"exit_code"`
 	TimedOut    bool            `json:"timed_out,omitempty"`
 }
 
-type RunError struct {
-	Kind    string `json:"kind"`
-	Line    int    `json:"line"`
-	Column  int    `json:"column,omitempty"`
-	Class   string `json:"class,omitempty"`
-	Message string `json:"message"`
-}
-
 // How the student's program ended, as core/result.ts's RunEnd.
 type runEnd struct {
-	ExitCode       int       `json:"exitCode"`
-	TimedOut       bool      `json:"timedOut"`
-	TimeoutSeconds int       `json:"timeoutSeconds"`
-	Stdout         string    `json:"stdout"`
-	Stderr         string    `json:"stderr"`
-	Error          *RunError `json:"error,omitempty"`
-	StoppedLine    int       `json:"stoppedLine"`
-	GuessedLine    int       `json:"guessedLine"`
+	ExitCode       int    `json:"exitCode"`
+	TimedOut       bool   `json:"timedOut"`
+	TimeoutSeconds int    `json:"timeoutSeconds"`
+	Stdout         string `json:"stdout"`
+	Stderr         string `json:"stderr"`
+	GuessedLine    int    `json:"guessedLine"`
 }
 
 // Run builds the student's code in dir once, then runs it against each of the project's scenarios.
@@ -101,8 +95,8 @@ func (c *Catalog) Run(project *Project, language *Language, dir string) (*Result
 		if output, err := build(language, dir); err != nil {
 			output = tidy(output, dir)
 			return &Result{
-				Version: 1, World: project.WorldSlug, Project: project.Slug, Language: language.Slug,
-				Features: []string{}, Status: "error", Message: "Your code didn't build.",
+				World: project.WorldSlug, Project: project.Slug, Language: language.Slug,
+				Features: noFeatures(), Status: "error", Message: "Your code didn't build.",
 				Line: errorLine(language, output), Output: output,
 				Tasks: []TaskResult{}, Scenarios: []ScenarioResult{},
 			}, nil
@@ -118,7 +112,7 @@ func (c *Catalog) Run(project *Project, language *Language, dir string) (*Result
 		return nil, err
 	}
 
-	features := []string{}
+	features := noFeatures()
 	scenarios := []json.RawMessage{}
 	for _, slug := range project.ScenarioSlugs() {
 		scenario, launched, err := runScenario(script, project, language, slug, dir, runner)
@@ -153,14 +147,17 @@ func build(language *Language, dir string) (string, error) {
 	return strings.TrimSpace(output.String()), err
 }
 
-func runScenario(script *worldScript, project *Project, language *Language, slug, dir, runner string) (json.RawMessage, []string, error) {
+func noFeatures() Features { return Features{Tests: []string{}, Programs: []string{}} }
+
+func runScenario(script *worldScript, project *Project, language *Language, slug, dir, runner string) (json.RawMessage, Features, error) {
+	features := noFeatures()
 	if _, err := script.invoke("start", slug, project.Functions); err != nil {
-		return nil, nil, err
+		return nil, features, err
 	}
 
 	p, err := openPipes()
 	if err != nil {
-		return nil, nil, err
+		return nil, features, err
 	}
 	defer p.Close()
 
@@ -176,9 +173,8 @@ func runScenario(script *worldScript, project *Project, language *Language, slug
 	cmd.WaitDelay = time.Second
 	ownProcessGroup(cmd)
 
-	events := &runnerEvents{features: []string{}}
 	served := make(chan error)
-	go func() { served <- serveCalls(script, p, events) }()
+	go func() { served <- serveCalls(script, p, &features) }()
 
 	end := runEnd{TimeoutSeconds: int(scenarioTimeout.Seconds())}
 	if err := cmd.Start(); err != nil {
@@ -206,18 +202,19 @@ func runScenario(script *worldScript, project *Project, language *Language, slug
 	// This line tells the reader that it has seen the last call.
 	fmt.Fprintln(p.calls, endOfCalls)
 	if err := <-served; err != nil {
-		return nil, nil, err
+		return nil, features, err
 	}
 
-	end.Error, end.StoppedLine = events.err, events.stoppedLine
 	end.GuessedLine = errorLine(language, end.Stderr)
 	result, err := script.invoke("finish", end)
-	return json.RawMessage(result), events.features, err
+	return json.RawMessage(result), features, err
 }
 
-// serveCalls answers each call from the student's program by asking the world's script.
-func serveCalls(script *worldScript, p *pipes, events *runnerEvents) error {
+// serveCalls answers each call from the student's program by asking the world's
+// script, and passes on each event from the test runner.
+func serveCalls(script *worldScript, p *pipes, features *Features) error {
 	scanner := bufio.NewScanner(p.calls)
+	scanner.Buffer(make([]byte, 64*1024), 4*1024*1024)
 	for scanner.Scan() {
 		fields := strings.Split(scanner.Text(), "\t")
 		name := fields[0]
@@ -225,7 +222,9 @@ func serveCalls(script *worldScript, p *pipes, events *runnerEvents) error {
 		case name == endOfCalls:
 			return nil
 		case strings.HasPrefix(name, "@"):
-			events.record(fields)
+			if err := recordEvent(script, fields, features); err != nil {
+				return err
+			}
 			continue
 		case name == "program_started":
 			fmt.Fprintln(p.replies, "ok")
@@ -246,40 +245,39 @@ func serveCalls(script *worldScript, p *pipes, events *runnerEvents) error {
 	return scanner.Err()
 }
 
-// What the language's runner said about the run, on lines that start with "@".
-type runnerEvents struct {
-	features    []string
-	err         *RunError
-	stoppedLine int
-}
-
-func (e *runnerEvents) record(fields []string) {
-	line := 0
-	if len(fields) > 1 {
-		line, _ = strconv.Atoi(fields[1])
+// An event from a test runner is "@" and its type, then a JSON object. The
+// runners still send a line number between the two, so that is read when it is there.
+func recordEvent(script *worldScript, fields []string, features *Features) error {
+	eventType := strings.TrimPrefix(fields[0], "@")
+	line, data := 0, "{}"
+	for _, field := range fields[1:] {
+		if strings.HasPrefix(field, "{") {
+			data = field
+		} else {
+			line, _ = strconv.Atoi(field)
+		}
 	}
-	data := []byte("{}")
-	if len(fields) > 2 {
-		data = []byte(fields[2])
+	if !json.Valid([]byte(data)) {
+		return nil
 	}
 
-	switch fields[0] {
-	case "@launched":
+	if eventType == "launched" {
 		var launched struct {
-			Features []string `json:"features"`
+			Features *Features `json:"features"`
 		}
-		if json.Unmarshal(data, &launched) == nil && launched.Features != nil {
-			e.features = launched.Features
+		if json.Unmarshal([]byte(data), &launched) == nil && launched.Features != nil {
+			*features = *launched.Features
+			if features.Tests == nil {
+				features.Tests = []string{}
+			}
+			if features.Programs == nil {
+				features.Programs = []string{}
+			}
 		}
-	case "@error":
-		reported := &RunError{}
-		if json.Unmarshal(data, reported) == nil {
-			reported.Line = line
-			e.err = reported
-		}
-	case "@stopped":
-		e.stoppedLine = line
+		return nil
 	}
+	_, err := script.invoke("record", eventType, line, data)
+	return err
 }
 
 type cappedBuffer struct {
@@ -323,7 +321,9 @@ func errorLine(language *Language, output string) int {
 }
 
 // runnerDir writes the language's stand-in for its test runner, if it has one,
-// to a folder outside the student's, and returns that folder.
+// to a folder outside the student's, builds it if it needs building, and
+// returns that folder. A file's ".txt" ending is dropped: it keeps Go source
+// out of this repo's own build.
 func (c *Catalog) runnerDir(language *Language) (string, error) {
 	source := path.Join("languages", language.Slug, "runner")
 	entries, _ := fs.ReadDir(c.Files, source)
@@ -341,7 +341,18 @@ func (c *Catalog) runnerDir(language *Language) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		files[entry.Name()] = string(content)
+		files[strings.TrimSuffix(entry.Name(), ".txt")] = string(content)
 	}
-	return dir, WriteFiles(dir, files)
+	if err := WriteFiles(dir, files); err != nil {
+		return "", err
+	}
+
+	if len(language.RunnerBuild) > 0 {
+		cmd := exec.Command(language.RunnerBuild[0], language.RunnerBuild[1:]...)
+		cmd.Dir = dir
+		if output, err := cmd.CombinedOutput(); err != nil {
+			return "", fmt.Errorf("the %s runner didn't build: %s", language.Title, strings.TrimSpace(string(output)))
+		}
+	}
+	return dir, nil
 }

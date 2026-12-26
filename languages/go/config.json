@@ -1,15 +1,9 @@
 {
   "title": "Go",
   "main": "main.go",
-  "build": [
-    "go",
-    "build",
-    "-o",
-    ".build/main",
-    "."
-  ],
   "run": [
-    ".build/main"
+    "{{runner}}/run-program",
+    "."
   ],
   "library": {
     "template": "library.go.tmpl",
@@ -25,5 +19,12 @@
       "template": "interop.go.tmpl",
       "file": "interop.go"
     }
+  ],
+  "runner_build": [
+    "go",
+    "build",
+    "-o",
+    "run-program",
+    "."
   ]
 }

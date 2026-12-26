@@ -2,11 +2,14 @@
 // Each scenario runs in its own web worker, which holds the student's code and
 // the world's rules, so a call is an ordinary function call.
 
-import type { RunResult, ScenarioResult, TaskConfig } from "../core/result";
+import type { Features, RunResult, ScenarioResult, TaskConfig } from "../core/result";
 import { startSession, summarise } from "../core/session";
 import type { World } from "../core/world";
 
 const TIMEOUT_SECONDS = 10;
+
+// What the page can do when it runs JavaScript, in the test runners' terms.
+const FEATURES: Features = { tests: [], programs: ["stdout", "stdout_per_line", "structured_errors"] };
 
 export interface BrowserRun {
   world: World;
@@ -24,7 +27,7 @@ export async function runInBrowser(run: BrowserRun): Promise<RunResult> {
       scenarios.push(await runScenario(run, slug));
     }
   }
-  const info = { world: run.world.slug, project: run.project, language: run.language, features: ["line_errors"], tasks: run.tasks };
+  const info = { world: run.world.slug, project: run.project, language: run.language, features: FEATURES, tasks: run.tasks };
   return summarise(info, scenarios);
 }
 

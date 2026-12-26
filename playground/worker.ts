@@ -1,7 +1,6 @@
 // Runs the student's JavaScript against one scenario, inside a web worker.
 // The world's functions are globals. Each one asks the world's rules directly.
 
-import type { RunError } from "../core/result";
 import { startSession, type Session } from "../core/session";
 import { worlds } from "../worlds";
 
@@ -23,7 +22,6 @@ const camel = (name: string) => name.replace(/_(.)/g, (_, letter: string) => let
 
 let session: Session;
 let codeUrl = "";
-const output: string[] = [];
 
 function lineIn(stack: string | undefined): number {
   const index = stack ? stack.indexOf(codeUrl) : -1;
@@ -32,9 +30,8 @@ function lineIn(stack: string | undefined): number {
   return match ? Number(match[1]) : 0;
 }
 
-function finish(exitCode: number, error?: RunError): void {
-  const stderr = error ? `${error.class ?? "Error"}: ${error.message}` : "";
-  postMessage(session.finish({ exitCode, error, stdout: output.join(""), stderr }));
+function finish(exitCode: number, stderr = ""): void {
+  postMessage(session.finish({ exitCode, stderr }));
 }
 
 self.onmessage = (event: MessageEvent<Request>) => {
@@ -53,7 +50,9 @@ self.onmessage = (event: MessageEvent<Request>) => {
       return spec.returns === "string" ? reply.value : undefined;
     };
   }
-  console.log = (...values: unknown[]) => output.push(values.map(String).join(" ") + "\n");
+  console.log = (...values: unknown[]) => {
+    session.record("stdout", lineIn(new Error().stack) || null, { text: values.map(String).join(" ") + "\n" });
+  };
 
   codeUrl = URL.createObjectURL(new Blob([request.code], { type: "text/javascript" }));
   // Nothing here catches an error from the student's code. The handler below
@@ -69,11 +68,15 @@ self.addEventListener("error", (event: ErrorEvent) => {
 
   const syntax = thrown instanceof SyntaxError && lineIn(thrown.stack) === 0;
   const line = lineIn(thrown?.stack) || (event.filename === codeUrl ? event.lineno : 0);
-  finish(1, {
+  const message = String(thrown?.message ?? event.message).replace(/^Failed to execute 'importScripts' on 'WorkerGlobalScope': /, "");
+  const type = thrown?.name ?? "Error";
+  session.record("error", null, {
     kind: syntax ? "syntax" : "runtime",
-    line,
-    column: event.colno || undefined,
-    class: thrown?.name,
-    message: String(thrown?.message ?? event.message).replace(/^Failed to execute 'importScripts' on 'WorkerGlobalScope': /, "")
+    message,
+    type,
+    file: "main.js",
+    start_line: line || null,
+    start_column: syntax && event.colno ? event.colno : undefined
   });
+  finish(1, `${type}: ${message}`);
 });

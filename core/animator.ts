@@ -1,6 +1,6 @@
 // What a world's animator gives the player. An animator runs only in the browser.
 
-import type { Step } from "./result";
+import type { CallEvent } from "./result";
 
 export interface Animation {
   target: Element;
@@ -18,8 +18,8 @@ export interface Drawn {
 }
 
 export interface Animator {
-  step(step: Step): Drawn | null;
+  step(call: CallEvent): Drawn | null;
 }
 
-// Draws the starting state into the stage, and returns what turns each step into animations.
+// Draws the starting state into the stage, and returns what turns each call into animations.
 export type CreateAnimator<Initial> = (stage: HTMLElement, initial: Initial) => Animator;

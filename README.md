@@ -35,9 +35,9 @@ go run ./cmd/engine examples
 | World: rules | A world's functions, state and rules. Plain logic with no access to the page. | TypeScript | `worlds/<world>/rules.ts` |
 | World: scenarios | Starting states for a world, and the checks that decide a pass. | TypeScript | `worlds/<world>/scenarios/` |
 | World: animator | Turns a world's events into what is drawn. It runs only in the browser. | TypeScript and CSS | `worlds/<world>/animator.ts` |
-| Core | What the engine and the browser host share: what a world is, the record of a run, and the session that drives a world through one scenario and judges it. | TypeScript | `core/` |
+| Core | What the engine, the browser host and the player share: what a world is, the record of a run, the session that drives a world through one scenario and judges it, and the timeline that gives the record its times. | TypeScript | `core/` |
 | Project | Instructions, a stub, the functions it offers, and tasks that group scenarios. The same for every language. | Markdown and JSON | `projects/<project>/` |
-| Playground | A page that stands in for the website: the player (timeline, scrubber, highlighted line, error tooltips) and the browser host, which runs JavaScript in the page. | TypeScript, served by Go | `playground/`, `cmd/playground/` |
+| Playground | A page that stands in for the website: the player (timeline, scrubber, highlighted line, variables, output, error tooltips) and the browser host, which runs JavaScript in the page. | TypeScript, served by Go | `playground/`, `cmd/playground/` |
 | Build | Bundles each world for the engine, and writes each world's library in each language. | Go, with esbuild inside | `cmd/build/`, `bundler/` |
 
 ## How a run works in the engine
@@ -89,21 +89,59 @@ A world's rules have three limits, so that they run the same in the engine and i
 goja runs older JavaScript than a browser does.
 The build compiles the rules down to ES2017, and `go test ./...` runs every scenario of every project through the engine, with a Bash program on the other end of the pipes.
 
-## Errors on a line
+## The record of a run
 
-The page shows an error as a tooltip next to the line it happened on, with the line marked in red.
+For each scenario, the result holds one list of everything that happened, in the order it happened.
+`core/result.ts` describes it.
+An entry is one of these:
 
-- An error from a world's rules, such as walking into a wall, has a line in every language, because every call carries its line number.
-- A syntax error or an exception has a line only if whatever ran the code reports it.
-  A test runner does that by writing events to the calls pipe.
-  An event is one line with no reply: `@` and the type, the line number, then a JSON value, separated by tabs.
-- A test runner starts with `@launched` and the features it supports, for example `@launched	0	{"features":["line_errors"]}`.
-  The result lists those features.
-- With `line_errors`, the runner sends `@error` for a syntax error or an exception, and `@stopped` with the line it was on when the engine stops it for running too long.
+| Entry | What it is |
+|---|---|
+| `line` | A line of the student's code that ran, with the variables it changed |
+| `call` | A call to one of the world's functions, with its reply and the events the world gave |
+| `stdout` | Something the code printed |
+| `error` | A syntax error, a compile error, an exception or a timeout, in the test runners' error format |
 
-Ruby has a stand-in for its test runner's `bin/run-program.sh`, in `languages/ruby/runner/`.
-The browser host reports JavaScript's errors with their lines too.
-For Go, Bash, C# and F#, a syntax error or an exception goes to the Output tab, and the engine marks the line if it can find one in the error text.
+The record has no times.
+`core/timeline.ts` turns the list into times, and it is the only place that does.
+Time moves on by a tick for each line that ran, and by the length of its animation for each call to the world.
+The highlighted line, the animation, the printed output, the variables and the error tooltip all read their times from it.
+A tick is 40 milliseconds, and a project can set its own with `tick` in its `config.json`.
+
+An error has no time of its own.
+Its place in the list says when it happened, so it is the last thing the player reaches.
+A syntax or compile error has nothing before it, so its tooltip shows straight away.
+
+## What a test runner adds
+
+The engine starts the student's program through the language's test runner, when the language has one that can run a program.
+The runner writes events to the calls pipe.
+An event is `@` and its type, then a JSON object, separated by a tab.
+The runners send a line number between the two today, and the engine reads either form.
+
+A runner starts with `@launched` and its features, which are in two groups, `tests` and `programs`.
+The result passes them on.
+Each feature in the `programs` group adds something to the record:
+
+| Feature | Event | What the page shows |
+|---|---|---|
+| none | | World calls and their animations, and the output as one block at the end |
+| `stdout_per_line` | `@stdout` | Each print at the moment it happened |
+| `structured_errors` | `@error` | An error as a tooltip on its line, at the moment it happened |
+| `executed_lines` | `@line` | Every line as it runs, with the variables it changed |
+
+A runner reports a variable's change with the line after the one that made it.
+The session moves each change back onto the line that made it.
+
+No deployed test runner can run a program yet, so two languages have a stand-in for their runner's `bin/run-program.sh`:
+
+- Ruby's, in `languages/ruby/runner/`, has all three features.
+- Go's, in `languages/go/runner/`, has `structured_errors`.
+  It builds the student's code itself, so that a compile error comes back as data.
+
+The browser host does the same job for JavaScript, with `stdout_per_line` and `structured_errors`.
+For Bash, C# and F#, the output arrives as one block, and a syntax error or an exception goes to the Output panel with the line marked if the engine can find one in the error text.
+An error from a world's rules, such as walking into a wall, has a line in every language, because every call carries its line number.
 
 ## Solving a project in your own editor
 
@@ -145,4 +183,4 @@ To add a language, add its folder under `languages/` and list it in `engine/cata
 - In Bash, a function that returns a number or a string prints it, so calling it inside `$(...)` runs it in a subshell.
 - In the browser, a loop that never calls a function is stopped after 10 seconds, and the calls before it are lost.
 - The editor has basic highlighting only.
-- `go run ./tool serve` still works as the old name for the playground.
+- A traced Ruby run stops reporting lines after 10,000, and the last line of a program or function never gets its variable changes, because nothing follows it.

@@ -194,9 +194,6 @@ input {
   font-weight: 600;
 }
 
-.info-tabs {
-  border-top: 1px solid var(--line);
-}
 
 /* Editor */
 
@@ -403,6 +400,75 @@ input {
 .tok-keyword {
   color: #7a3fd1;
   font-weight: 600;
+}
+
+/* Variables and output, under the editor */
+
+.inspector {
+  display: flex;
+  height: 176px;
+  border-top: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.inspector-panel {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.inspector-panel + .inspector-panel {
+  border-left: 1px solid var(--line);
+}
+
+.inspector-panel h2 {
+  margin: 0;
+  padding: 10px 16px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.inspector-body {
+  flex: 1;
+  min-height: 0;
+  padding: 2px 16px 12px;
+  overflow: auto;
+}
+
+.inspector .empty {
+  margin: 4px 0 0;
+  color: var(--ink-faint);
+  font-size: 14px;
+}
+
+.variable {
+  display: grid;
+  grid-template-columns: minmax(80px, 30%) 1fr;
+  gap: 12px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font: 13px/1.5 var(--mono);
+}
+
+.variable code:first-child {
+  color: #7a3fd1;
+  font-weight: 600;
+}
+
+.variable code {
+  font: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.variable.changed {
+  background: #ece9ff;
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .editor-actions {
@@ -687,7 +753,9 @@ input {
 /* Instructions and output */
 
 .info {
-  padding: 16px 20px 24px;
+  margin-top: 4px;
+  padding: 18px 20px 24px;
+  border-top: 1px solid var(--line);
 }
 
 .prose h1 {
@@ -724,25 +792,26 @@ input {
 }
 
 .output h3 {
-  margin: 0 0 6px;
+  margin: 8px 0 4px;
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 600;
   color: var(--ink-faint);
 }
 
 .output pre {
-  margin: 0 0 16px;
-  padding: 12px 14px;
-  border-radius: 8px;
-  background: #1b1440;
-  color: #e9e7fb;
-  font: 12.5px/1.55 var(--mono);
+  margin: 0;
+  font: 13px/1.55 var(--mono);
+  color: var(--ink);
   white-space: pre-wrap;
   word-break: break-word;
-  max-height: 320px;
-  overflow: auto;
+}
+
+.output pre.errors {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--fail-bg);
+  color: #8f2433;
+  font-size: 12.5px;
 }
 
 .output .empty {

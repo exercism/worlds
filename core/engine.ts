@@ -35,6 +35,11 @@ export function bind(world: World) {
       return reply.status === "ok" ? `ok\t${reply.value}` : reply.status === "done" ? "done" : `error\t${reply.value}`;
     },
 
+    // Records an event from a test runner. line is 0 when the runner sent none beside the data.
+    record(type: string, line: number, data: string): void {
+      session!.record(type, line || null, JSON.parse(data) as Record<string, unknown>);
+    },
+
     finish(end: string): string {
       return JSON.stringify(session!.finish(JSON.parse(end) as RunEnd));
     },

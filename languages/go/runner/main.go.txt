@@ -1,0 +1,380 @@
+// Stands in for the Go test runner's bin/run-program.sh until that exists.
+// It is the program runner from the test runner's programs.structured_errors
+// work, in one file: it builds main.go, runs it once, and reports a compile
+// error, a panic or a timeout as data.
+//
+// Usage: run-program <folder>
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"log"
+	"os"
+	"os/exec"
+	"os/signal"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+)
+
+func main() {
+	if len(os.Args) != 2 {
+		log.Fatal("usage: run-program input_dir")
+	}
+
+	os.Exit(Run(os.Args[1]))
+}
+
+// The test results in results.json have version 3, which is results per test with task ids.
+var features = featureList{
+	Tests:    []string{"results_per_test", "task_ids"},
+	Programs: []string{"stdout", "structured_errors"},
+}
+
+type featureList struct {
+	Tests    []string `json:"tests"`
+	Programs []string `json:"programs"`
+}
+
+// Go exits with this code after a panic or a fatal error.
+const panicExitCode = 2
+
+// Run builds the program in input_dir, runs it once and returns its exit code.
+func Run(input_dir string) int {
+	events, err := openEvents()
+	if err != nil {
+		log.Fatalf("failed to open the pipes: %s", err)
+	}
+	events.record("launched", 0, map[string]any{"features": features})
+
+	input_dir, err = filepath.Abs(input_dir)
+	if err != nil {
+		log.Fatalf("failed to find input_dir: %s", err)
+	}
+
+	build_dir, err := os.MkdirTemp("", "run-program")
+	if err != nil {
+		log.Fatalf("failed to create a directory for the build: %s", err)
+	}
+	defer func() { _ = os.RemoveAll(build_dir) }()
+
+	program := filepath.Join(build_dir, "program")
+	if output, exc := build(input_dir, program); exc != 0 {
+		events.recordError(compileError(output))
+		return exc
+	}
+	return run(input_dir, program, events)
+}
+
+func build(input_dir string, program string) (string, int) {
+	goExe, err := exec.LookPath("go")
+	if err != nil {
+		log.Fatal("failed to find go executable: ", err)
+	}
+
+	buildCmd := exec.Command(goExe, "build", "-o", program, ".")
+	buildCmd.Dir = input_dir
+	var output bytes.Buffer
+	buildCmd.Stdout = io.MultiWriter(os.Stdout, &output)
+	buildCmd.Stderr = io.MultiWriter(os.Stderr, &output)
+
+	if err := buildCmd.Run(); err != nil && buildCmd.ProcessState == nil {
+		log.Fatalf("error: '%s' failed to start: %s", buildCmd.String(), err)
+	}
+	return output.String(), exitCode(buildCmd.ProcessState)
+}
+
+func run(input_dir string, program string, events *events) int {
+	stderr := &capturedStderr{}
+	programCmd := exec.Command(program)
+	programCmd.Dir = input_dir
+	programCmd.Stdin = os.Stdin
+	programCmd.Stdout = os.Stdout
+	programCmd.Stderr = stderr
+	programCmd.WaitDelay = time.Second
+	isolate(programCmd)
+
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+
+	if err := programCmd.Start(); err != nil {
+		log.Fatalf("failed to start the program: %s", err)
+	}
+	// Go prints every goroutine's stack when a program receives SIGQUIT,
+	// which shows where a stopped program was.
+	go func() {
+		for sig := range signals {
+			if sig == syscall.SIGTERM {
+				stderr.hide()
+				sig = syscall.SIGQUIT
+			}
+			_ = programCmd.Process.Signal(sig)
+		}
+	}()
+
+	_ = programCmd.Wait()
+	exc := exitCode(programCmd.ProcessState)
+	output := stderr.String()
+
+	if stderr.isHidden() && strings.Contains(output, quitHeader) {
+		events.recordError(timeoutError(output, input_dir))
+		return 128 + int(syscall.SIGTERM)
+	}
+	if exc == panicExitCode {
+		events.recordError(runtimeError(output, input_dir))
+	}
+	return exc
+}
+
+func exitCode(state *os.ProcessState) int {
+	if status, ok := state.Sys().(syscall.WaitStatus); ok && status.Signaled() {
+		return 128 + int(status.Signal())
+	}
+	return state.ExitCode()
+}
+
+type events struct {
+	calls   *os.File
+	replies *os.File
+}
+
+// The caller waits for both pipes to be opened, and a program that
+// never opens them would leave it waiting.
+func openEvents() (*events, error) {
+	calls, err := os.OpenFile(os.Getenv("INTEROP_CALLS"), os.O_WRONLY, 0)
+	if err != nil {
+		return nil, err
+	}
+	replies, err := os.Open(os.Getenv("INTEROP_REPLIES"))
+	if err != nil {
+		return nil, err
+	}
+	return &events{calls: calls, replies: replies}, nil
+}
+
+func (e *events) record(eventType string, line int, data any) {
+	encoded, err := json.Marshal(data)
+	if err != nil {
+		return
+	}
+	_, _ = fmt.Fprintf(e.calls, "@%s\t%d\t%s\n", eventType, line, encoded)
+}
+
+func (e *events) recordError(programErr *programError) {
+	if programErr != nil {
+		e.record("error", programErr.StartLine, programErr)
+	}
+}
+
+const (
+	kindSyntax  = "syntax"
+	kindCompile = "compile"
+	kindRuntime = "runtime"
+	kindTimeout = "timeout"
+
+	entryFile      = "main.go"
+	timeoutMessage = "The program ran for too long and was stopped."
+	syntaxPrefix   = "syntax error: "
+	quitHeader     = "SIGQUIT: quit"
+)
+
+type programError struct {
+	Kind        string       `json:"kind"`
+	Message     string       `json:"message"`
+	Type        string       `json:"type,omitempty"`
+	File        string       `json:"file,omitempty"`
+	StartLine   int          `json:"start_line,omitempty"`
+	StartColumn int          `json:"start_column,omitempty"`
+	Stack       []stackFrame `json:"stack,omitempty"`
+	Raw         string       `json:"raw,omitempty"`
+}
+
+type stackFrame struct {
+	Line     int    `json:"line"`
+	File     string `json:"file"`
+	Function string `json:"function"`
+}
+
+var (
+	// ./main.go:4:2: undefined: jump
+	compileErrorRegexp = regexp.MustCompile(`(?m)^(?:\./)?([^\s:]+\.go):(\d+)(?::(\d+))?: (.*(?:\n\t.*)*)$`)
+	// panic: runtime error: integer divide by zero
+	panicRegexp = regexp.MustCompile(`(?m)^(panic|fatal error): `)
+	// goroutine 1 [running]:
+	goroutineRegexp = regexp.MustCompile(`(?m)^goroutine \d+ .*\[.*\]:\n`)
+	// goroutine 1 gp=0x4000002380 m=0 mp=0x4b2a40 [running]:
+	mainGoroutineRegexp = regexp.MustCompile(`(?m)^goroutine 1 .*\[.*\]:\n`)
+	// 	/solution/main.go:8 +0x1c
+	frameFileRegexp = regexp.MustCompile(`^\t(.+):(\d+)(?: .*)?$`)
+)
+
+// compileError describes the first error in the output of a failed `go build`.
+func compileError(output string) *programError {
+	output = strings.TrimSpace(output)
+	programErr := &programError{Kind: kindCompile, Message: output, Raw: output}
+
+	match := compileErrorRegexp.FindStringSubmatch(output)
+	if match == nil {
+		return programErr
+	}
+
+	programErr.File = match[1]
+	programErr.StartLine, _ = strconv.Atoi(match[2])
+	programErr.StartColumn, _ = strconv.Atoi(match[3])
+	programErr.Message = match[4]
+	if strings.HasPrefix(programErr.Message, syntaxPrefix) {
+		programErr.Kind = kindSyntax
+		programErr.Message = strings.TrimPrefix(programErr.Message, syntaxPrefix)
+	}
+	return programErr
+}
+
+// runtimeError describes the panic or fatal error that Go printed to the error output
+// before the program exited. It returns nil if there is none.
+func runtimeError(output string, input_dir string) *programError {
+	headers := panicRegexp.FindAllStringSubmatchIndex(output, -1)
+	if headers == nil {
+		return nil
+	}
+	header := headers[len(headers)-1]
+	raw := output[header[0]:]
+
+	message, _, _ := strings.Cut(output[header[1]:], "\n\n")
+	lines := []string{}
+	for _, line := range strings.Split(message, "\n") {
+		if !strings.HasPrefix(line, "[signal ") {
+			lines = append(lines, line)
+		}
+	}
+
+	programErr := &programError{
+		Kind:    kindRuntime,
+		Message: strings.TrimSpace(strings.Join(lines, "\n")),
+		Type:    output[header[2]:header[3]],
+		Raw:     strings.TrimSpace(raw),
+	}
+	programErr.locate(goroutineStack(raw, goroutineRegexp, input_dir))
+	return programErr
+}
+
+// timeoutError describes where the program was when it was stopped,
+// from the stacks that Go prints when a program receives SIGQUIT.
+func timeoutError(output string, input_dir string) *programError {
+	programErr := &programError{Kind: kindTimeout, Message: timeoutMessage}
+	programErr.locate(goroutineStack(output, mainGoroutineRegexp, input_dir))
+	return programErr
+}
+
+func (e *programError) locate(stack []stackFrame) {
+	if len(stack) == 0 {
+		return
+	}
+	e.Stack = stack
+	e.File = stack[0].File
+	e.StartLine = stack[0].Line
+}
+
+// goroutineStack returns the frames of the first goroutine that matches header
+// which are in the student's file, innermost first.
+func goroutineStack(output string, header *regexp.Regexp, input_dir string) []stackFrame {
+	location := header.FindStringIndex(output)
+	if location == nil {
+		return nil
+	}
+	goroutine, _, _ := strings.Cut(output[location[1]:], "\n\n")
+	lines := strings.Split(goroutine, "\n")
+
+	stack := []stackFrame{}
+	for i := 0; i+1 < len(lines); i++ {
+		match := frameFileRegexp.FindStringSubmatch(lines[i+1])
+		if match == nil || strings.HasPrefix(lines[i], "\t") || strings.HasPrefix(lines[i], "created by ") {
+			continue
+		}
+
+		file := relativePath(match[1], input_dir)
+		if file != entryFile {
+			continue
+		}
+		function := lines[i]
+		if args := strings.LastIndex(function, "("); args >= 0 {
+			function = function[:args]
+		}
+		line, _ := strconv.Atoi(match[2])
+		stack = append(stack, stackFrame{Line: line, File: file, Function: strings.TrimPrefix(function, "main.")})
+	}
+	return stack
+}
+
+func relativePath(file string, input_dir string) string {
+	dirs := []string{input_dir}
+	if resolved, err := filepath.EvalSymlinks(input_dir); err == nil {
+		dirs = append(dirs, resolved)
+	}
+	for _, dir := range dirs {
+		if relative, err := filepath.Rel(dir, file); err == nil && filepath.IsLocal(relative) {
+			return filepath.ToSlash(relative)
+		}
+	}
+	return file
+}
+
+const maxCapturedStderr = 1024 * 1024
+
+// capturedStderr passes the program's error output on, and keeps the end of it,
+// which is where Go prints a panic.
+type capturedStderr struct {
+	mutex    sync.Mutex
+	captured []byte
+	hidden   bool
+}
+
+func (c *capturedStderr) Write(data []byte) (int, error) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+
+	c.captured = append(c.captured, data...)
+	if extra := len(c.captured) - maxCapturedStderr; extra > 0 {
+		c.captured = c.captured[extra:]
+	}
+	if c.hidden {
+		return len(data), nil
+	}
+	return os.Stderr.Write(data)
+}
+
+// hide stops passing the output on, so the stacks that Go prints for SIGQUIT
+// only reach the runner.
+func (c *capturedStderr) hide() {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+
+	c.captured = nil
+	c.hidden = true
+}
+
+func (c *capturedStderr) String() string {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+
+	return string(c.captured)
+}
+
+func (c *capturedStderr) isHidden() bool {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+
+	return c.hidden
+}
+
+// A caller that signals the runner's process group would stop the program before
+// the runner could ask it where it was, so the program gets a group of its own.
+func isolate(cmd *exec.Cmd) {
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+}

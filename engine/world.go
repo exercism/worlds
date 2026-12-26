@@ -36,6 +36,8 @@ func (w *worldScript) invoke(method string, args ...any) (string, error) {
 		switch typed := arg.(type) {
 		case string:
 			values[i] = w.vm.ToValue(typed)
+		case json.RawMessage:
+			values[i] = w.vm.ToValue(string(typed))
 		case int:
 			values[i] = w.vm.ToValue(typed)
 		default:

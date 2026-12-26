@@ -2,14 +2,15 @@
 // editor page (timeline, scrubber, highlighted line, error tooltips), and the
 // browser host that runs JavaScript in the page.
 
-import type { RunError, RunResult, ScenarioResult, Step, TaskConfig } from "../core/result";
+import { NO_FEATURES, type RunError, type RunResult, type ScenarioResult, type TaskConfig } from "../core/result";
 import { startSession } from "../core/session";
 import { worlds } from "../worlds";
 import { animators } from "./animators";
 import { runInBrowser } from "./browser-host";
 import { Editor } from "./editor";
 import { renderMarkdown } from "./markdown";
-import { type Frame, Player } from "./player";
+import { type Moment, outputAt, variablesAt } from "../core/timeline";
+import { Player } from "./player";
 
 interface ProjectInfo {
   slug: string;
@@ -17,6 +18,8 @@ interface ProjectInfo {
   title: string;
   functions: string[];
   tasks: TaskConfig[];
+  // How long one executed line takes in the player, in milliseconds, when the project sets it.
+  tick?: number;
   instructions: string;
 }
 
@@ -58,6 +61,7 @@ const REPLAY_ICON = `<svg viewBox="0 0 16 16"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 
 const ERROR_HEADINGS: Record<string, string> = {
   world: "Something didn't go as expected!",
   syntax: "We couldn't understand your code.",
+  compile: "We couldn't build your code.",
   runtime: "We hit a problem running your code.",
   timeout: "Your code took too long."
 };
@@ -145,10 +149,6 @@ async function start(): Promise<void> {
   $<HTMLSelectElement>("speed-select").addEventListener("change", (event) => {
     if (player) player.speed = Number((event.target as HTMLSelectElement).value);
   });
-  $("info-tabs").addEventListener("click", (event) => {
-    const panel = (event.target as HTMLElement).dataset.panel;
-    if (panel) showPanel(panel);
-  });
   document.addEventListener("keydown", (event) => {
     if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
       event.preventDefault();
@@ -175,7 +175,6 @@ async function loadProject(): Promise<void> {
   result = null;
   file = "main";
   $("instructions").innerHTML = renderMarkdown(project.instructions);
-  showPanel("instructions");
   renderFileTabs();
   showFile();
   showScenarios(0, false);
@@ -262,10 +261,9 @@ function showScenario(index: number, autoplay: boolean): void {
   renderScenarios();
   player?.destroy();
   const scenario = shown[index];
-  const steps: Step[] = scenario.result?.steps ?? [];
-  player = new Player($("stage"), animators[project.world], scenario.initial, steps, updateFromPlayer);
+  const events = scenario.result?.events ?? [];
+  player = new Player($("stage"), animators[project.world], scenario.initial, events, project.tick, updateFromPlayer);
   player.speed = Number($<HTMLSelectElement>("speed-select").value);
-  renderOutput();
   if (autoplay) player.play();
 }
 
@@ -279,39 +277,67 @@ function updateFromPlayer(): void {
   scrubber.value = String(hasRun ? Math.round((player.time / player.duration) * 1000) : 0);
   $("play-button").innerHTML = player.playing ? PAUSE_ICON : player.finished && hasRun ? REPLAY_ICON : PLAY_ICON;
 
-  const frame = player.frameAt(player.time);
+  const stop = player.stop;
   const atEnd = !hasRun || player.finished;
-  const failedHere = Boolean(frame?.step.error) && player.time >= frame!.end;
+  const onError = Boolean(scenario?.error || scenario?.line) && player.time >= errorTime(scenario!);
 
   if (file === "main") {
-    const errorLine = scenario?.line ?? 0;
-    const onError = (atEnd && errorLine > 0) || failedHere;
     if (result?.line) editor.showLine(result.line, true);
-    else if (atEnd && errorLine > 0) editor.showLine(errorLine, true);
-    else if (frame && !atEnd) editor.showLine(frame.step.line, failedHere);
+    else if (onError && scenario?.line) editor.showLine(scenario.line, true);
+    else if (stop && !atEnd) editor.showLine(stop.line);
     else editor.showLine(0);
 
     if (!onError && hasRun) tooltipClosed = false;
-    if (onError && scenario?.error && !tooltipClosed && !running) showErrorTooltip(scenario.error);
+    if (onError && scenario?.error?.start_line && !tooltipClosed && !running) showErrorTooltip(scenario.error);
     else editor.hideTooltip();
   }
-  renderStatus(frame, atEnd || failedHere);
+  renderStatus(stop, atEnd || onError);
+  renderInspector(stop);
+}
+
+// When the run reaches the scenario's error. An error has its place in the
+// record, so it gets its time like everything else. A syntax or compile error
+// has nothing before it, so it shows straight away.
+function errorTime(scenario: ScenarioResult): number {
+  const moments = player!.timeline.moments;
+  for (let index = moments.length - 1; index >= 0; index--) {
+    const { event, time, end } = moments[index];
+    if (event.type === "error") return time;
+    if (event.type === "call" && event.error) return end;
+  }
+  return scenario.error ? 0 : player!.duration;
 }
 
 // An error has a line when a world's rules gave it, or when whatever ran the
-// code reports errors with their lines (the line_errors feature).
+// code reports errors as data (the structured_errors feature).
 function showErrorTooltip(error: RunError): void {
-  const where = error.class ? `<code>${escapeHtml(error.class)}</code> ` : "";
+  if (!error.start_line) return;
+  const where = error.type ? `<code>${escapeHtml(error.type)}</code> ` : "";
   const message = escapeHtml(error.message).replace(/`([^`]+)`/g, "<code>$1</code>");
   const heading = ERROR_HEADINGS[error.kind] || ERROR_HEADINGS.runtime;
-  editor.showTooltip(error.line, "Oops, something went wrong!", `<h2>${heading}</h2><p>${where}${message}</p>`);
+  editor.showTooltip(error.start_line, "Oops, something went wrong!", `<h2>${heading}</h2><p>${where}${message}</p>`);
 }
 
 function where(line: number | undefined): string {
   return line ? `Line ${line}: ` : "";
 }
 
-function renderStatus(frame: Frame | null, showVerdict: boolean): void {
+// The calls to the world made at a stop: the stop itself when it is a call, or
+// the calls that follow a line before the next line starts.
+function callsAt(stop: Moment): string {
+  const moments = player!.timeline.moments;
+  const calls: string[] = [];
+  for (let index = stop.index; index < moments.length; index++) {
+    const { event } = moments[index];
+    if (index > stop.index && (stop.event.type === "call" || event.type === "line" || event.type === "error")) break;
+    if (event.type !== "call") continue;
+    const reply = event.result ? ` returned <code>${escapeHtml(event.result)}</code>` : "";
+    calls.push(`<code>${escapeHtml(event.name)}</code>${reply}`);
+  }
+  return calls.join(", ");
+}
+
+function renderStatus(stop: Moment | null, showVerdict: boolean): void {
   const status = $("status");
   const scenario = shown[current];
   const ran = scenario.result;
@@ -320,41 +346,52 @@ function renderStatus(frame: Frame | null, showVerdict: boolean): void {
     status.textContent = "Running your code…";
   } else if (result && result.scenarios.length === 0) {
     status.className = "status error";
-    status.innerHTML = `<span class="badge">Error</span><span>${where(result.line)}${escapeHtml(result.message)} See the Output tab.</span>`;
+    status.innerHTML = `<span class="badge">Error</span><span>${where(result.line)}${escapeHtml(result.message)}</span>`;
   } else if (ran && showVerdict) {
     const label = { pass: "Passed", fail: "Failed", error: "Error" }[ran.status];
-    const more = ran.status === "error" && !ran.error && ran.stderr ? " See the Output tab." : "";
     status.className = `status ${ran.status}`;
-    status.innerHTML = `<span class="badge">${label}</span><span>${where(ran.line)}${escapeHtml(ran.message)}${more}</span>`;
-  } else if (frame) {
-    const reply = frame.step.result ? ` returned <code>${escapeHtml(frame.step.result)}</code>` : "";
+    status.innerHTML = `<span class="badge">${label}</span><span>${where(ran.line)}${escapeHtml(ran.message)}</span>`;
+  } else if (stop) {
     status.className = "status";
-    status.innerHTML = `<span class="badge">Line ${frame.step.line}</span><span><code>${escapeHtml(frame.step.name)}</code>${reply}</span>`;
+    status.innerHTML = `<span class="badge">Line ${stop.line}</span><span>${callsAt(stop)}</span>`;
   } else {
     status.className = "status";
     status.textContent = ran ? "Press play to watch the run." : scenario.description;
   }
 }
 
-function renderOutput(): void {
-  const blocks: [string, string][] = [];
-  if (result?.output) blocks.push(["Build output", result.output]);
-  const scenario = shown[current]?.result;
-  if (scenario?.stderr) blocks.push(["Errors", scenario.stderr]);
-  if (scenario?.stdout) blocks.push(["Printed output", scenario.stdout]);
+// Under the editor: what the code has printed by now, and, for a language
+// whose test runner reports each line, the variables at this point in the run.
+function renderInspector(stop: Moment | null): void {
+  const ran = shown[current]?.result;
+  const traced = Boolean(result?.features.programs.includes("executed_lines"));
+  $("variables-panel").hidden = !traced;
 
-  const empty = result ? "Your code printed nothing in this scenario." : "Run your code to see what it prints.";
-  $("output").innerHTML = blocks.length
-    ? blocks.map(([title, text]) => `<h3>${title}</h3><pre>${escapeHtml(text.trimEnd())}</pre>`).join("")
-    : `<p class="empty">${empty}</p>`;
+  if (traced && player) {
+    const { values, changed } = variablesAt(player.timeline, player.finished ? lastStop() : stop);
+    const names = Object.keys(values);
+    $("variables").innerHTML = names.length
+      ? names.map((name) => `<div class="variable ${changed.includes(name) ? "changed" : ""}"><code>${escapeHtml(name)}</code><code>${escapeHtml(values[name])}</code></div>`).join("")
+      : `<p class="empty">No variables yet.</p>`;
+  }
+
+  const blocks: string[] = [];
+  const printed = player ? outputAt(player.timeline, player.time, player.finished) : "";
+  if (printed) blocks.push(`<pre>${escapeHtml(printed.trimEnd())}</pre>`);
+  if (result?.output) blocks.push(`<h3>Build output</h3><pre class="errors">${escapeHtml(result.output)}</pre>`);
+  const atEnd = !player || player.duration === 0 || player.finished;
+  // The raw error output is for a language whose errors don't come as data.
+  if (ran?.stderr && atEnd && !ran.error) blocks.push(`<h3>Error output</h3><pre class="errors">${escapeHtml(ran.stderr.trimEnd())}</pre>`);
+
+  const empty = result ? "Your code hasn't printed anything." : "Run your code to see what it prints.";
+  const output = $("output");
+  output.innerHTML = blocks.length ? blocks.join("") : `<p class="empty">${empty}</p>`;
+  output.scrollTop = output.scrollHeight;
 }
 
-function showPanel(name: string): void {
-  for (const tab of Array.from($("info-tabs").children) as HTMLElement[]) {
-    tab.classList.toggle("active", tab.dataset.panel === name);
-  }
-  $("instructions").hidden = name !== "instructions";
-  $("output").hidden = name !== "output";
+function lastStop(): Moment | null {
+  const stops = player!.timeline.stops;
+  return stops[stops.length - 1] ?? null;
 }
 
 async function runCode(): Promise<RunResult> {
@@ -392,7 +429,7 @@ async function run(): Promise<void> {
     outcome = await runCode();
   } catch (error) {
     const output = String((error as Error).message || error);
-    outcome = { version: 1, world: project.world, project: project.slug, language: language.slug, features: [], status: "error", message: "The run couldn't start.", output, tasks: [], scenarios: [] };
+    outcome = { world: project.world, project: project.slug, language: language.slug, features: NO_FEATURES, status: "error", message: "The run couldn't start.", output, tasks: [], scenarios: [] };
   }
   running = false;
   button.classList.remove("running");
@@ -405,8 +442,6 @@ function showResult(outcome: RunResult): void {
   result = outcome;
   if (catalog.folder) showFile();
   const firstProblem = outcome.scenarios.findIndex((scenario) => scenario.status !== "pass");
-  const needsOutput = outcome.scenarios.length === 0 || outcome.scenarios.some((scenario) => scenario.status === "error" && !scenario.error && scenario.stderr);
-  showPanel(needsOutput ? "output" : "instructions");
   showScenarios(Math.max(firstProblem, 0), true);
 }
 
