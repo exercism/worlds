@@ -1,0 +1,25 @@
+include("interop.jl")
+{{define "call"}}Interop.exec("{{.Name}}"{{range .Args}}, {{.Name}}{{end}}){{end}}
+module {{.World.Pascal}}
+
+import ..Interop
+
+export {{range $i, $function := .Functions}}{{if $i}}, {{end}}{{.Name}}{{end}}
+{{range .Functions}}
+# {{.Description}}
+function {{.Name}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name}}{{end}})
+{{- if eq .Returns "number"}}
+    parse(Int, {{template "call" .}})
+{{- else if eq .Returns "boolean"}}
+    {{template "call" .}} == "true"
+{{- else if .Returns}}
+    {{template "call" .}}
+{{- else}}
+    {{template "call" .}}
+    nothing
+{{- end}}
+end
+{{end}}
+end
+
+using .{{.World.Pascal}}

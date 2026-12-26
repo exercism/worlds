@@ -1,0 +1,15 @@
+{
+  "title": "Julia",
+  "main": "main.jl",
+  "test_runner": true,
+  "library": {
+    "template": "library.jl.tmpl",
+    "file": "{{.World}}.jl"
+  },
+  "starter": "main.jl.tmpl",
+  "editor": {
+    "keywords": "function end if elseif else while for in do begin let return break continue true false nothing struct mutable module using import export const local global try catch finally macro include",
+    "comment": "#",
+    "indent": "    "
+  }
+}
