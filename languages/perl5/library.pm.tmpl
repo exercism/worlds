@@ -1,0 +1,29 @@
+package {{.World.Pascal}};
+
+use strict;
+use warnings;
+
+use Exporter qw<import>;
+use Interop;
+
+our @EXPORT = qw<{{range $i, $function := .Functions}}{{if $i}} {{end}}{{.Name}}{{end}}>;
+{{define "call"}}Interop::exec('{{.Name}}'{{range .Args}}, ${{.Name}}{{end}}){{end -}}
+{{range .Functions}}
+# {{.Description}}
+sub {{.Name}} {
+{{- if .Args}}
+    my ({{range $i, $arg := .Args}}{{if $i}}, {{end}}${{$arg.Name}}{{end}}) = @_;
+{{- end}}
+{{- if eq .Returns "number"}}
+    return 0 + {{template "call" .}};
+{{- else if eq .Returns "boolean"}}
+    return {{template "call" .}} eq 'true';
+{{- else if .Returns}}
+    return {{template "call" .}};
+{{- else}}
+    {{template "call" .}};
+    return;
+{{- end}}
+}
+{{end}}
+1;

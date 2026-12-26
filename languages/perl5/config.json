@@ -1,0 +1,15 @@
+{
+  "title": "Perl",
+  "main": "main.pl",
+  "test_runner": true,
+  "library": {
+    "template": "library.pm.tmpl",
+    "file": "{{.World.Pascal}}.pm"
+  },
+  "starter": "main.pl.tmpl",
+  "editor": {
+    "keywords": "use strict warnings my our local sub return if elsif else unless while until for foreach do last next redo and or not print say",
+    "comment": "#",
+    "indent": "    "
+  }
+}
