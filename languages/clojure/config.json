@@ -1,0 +1,14 @@
+{
+  "title": "Clojure",
+  "main": "main.clj",
+  "test_runner": true,
+  "library": {
+    "template": "library.clj.tmpl",
+    "file": "{{.World}}.clj"
+  },
+  "starter": "main.clj.tmpl",
+  "editor": {
+    "keywords": "ns require refer def defn fn let if when cond case else do loop recur dotimes doseq for while true false nil and or not",
+    "comment": ";"
+  }
+}

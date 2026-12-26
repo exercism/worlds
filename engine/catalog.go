@@ -27,6 +27,8 @@ func (n Name) Camel() string {
 
 func (n Name) Pascal() string { return capitalise(n.Camel()) }
 
+func (n Name) Kebab() string { return strings.ReplaceAll(string(n), "_", "-") }
+
 // Predicate drops a leading "is_", for languages that mark a boolean function another way.
 func (n Name) Predicate() Name { return Name(strings.TrimPrefix(string(n), "is_")) }
 

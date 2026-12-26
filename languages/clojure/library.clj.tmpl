@@ -1,0 +1,18 @@
+{{define "call"}}(interop/exec "{{.Name}}" ~(:line (meta &form)){{range .Args}} ~{{.Name.Kebab}}{{end}}){{end -}}
+(ns {{.World.Kebab}}
+  (:require [interop]))
+
+;; Each function is a macro, so that a call carries the line of the code that makes it.
+{{- range .Functions}}
+
+(defmacro {{if eq .Returns "boolean"}}{{.Name.Predicate.Kebab}}?{{else}}{{.Name.Kebab}}{{end}} [{{range $i, $arg := .Args}}{{if $i}} {{end}}{{$arg.Name.Kebab}}{{end}}]
+{{- if eq .Returns "number"}}
+  `(parse-long {{template "call" .}}))
+{{- else if eq .Returns "boolean"}}
+  `(= "true" {{template "call" .}}))
+{{- else if .Returns}}
+  `{{template "call" .}})
+{{- else}}
+  `(do {{template "call" .}} nil))
+{{- end}}
+{{- end}}
