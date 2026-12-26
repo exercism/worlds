@@ -1,9 +1,10 @@
 # C
 
 C runs inside its test runner's image, `worlds/c-test-runner`.
-The runner's `bin/run-program.sh` has none of the `programs` features.
-It copies the folder to `/tmp`, builds every `.c` file there with `gcc -std=c99 -Wall -Wextra -pedantic`, and runs the program, in about 0.1 seconds for each scenario.
-The compiler's warnings come back at the start of the program's error output.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/c-test-runner, and they have none of the `programs` features.
+`bin/build-program.sh` builds every `.c` file in the folder once with `gcc -std=c99 -Wall -Wextra -pedantic`, in about 0.07 seconds, and leaves the program in the folder as `program`.
+`bin/run-program.sh` runs that program for each scenario, in a few milliseconds.
+The compiler's warnings come back at the start of each scenario's error output.
 
 C has no way to find the caller's line at run time.
 So each of a world's functions is a macro in the world's header, and the macro passes `__LINE__` to `exec_interop`.
