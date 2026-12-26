@@ -14,7 +14,7 @@ Every folder in `languages/` is a language, and `go run ./cmd/engine list` names
 You need Go.
 Most languages run inside their test runners' Docker images, so each of them needs Docker and its image.
 "Running a language in its test runner's image" below says how to build one.
-C# and F# run with the toolchain on your machine (the .NET SDK).
+C# runs with the toolchain on your machine (the .NET SDK).
 JavaScript needs nothing, because it runs in the page.
 Each language's `languages/<slug>/README.md` says which of these it is.
 
@@ -158,6 +158,8 @@ Each feature in the `programs` group adds something to the record:
 
 A runner reports a variable's change with the line after the one that made it.
 The session moves each change back onto the line that made it.
+No later line can carry what the last line of a function changed.
+A runner that sees such a change sends it in a `@variables` event, and the session puts it on that last line.
 
 No deployed test runner can run a program yet.
 Each test runner has the script on a branch, and the language's `languages/<slug>/README.md` says which features that script has.
@@ -267,7 +269,7 @@ To add a language, add its folder under `languages/`.
 ## What the MVP leaves out
 
 - The engine runs on macOS and Linux only, because it uses Unix named pipes.
-- C# and F# run directly on your machine, with no sandbox.
+- C# runs directly on your machine, with no sandbox.
 - A test runner's script builds the program again for each scenario, and the build counts towards the scenario's 10 seconds.
 - Nothing connects it to the Exercism website or the `exercism` CLI.
 - Arguments and return values are numbers, strings and booleans, and a string can't contain a tab or a new line.

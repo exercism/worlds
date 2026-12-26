@@ -65,6 +65,10 @@ export class Session {
       case "line":
         if (position) this.recordLine(position, Number(data.depth ?? 0), data.variables as Record<string, string> | undefined);
         break;
+      // A runner that sees what a call's last line changed sends it on its own, because no later line of that call can carry it.
+      case "variables":
+        if (data.variables) this.changed(Number(data.depth ?? 0), data.variables as Record<string, string>);
+        break;
       case "stdout":
         this.events.push({ type: "stdout", text: String(data.text ?? ""), ...(position ? { line: position } : {}) });
         break;

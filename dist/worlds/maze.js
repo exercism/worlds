@@ -111,14 +111,18 @@ var Bundle = (() => {
     // Records something a test runner reported: a line, a print or an error.
     // line is the position a runner sent beside the data, for one that does.
     record(type, line, data) {
-      var _a, _b;
+      var _a, _b, _c;
       const position = typeof data.line === "number" ? data.line : line;
       switch (type) {
         case "line":
           if (position) this.recordLine(position, Number((_a = data.depth) != null ? _a : 0), data.variables);
           break;
+        // A runner that sees what a call's last line changed sends it on its own, because no later line of that call can carry it.
+        case "variables":
+          if (data.variables) this.changed(Number((_b = data.depth) != null ? _b : 0), data.variables);
+          break;
         case "stdout":
-          this.events.push(__spreadValues({ type: "stdout", text: String((_b = data.text) != null ? _b : "") }, position ? { line: position } : {}));
+          this.events.push(__spreadValues({ type: "stdout", text: String((_c = data.text) != null ? _c : "") }, position ? { line: position } : {}));
           break;
         case "error": {
           const start = typeof data.start_line === "number" ? data.start_line : line;

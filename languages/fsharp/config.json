@@ -1,19 +1,7 @@
 {
   "title": "F#",
   "main": "Program.fs",
-  "build": [
-    "dotnet",
-    "build",
-    "--nologo",
-    "-v",
-    "quiet",
-    "-o",
-    ".build"
-  ],
-  "run": [
-    "dotnet",
-    ".build/project.dll"
-  ],
+  "test_runner": true,
   "library": {
     "template": "Library.fs.tmpl",
     "file": "{{.World.Pascal}}.fs"
