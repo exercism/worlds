@@ -2,6 +2,7 @@ package engine
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -119,7 +120,13 @@ func linuxEngine(architecture string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		binary := filepath.Join(cache, "exercism-worlds", "engine-linux-"+architecture)
+		checkout, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/exercism/worlds").Output()
+		if err != nil {
+			return "", fmt.Errorf("the engine didn't build for Linux. Run this from the worlds repo: %w", err)
+		}
+		// Two checkouts can be at different commits, so each keeps its own build.
+		id := sha256.Sum256(bytes.TrimSpace(checkout))
+		binary := filepath.Join(cache, "exercism-worlds", fmt.Sprintf("engine-linux-%s-%x", architecture, id[:6]))
 		// Another process may be running the last build in a container, so the new one replaces it in one step.
 		fresh := fmt.Sprintf("%s.%d", binary, os.Getpid())
 		cmd := exec.Command("go", "build", "-o", fresh, "github.com/exercism/worlds/cmd/engine")

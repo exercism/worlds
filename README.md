@@ -171,6 +171,7 @@ On your machine it has to get there first, because a named pipe made on a Mac ca
 So for a language with `"test_runner": true` in its `config.json`, the engine on your machine does this for each run:
 
 1. It builds itself for Linux with `go build`, once, and keeps the binary in your cache folder.
+   Each checkout of the repo keeps its own binary, so two checkouts at different commits can run at the same time.
    This step needs the engine to be started from inside the repo, as `go run ./cmd/engine`, `go run ./cmd/playground` and `go test ./...` are.
 2. It starts a container from the image named `worlds/<slug>-test-runner`, with no network.
    It mounts three things into it: the Linux engine, the student's folder at `/solution`, and a copy of `languages/`, `projects/` and each world's script.
