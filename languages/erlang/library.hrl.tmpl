@@ -1,0 +1,9 @@
+%% Include this file in main.erl to call the world's functions.
+%% The parse transform turns each call into a call to interop:exec/4 that carries its line.
+-compile({parse_transform, interop}).
+-interop_functions([
+{{- range $i, $function := .Functions}}{{if $i}},{{end}}
+    %% {{.Description}}
+    {{"{"}}{{.Name}}, {{len .Args}}, {{if .Returns}}{{.Returns}}{{else}}none{{end}}}
+{{- end}}
+]).

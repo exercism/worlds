@@ -1,0 +1,15 @@
+{
+  "title": "Erlang",
+  "main": "main.erl",
+  "test_runner": true,
+  "library": {
+    "template": "library.hrl.tmpl",
+    "file": "{{.World}}.hrl"
+  },
+  "starter": "main.erl.tmpl",
+  "editor": {
+    "keywords": "module export include import define fun case of if receive after when try catch throw end begin and or not andalso orelse div rem true false",
+    "comment": "%",
+    "indent": "    "
+  }
+}
