@@ -20,12 +20,24 @@ const state = {
   scenario: 0,
   file: "main",
   player: null,
-  running: false
+  running: false,
+  tooltipClosed: false
+};
+
+const ERROR_HEADINGS = {
+  world: "Something didn't go as expected!",
+  syntax: "We couldn't understand your code.",
+  runtime: "We hit a problem running your code.",
+  timeout: "Your code took too long."
 };
 
 const editor = new Editor($("editor"), (code) => {
   if (state.file === "main" && !state.replay) localStorage.setItem(codeKey(), code);
+  // The lines no longer match the last run, so its error would point at the wrong place.
+  state.tooltipClosed = true;
+  editor.hideTooltip();
 });
+editor.onTooltipClosed = () => (state.tooltipClosed = true);
 
 function codeKey() {
   return `exercism-projects:code:${state.world}/${state.project}/${state.language}`;
@@ -75,8 +87,9 @@ async function start() {
   $("back-button").addEventListener("click", () => state.player?.stepBy(-1));
   $("forward-button").addEventListener("click", () => state.player?.stepBy(1));
   $("scrubber").addEventListener("input", (event) => {
+    const position = event.target.value / 1000;
     state.player.pause();
-    state.player.seek((event.target.value / 1000) * state.player.duration);
+    state.player.seek(position * state.player.duration);
   });
   $("speed-select").addEventListener("change", (event) => {
     if (state.player) state.player.speed = Number(event.target.value);
@@ -172,6 +185,7 @@ function renderScenarios() {
 
 function showScenario(index, autoplay) {
   state.scenario = index;
+  state.tooltipClosed = false;
   renderScenarios();
   state.player?.destroy();
   state.player = new Player({ stage: $("stage"), view: state.view, scenario: scenarios()[index], onTime: updateFromPlayer });
@@ -195,12 +209,25 @@ function updateFromPlayer() {
   const failedHere = Boolean(frame?.step.error) && player.time >= frame.end;
 
   if (state.file === "main") {
+    const onError = (atEnd && scenario.line > 0) || failedHere;
     if (state.result?.line) editor.showLine(state.result.line, true);
     else if (atEnd && scenario.line) editor.showLine(scenario.line, true);
     else if (frame && !atEnd) editor.showLine(frame.step.line, failedHere);
     else editor.showLine(0);
+
+    if (!onError && hasRun) state.tooltipClosed = false;
+    if (onError && scenario.error && !state.tooltipClosed && !state.running) showErrorTooltip(scenario.error);
+    else editor.hideTooltip();
   }
   renderStatus(scenario, frame, atEnd || failedHere);
+}
+
+// An error has a line when a world's rules gave it, or when the language's
+// runner reports errors with their lines (the line_errors feature).
+function showErrorTooltip(error) {
+  const where = error.class ? `<code>${escapeHtml(error.class)}</code> ` : "";
+  const message = escapeHtml(error.message).replace(/`([^`]+)`/g, "<code>$1</code>");
+  editor.showTooltip(error.line, "Oops, something went wrong!", `<h2>${ERROR_HEADINGS[error.kind] || ERROR_HEADINGS.runtime}</h2><p>${where}${message}</p>`);
 }
 
 function renderStatus(scenario, frame, showVerdict) {
@@ -213,7 +240,7 @@ function renderStatus(scenario, frame, showVerdict) {
     status.innerHTML = `<span class="badge">Error</span><span>${where(state.result.line)}${escapeHtml(state.result.message)} See the Output tab.</span>`;
   } else if (scenario.status && showVerdict) {
     const label = { pass: "Passed", fail: "Failed", error: "Error" }[scenario.status];
-    const more = scenario.status === "error" ? " See the Output tab." : "";
+    const more = scenario.status === "error" && !scenario.error ? " See the Output tab." : "";
     status.className = `status ${scenario.status}`;
     status.innerHTML = `<span class="badge">${label}</span><span>${where(scenario.line)}${escapeHtml(scenario.message)}${more}</span>`;
   } else if (frame) {
@@ -281,7 +308,7 @@ async function run() {
 function showResult(result) {
   state.result = result;
   const firstProblem = result.scenarios.findIndex((scenario) => scenario.status !== "pass");
-  const needsOutput = result.scenarios.length === 0 || result.scenarios.some((scenario) => scenario.status === "error");
+  const needsOutput = result.scenarios.length === 0 || result.scenarios.some((scenario) => scenario.status === "error" && !scenario.error);
   showPanel(needsOutput ? "output" : "instructions");
   showScenario(Math.max(firstProblem, 0), true);
 }

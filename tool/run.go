@@ -3,9 +3,12 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"encoding/json"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -19,6 +22,7 @@ const (
 	scenarioTimeout = 10 * time.Second
 	buildTimeout    = 2 * time.Minute
 	maxCalls        = 2000
+	stopGrace       = 500 * time.Millisecond
 	maxOutput       = 64 * 1024
 	endOfCalls      = "\x04end"
 )
@@ -28,6 +32,7 @@ type Result struct {
 	World     string           `json:"world"`
 	Project   string           `json:"project"`
 	Language  string           `json:"language"`
+	Features  []string         `json:"features"`
 	Status    string           `json:"status"`
 	Message   string           `json:"message,omitempty"`
 	Line      int              `json:"line,omitempty"`
@@ -36,18 +41,30 @@ type Result struct {
 }
 
 type ScenarioResult struct {
-	Slug        string `json:"slug"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Status      string `json:"status"`
-	Message     string `json:"message"`
-	Line        int    `json:"line,omitempty"`
-	Initial     any    `json:"initial"`
-	Steps       []Step `json:"steps"`
-	Stdout      string `json:"stdout,omitempty"`
-	Stderr      string `json:"stderr,omitempty"`
-	ExitCode    int    `json:"exit_code"`
-	TimedOut    bool   `json:"timed_out,omitempty"`
+	Slug        string    `json:"slug"`
+	Name        string    `json:"name"`
+	Description string    `json:"description"`
+	Status      string    `json:"status"`
+	Message     string    `json:"message"`
+	Line        int       `json:"line,omitempty"`
+	Error       *RunError `json:"error,omitempty"`
+	Initial     any       `json:"initial"`
+	Steps       []Step    `json:"steps"`
+	Stdout      string    `json:"stdout,omitempty"`
+	Stderr      string    `json:"stderr,omitempty"`
+	ExitCode    int       `json:"exit_code"`
+	TimedOut    bool      `json:"timed_out,omitempty"`
+}
+
+// RunError is an error with the line it happened on. A world's rules give one
+// when a call breaks them. For a syntax error or an exception, the language's
+// runner has to report it, which it says it can do with the line_errors feature.
+type RunError struct {
+	Kind    string `json:"kind"`
+	Line    int    `json:"line"`
+	Column  int    `json:"column,omitempty"`
+	Class   string `json:"class,omitempty"`
+	Message string `json:"message"`
 }
 
 type Step struct {
@@ -62,7 +79,7 @@ type Step struct {
 
 // run builds the student's code in dir once, then runs it against each scenario.
 func (c *Catalog) run(project *Project, language *Language, dir string) (*Result, error) {
-	result := &Result{Version: 1, World: project.World.Slug, Project: project.Slug, Language: language.Slug, Status: "pass", Scenarios: []ScenarioResult{}}
+	result := &Result{Version: 1, World: project.World.Slug, Project: project.Slug, Language: language.Slug, Features: []string{}, Status: "pass", Scenarios: []ScenarioResult{}}
 
 	library, err := c.Library(project.World, language)
 	if err != nil {
@@ -82,11 +99,17 @@ func (c *Catalog) run(project *Project, language *Language, dir string) (*Result
 		}
 	}
 
+	runner, err := c.runnerDir(language)
+	if err != nil {
+		return nil, err
+	}
+
 	for _, scenario := range project.Scenarios {
-		scenarioResult, err := runScenario(project, language, scenario, dir)
+		scenarioResult, features, err := runScenario(project, language, scenario, dir, runner)
 		if err != nil {
 			return nil, err
 		}
+		result.Features = features
 		result.Scenarios = append(result.Scenarios, *scenarioResult)
 		if scenarioResult.Status == "error" {
 			result.Status = "error"
@@ -113,23 +136,27 @@ func build(language *Language, dir string) (string, error) {
 	return strings.TrimSpace(output.String()), err
 }
 
-func runScenario(project *Project, language *Language, scenario Scenario, dir string) (*ScenarioResult, error) {
+func runScenario(project *Project, language *Language, scenario Scenario, dir, runner string) (*ScenarioResult, []string, error) {
 	result := &ScenarioResult{Slug: scenario.Slug, Name: scenario.Name, Description: scenario.Description, Steps: []Step{}}
 
 	rules := rules[project.World.Slug]()
 	initial, err := rules.Start(scenario.Setup)
 	if err != nil {
-		return nil, fmt.Errorf("scenario %s: %w", scenario.Slug, err)
+		return nil, nil, fmt.Errorf("scenario %s: %w", scenario.Slug, err)
 	}
 	result.Initial = initial
 
 	p, err := openPipes()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer p.Close()
 
-	cmd := exec.Command(language.Run[0], language.Run[1:]...)
+	command := make([]string, len(language.Run))
+	for i, part := range language.Run {
+		command[i] = strings.ReplaceAll(part, "{{runner}}", runner)
+	}
+	cmd := exec.Command(command[0], command[1:]...)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), "INTEROP_CALLS="+p.Calls, "INTEROP_REPLIES="+p.Replies)
 	stdout, stderr := &cappedBuffer{}, &cappedBuffer{}
@@ -137,9 +164,10 @@ func runScenario(project *Project, language *Language, scenario Scenario, dir st
 	cmd.WaitDelay = time.Second
 	ownProcessGroup(cmd)
 
+	events := &runnerEvents{features: []string{}}
 	served := make(chan struct{})
 	go func() {
-		serveCalls(project, rules, p, result)
+		serveCalls(project, rules, p, result, events)
 		close(served)
 	}()
 
@@ -147,12 +175,19 @@ func runScenario(project *Project, language *Language, scenario Scenario, dir st
 		result.Status = "error"
 		result.Message = "Your code couldn't be started: " + err.Error()
 	} else {
+		// A runner that is asked to stop can say which line it was on. One that
+		// carries on regardless is killed.
+		var kill *time.Timer
 		timer := time.AfterFunc(scenarioTimeout, func() {
 			result.TimedOut = true
-			killProcessGroup(cmd)
+			stopProcessGroup(cmd)
+			kill = time.AfterFunc(stopGrace, func() { killProcessGroup(cmd) })
 		})
 		cmd.Wait()
 		timer.Stop()
+		if kill != nil {
+			kill.Stop()
+		}
 		result.ExitCode = cmd.ProcessState.ExitCode()
 	}
 
@@ -162,11 +197,47 @@ func runScenario(project *Project, language *Language, scenario Scenario, dir st
 	<-served
 
 	result.Stdout, result.Stderr = stdout.String(), tidy(stderr.String(), dir)
-	judge(language, rules, result)
-	return result, nil
+	judge(language, rules, result, events)
+	return result, events.features, nil
 }
 
-func serveCalls(project *Project, rules world.World, p *pipes, result *ScenarioResult) {
+// What the language's runner said about the run, on lines that start with "@".
+type runnerEvents struct {
+	features    []string
+	err         *RunError
+	stoppedLine int
+}
+
+func (e *runnerEvents) record(fields []string) {
+	line := 0
+	if len(fields) > 1 {
+		line, _ = strconv.Atoi(fields[1])
+	}
+	data := []byte("{}")
+	if len(fields) > 2 {
+		data = []byte(fields[2])
+	}
+
+	switch fields[0] {
+	case "@launched":
+		var launched struct {
+			Features []string `json:"features"`
+		}
+		if json.Unmarshal(data, &launched) == nil && launched.Features != nil {
+			e.features = launched.Features
+		}
+	case "@error":
+		reported := &RunError{Line: line}
+		if json.Unmarshal(data, reported) == nil {
+			reported.Line = line
+			e.err = reported
+		}
+	case "@stopped":
+		e.stoppedLine = line
+	}
+}
+
+func serveCalls(project *Project, rules world.World, p *pipes, result *ScenarioResult, events *runnerEvents) {
 	over := false
 	scanner := bufio.NewScanner(p.calls)
 	for scanner.Scan() {
@@ -175,6 +246,9 @@ func serveCalls(project *Project, rules world.World, p *pipes, result *ScenarioR
 		switch {
 		case name == endOfCalls:
 			return
+		case strings.HasPrefix(name, "@"):
+			events.record(fields)
+			continue
 		case name == "program_started":
 			fmt.Fprintln(p.replies, "ok")
 			continue
@@ -212,25 +286,35 @@ func serveCalls(project *Project, rules world.World, p *pipes, result *ScenarioR
 	}
 }
 
-func judge(language *Language, rules world.World, result *ScenarioResult) {
+func judge(language *Language, rules world.World, result *ScenarioResult, events *runnerEvents) {
 	if result.Status != "" {
 		return
 	}
 	if last := len(result.Steps) - 1; last >= 0 && result.Steps[last].Error != nil {
+		step := result.Steps[last]
 		result.Status = "fail"
-		result.Message = result.Steps[last].Error.Message
-		result.Line = result.Steps[last].Line
+		result.Message = step.Error.Message
+		result.Line = step.Line
+		result.Error = &RunError{Kind: "world", Line: step.Line, Message: step.Error.Message}
 		return
 	}
 	if result.TimedOut {
 		result.Status = "error"
 		result.Message = fmt.Sprintf("Your code ran for more than %d seconds, so it was stopped.", int(scenarioTimeout.Seconds()))
+		if events.stoppedLine > 0 {
+			result.Line = events.stoppedLine
+			result.Error = &RunError{Kind: "timeout", Line: events.stoppedLine, Message: result.Message}
+		}
 		return
 	}
 	if result.ExitCode != 0 {
 		result.Status = "error"
 		result.Message = "Your code stopped with an error."
 		result.Line = errorLine(language, result.Stderr)
+		if events.err != nil && events.err.Line > 0 {
+			result.Line = events.err.Line
+			result.Error = events.err
+		}
 		return
 	}
 	if passed, message := rules.Check(); passed {
@@ -279,4 +363,28 @@ func errorLine(language *Language, output string) int {
 		return line
 	}
 	return 0
+}
+
+// runnerDir writes the language's stand-in for its test runner, if it has one,
+// to a folder outside the student's, and returns that folder.
+func (c *Catalog) runnerDir(language *Language) (string, error) {
+	source := path.Join("languages", language.Slug, "runner")
+	entries, _ := fs.ReadDir(c.Files, source)
+	if len(entries) == 0 {
+		return "", nil
+	}
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		return "", err
+	}
+	dir := filepath.Join(cache, "exercism-projects", "runners", language.Slug)
+	files := map[string]string{}
+	for _, entry := range entries {
+		content, err := fs.ReadFile(c.Files, path.Join(source, entry.Name()))
+		if err != nil {
+			return "", err
+		}
+		files[entry.Name()] = string(content)
+	}
+	return dir, writeFiles(dir, files)
 }

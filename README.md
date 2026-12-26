@@ -62,6 +62,22 @@ With `-open` it also serves a page that plays the run.
 
 `test -json` prints the full result that the page plays.
 
+## Errors on a line
+
+The page shows an error as a tooltip next to the line it happened on, with the line marked in red.
+
+- An error from a world's rules, such as walking into a wall, has a line in every language, because every call carries its line number.
+- A syntax error or an exception has a line only if the language's runner reports it.
+  A runner does that by writing events to the calls pipe.
+  An event is one line with no reply: `@` and the type, the line number, then a JSON value, separated by tabs.
+- A runner starts with `@launched` and the features it supports, for example `@launched	0	{"features":["line_errors"]}`.
+  The result lists those features.
+- With `line_errors`, the runner sends `@error` for a syntax error or an exception, and `@stopped` with the line it was on when the tool stops it for running too long.
+
+Ruby has a runner, in `languages/ruby/runner/`.
+It stands in for the Ruby test runner's `bin/run-program.sh`.
+For the other four languages, a syntax error or an exception goes to the Output tab, and the tool marks the line if it can find one in the error text.
+
 ## What is where
 
 | Path | What it holds |
@@ -70,7 +86,7 @@ With `-open` it also serves a page that plays the run.
 | `worlds/<world>/rules/` | The world's rules and checks, in Go |
 | `worlds/<world>/view/` | The JavaScript and CSS that draw a run |
 | `worlds/<world>/projects/<project>/` | A project: `config.json`, `instructions.md`, `scenarios/` and an example solution per language in `.meta/examples/` |
-| `languages/<language>/` | The interop layer, the templates for the library and the starter file, and the build and run commands |
+| `languages/<language>/` | The interop layer, the templates for the library and the starter file, the build and run commands, and the runner if the language has one |
 | `generated/` | Each world's library in each language, written by `go run ./tool generate` |
 | `tool/` | The Go program that generates libraries, runs solutions and serves the page |
 | `web/` | The page: the editor, the player and the layout |

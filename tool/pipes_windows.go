@@ -23,6 +23,8 @@ func (p *pipes) Close() {}
 
 func ownProcessGroup(cmd *exec.Cmd) {}
 
+func stopProcessGroup(cmd *exec.Cmd) { killProcessGroup(cmd) }
+
 func killProcessGroup(cmd *exec.Cmd) {
 	if cmd.Process != nil {
 		cmd.Process.Kill()

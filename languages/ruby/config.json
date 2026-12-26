@@ -3,7 +3,8 @@
   "main": "main.rb",
   "run": [
     "ruby",
-    "main.rb"
+    "{{runner}}/run-program.rb",
+    "."
   ],
   "library": {
     "template": "library.rb.tmpl",
