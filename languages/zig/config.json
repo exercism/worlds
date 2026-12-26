@@ -1,0 +1,15 @@
+{
+  "title": "Zig",
+  "main": "main.zig",
+  "test_runner": true,
+  "library": {
+    "template": "library.zig.tmpl",
+    "file": "{{.World}}.zig"
+  },
+  "starter": "main.zig.tmpl",
+  "editor": {
+    "keywords": "const var fn pub return if else while for switch break continue defer errdefer try catch orelse and or true false null undefined unreachable comptime inline struct enum union error test",
+    "comment": "//",
+    "indent": "    "
+  }
+}

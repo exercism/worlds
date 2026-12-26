@@ -1,0 +1,19 @@
+{{define "name"}}{{.}}{{if eq . "align" "and" "asm" "break" "catch" "comptime" "const" "continue" "defer" "else" "enum" "error" "export" "extern" "fn" "for" "if" "inline" "or" "orelse" "packed" "pub" "resume" "return" "struct" "suspend" "switch" "test" "try" "union" "unreachable" "var" "volatile" "while" "type" "bool" "void" "null" "true" "false" "undefined"}}_{{end}}{{end -}}
+{{define "type"}}{{if eq . "number"}}i32{{else if eq . "boolean"}}bool{{else}}[]const u8{{end}}{{end -}}
+{{define "call"}}interop.exec("{{.Name}}", @returnAddress(), .{ {{- range $i, $arg := .Args}}{{if $i}},{{end}} {{template "name" $arg.Name.Camel}}{{end}}{{if .Args}} {{end -}} }){{end -}}
+const std = @import("std");
+const interop = @import("interop.zig");
+{{range .Functions}}
+/// {{.Description}}
+pub noinline fn {{template "name" .Name.Camel}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{template "name" $arg.Name.Camel}}: {{template "type" $arg.Type}}{{end}}) {{if .Returns}}{{template "type" .Returns}}{{else}}void{{end}} {
+{{- if eq .Returns "number"}}
+    return std.fmt.parseInt(i32, {{template "call" .}}, 10) catch 0;
+{{- else if eq .Returns "boolean"}}
+    return std.mem.eql(u8, {{template "call" .}}, "true");
+{{- else if .Returns}}
+    return interop.keep({{template "call" .}});
+{{- else}}
+    _ = {{template "call" .}};
+{{- end}}
+}
+{{end -}}

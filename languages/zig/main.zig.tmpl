@@ -1,0 +1,9 @@
+{{define "name"}}{{.}}{{if eq . "align" "and" "asm" "break" "catch" "comptime" "const" "continue" "defer" "else" "enum" "error" "export" "extern" "fn" "for" "if" "inline" "or" "orelse" "packed" "pub" "resume" "return" "struct" "suspend" "switch" "test" "try" "union" "unreachable" "var" "volatile" "while" "type" "bool" "void" "null" "true" "false" "undefined"}}_{{end}}{{end -}}
+const {{.World}} = @import("{{.World}}.zig");
+
+pub fn main() void {
+    // Write your solution here.
+{{- range .Stub}}
+    {{$.World}}.{{template "name" .Name.Camel}}();
+{{- end}}
+}
