@@ -1,0 +1,17 @@
+{{define "type"}}{{if eq . "number"}}Int{{else if eq . "boolean"}}Bool{{else}}String{{end}}{{end -}}
+{{define "call"}}Interop.exec("{{.Name}}", line: line{{range .Args}}, {{.Name.Camel}}{{end}}){{end -}}
+// Each function's last parameter fills itself in with the line of the code that calls it.
+{{range .Functions}}
+/// {{.Description}}
+func {{.Name.Camel}}({{range .Args}}_ {{.Name.Camel}}: {{template "type" .Type}}, {{end}}line: Int = #line){{if .Returns}} -> {{template "type" .Returns}}{{end}} {
+{{- if eq .Returns "number"}}
+    return Int({{template "call" .}}) ?? 0
+{{- else if eq .Returns "boolean"}}
+    return {{template "call" .}} == "true"
+{{- else if .Returns}}
+    return {{template "call" .}}
+{{- else}}
+    {{template "call" .}}
+{{- end}}
+}
+{{end -}}

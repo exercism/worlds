@@ -1,0 +1,15 @@
+{
+  "title": "Swift",
+  "main": "main.swift",
+  "test_runner": true,
+  "library": {
+    "template": "library.swift.tmpl",
+    "file": "{{.World.Pascal}}.swift"
+  },
+  "starter": "main.swift.tmpl",
+  "editor": {
+    "keywords": "import func let var for in while repeat if else guard switch case default return true false nil break continue struct class enum extension protocol init self static private public throws try catch do defer where as is",
+    "comment": "//",
+    "indent": "    "
+  }
+}

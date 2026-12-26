@@ -1,0 +1,23 @@
+# Swift
+
+Swift runs inside its test runner's image, `worlds/swift-test-runner`.
+The runner's `bin/run-program.sh` has none of the `programs` features.
+It builds every `.swift` file in the folder into one program with `swiftc -wmo`, in a folder of its own under `/tmp`, and runs the program.
+The image is built for x86-64 only, so on an Apple Silicon Mac it runs under emulation, where a scenario takes about 2 seconds and nearly all of that is the build.
+The compiler's warnings come back at the start of the program's error output.
+
+The program is `main.swift`, and its top-level code runs from the first line.
+The build uses the compiler's default language mode, Swift 5, so a function in `main.swift` can read and change the file's top-level variables.
+The interop layer imports only the C library, and a program that adds `import Foundation` takes about a second longer to build the first time.
+
+A world's functions are global functions with camelCase names, such as `turnLeft()`, and the program needs no `import` to call them.
+Each function's last parameter is `line: Int = #line`, which Swift fills in with the line of the code that makes the call.
+A program that stores a function in a variable, as in `let step = move`, gets a function that takes the line as an argument.
+A program that defines its own `move()` compiles, and its calls to `move()` then reach its own function, because Swift prefers the function that has no parameter with a default value.
+
+A program that calls none of the world's functions never opens the pipes and never sends `program_started`, because Swift runs nothing before `main.swift` starts.
+The interop layer makes one call at a time and has no lock, so calls from several threads or tasks at once will mix up their replies.
+`Interop.exec` stops the program with `_exit`, after flushing its output.
+Nothing in the student's code can stop that: no `catch` block, `defer` block or `atexit` handler runs.
+
+A crash such as an array index out of range stops the program with Swift's "Fatal error" message and a stack trace with no line numbers, because the build has no debug information.
