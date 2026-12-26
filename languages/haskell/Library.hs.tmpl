@@ -1,0 +1,13 @@
+{{define "type"}}{{if eq . "number"}}Int{{else if eq . "boolean"}}Bool{{else if .}}String{{else}}(){{end}}{{end -}}
+{{define "arg"}}{{if eq .Type "number"}}show {{.Name.Camel}}{{else if eq .Type "boolean"}}if {{.Name.Camel}} then "true" else "false"{{else}}{{.Name.Camel}}{{end}}{{end -}}
+module {{.World.Pascal}} where
+
+import GHC.Stack (HasCallStack)
+import qualified Interop
+
+-- HasCallStack gives each call the line of the code that makes it.
+{{range .Functions}}
+{{.Name.Camel}} :: HasCallStack => {{range .Args}}{{template "type" .Type}} -> {{end}}IO {{template "type" .Returns}}
+{{.Name.Camel}}{{range .Args}} {{.Name.Camel}}{{end}} = {{if eq .Returns "number"}}read <$> {{else if eq .Returns "boolean"}}(== "true") <$> {{else if not .Returns}}() <$ {{end -}}
+Interop.exec "{{.Name}}" [{{range $i, $arg := .Args}}{{if $i}}, {{end}}{{template "arg" $arg}}{{end}}]
+{{end -}}

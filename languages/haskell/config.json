@@ -1,0 +1,14 @@
+{
+  "title": "Haskell",
+  "main": "Main.hs",
+  "test_runner": true,
+  "library": {
+    "template": "Library.hs.tmpl",
+    "file": "{{.World.Pascal}}.hs"
+  },
+  "starter": "Main.hs.tmpl",
+  "editor": {
+    "keywords": "module import qualified as hiding where let in do if then else case of data type newtype class instance deriving forall infix infixl infixr True False otherwise",
+    "comment": "--"
+  }
+}
