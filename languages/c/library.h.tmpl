@@ -1,0 +1,14 @@
+{{define "call"}}exec_interop("{{.Name}}", __LINE__, "{{range .Args}}\t{{if eq .Type "number"}}%d{{else}}%s{{end}}{{end}}"{{range .Args}}, {{if eq .Type "boolean"}}({{.Name}}) ? "true" : "false"{{else}}({{.Name}}){{end}}{{end}}){{end -}}
+#pragma once
+
+#include <stdbool.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "interop.h"
+
+// Each function is a macro, so that __LINE__ is the line of the code that calls it.
+{{range .Functions}}
+// {{if eq .Returns "number"}}int{{else if eq .Returns "boolean"}}bool{{else if .Returns}}const char *{{else}}void{{end}} {{.Name}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{if eq $arg.Type "number"}}int{{else if eq $arg.Type "boolean"}}bool{{else}}const char *{{end}} {{$arg.Name}}{{end}}{{if not .Args}}void{{end}})
+#define {{.Name}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name}}{{end}}) {{if eq .Returns "number"}}atoi({{template "call" .}}){{else if eq .Returns "boolean"}}(strcmp({{template "call" .}}, "true") == 0){{else if .Returns}}{{template "call" .}}{{else}}((void){{template "call" .}}){{end}}
+{{end -}}

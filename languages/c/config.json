@@ -1,0 +1,15 @@
+{
+  "title": "C",
+  "main": "main.c",
+  "test_runner": true,
+  "library": {
+    "template": "library.h.tmpl",
+    "file": "{{.World}}.h"
+  },
+  "starter": "main.c.tmpl",
+  "editor": {
+    "keywords": "include define int char void bool const static struct for while do if else switch case default return true false break continue sizeof NULL",
+    "comment": "//",
+    "indent": "   "
+  }
+}

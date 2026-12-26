@@ -1,0 +1,10 @@
+#include "{{.World}}.h"
+
+int main(void)
+{
+   // Write your solution here.
+{{- range .Stub}}
+   {{.Name}}();
+{{- end}}
+   return 0;
+}
