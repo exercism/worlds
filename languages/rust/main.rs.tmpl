@@ -1,0 +1,10 @@
+{{define "name"}}{{.}}{{if eq . "move" "loop" "match" "type" "use" "ref" "break" "continue" "return" "yield" "try" "do" "final" "override" "box" "static" "super" "where" "while" "for" "if" "in" "let" "mod" "as" "fn" "gen"}}_{{end}}{{end -}}
+mod {{.World}};
+use {{.World}}::*;
+
+fn main() {
+    // Write your solution here.
+{{- range .Stub}}
+    {{template "name" .Name}}();
+{{- end}}
+}

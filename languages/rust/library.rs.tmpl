@@ -1,0 +1,15 @@
+{{define "name"}}{{.}}{{if eq . "move" "loop" "match" "type" "use" "ref" "break" "continue" "return" "yield" "try" "do" "final" "override" "box" "static" "super" "where" "while" "for" "if" "in" "let" "mod" "as" "fn" "gen"}}_{{end}}{{end -}}
+{{define "type"}}{{if eq . "number"}}i32{{else if eq . "boolean"}}bool{{else}}String{{end}}{{end -}}
+{{define "arg"}}{{if eq . "number"}}i32{{else if eq . "boolean"}}bool{{else}}&str{{end}}{{end -}}
+{{define "call"}}interop::exec("{{.Name}}", &[{{range $i, $arg := .Args}}{{if $i}}, {{end}}&{{template "name" $arg.Name}}{{end}}]){{end -}}
+#![allow(dead_code)]
+
+#[path = "interop.rs"]
+mod interop;
+{{range .Functions}}
+/// {{.Description}}
+#[track_caller]
+pub fn {{template "name" .Name}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{template "name" $arg.Name}}: {{template "arg" $arg.Type}}{{end}}){{if .Returns}} -> {{template "type" .Returns}}{{end}} {
+    {{if eq .Returns "number"}}{{template "call" .}}.parse().unwrap_or(0){{else if eq .Returns "boolean"}}{{template "call" .}} == "true"{{else if .Returns}}{{template "call" .}}{{else}}{{template "call" .}};{{end}}
+}
+{{end -}}

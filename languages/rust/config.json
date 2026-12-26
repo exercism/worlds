@@ -1,0 +1,15 @@
+{
+  "title": "Rust",
+  "main": "main.rs",
+  "test_runner": true,
+  "library": {
+    "template": "library.rs.tmpl",
+    "file": "{{.World}}.rs"
+  },
+  "starter": "main.rs.tmpl",
+  "editor": {
+    "keywords": "mod use fn let mut const static struct enum impl trait pub for while loop if else match in return true false break continue as ref move self",
+    "comment": "//",
+    "indent": "    "
+  }
+}
