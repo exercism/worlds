@@ -105,7 +105,7 @@ func (c *Catalog) Run(project *Project, language *Language, dir string) (*Result
 		}
 	}
 
-	command, err := c.command(language, dir)
+	command, err := c.command(language, dir, "run-program.sh")
 	if err != nil {
 		return nil, err
 	}
@@ -113,11 +113,15 @@ func (c *Catalog) Run(project *Project, language *Language, dir string) (*Result
 	if err != nil {
 		return nil, err
 	}
+	built, err := c.buildInRunner(language, dir)
+	if err != nil {
+		return nil, err
+	}
 
 	features := noFeatures()
 	scenarios := []json.RawMessage{}
 	for _, slug := range project.ScenarioSlugs() {
-		scenario, launched, err := runScenario(script, project, language, slug, dir, command)
+		scenario, launched, err := runScenario(script, project, language, slug, dir, command, built)
 		if err != nil {
 			return nil, err
 		}
@@ -149,9 +153,9 @@ func build(language *Language, dir string) (string, error) {
 	return strings.TrimSpace(output.String()), err
 }
 
-// command is what starts the student's program: the test runner's script when
-// the language has one, and the language's own command otherwise.
-func (c *Catalog) command(language *Language, dir string) ([]string, error) {
+// command is what starts the student's program: one of the test runner's
+// scripts when the language has a test runner, and the language's own command otherwise.
+func (c *Catalog) command(language *Language, dir, script string) ([]string, error) {
 	if !language.TestRunner {
 		return language.Run, nil
 	}
@@ -159,20 +163,90 @@ func (c *Catalog) command(language *Language, dir string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	return []string{filepath.Join(c.TestRunner, "bin", "run-program.sh"), input}, nil
+	return []string{filepath.Join(c.TestRunner, "bin", script), input}, nil
+}
+
+// runnerBuild is what the test runner's bin/build-program.sh did.
+type runnerBuild struct {
+	end runEnd
+	// The events the script sent, such as a compile error as data.
+	events [][]string
+}
+
+func (b *runnerBuild) failed() bool { return b != nil && (b.end.ExitCode != 0 || b.end.TimedOut) }
+
+// buildInRunner runs the test runner's bin/build-program.sh once, for a runner
+// that has one. Without the script, bin/run-program.sh builds the program itself.
+func (c *Catalog) buildInRunner(language *Language, dir string) (*runnerBuild, error) {
+	if !language.TestRunner {
+		return nil, nil
+	}
+	command, err := c.command(language, dir, "build-program.sh")
+	if err != nil {
+		return nil, err
+	}
+	if _, err := os.Stat(command[0]); err != nil {
+		return nil, nil
+	}
+
+	built := &runnerBuild{}
+	built.end, err = runCommand(command, dir, func(p *pipes) error {
+		return serveCalls(p, func(fields []string) error {
+			built.events = append(built.events, fields)
+			return nil
+		}, func(string, int, []string) (string, error) {
+			return "error\tnot_running", nil
+		})
+	})
+	return built, err
 }
 
 func noFeatures() Features { return Features{Tests: []string{}, Programs: []string{}} }
 
-func runScenario(script *worldScript, project *Project, language *Language, slug, dir string, command []string) (json.RawMessage, Features, error) {
+func runScenario(script *worldScript, project *Project, language *Language, slug, dir string, command []string, built *runnerBuild) (json.RawMessage, Features, error) {
 	features := noFeatures()
 	if _, err := script.invoke("start", slug, project.Functions); err != nil {
 		return nil, features, err
 	}
+	event := func(fields []string) error { return recordEvent(script, fields, &features) }
 
+	var end runEnd
+	if built.failed() {
+		// Every scenario gets the failed build, as it did when each scenario built the program.
+		end = built.end
+		for _, fields := range built.events {
+			if err := event(fields); err != nil {
+				return nil, features, err
+			}
+		}
+	} else {
+		var err error
+		end, err = runCommand(command, dir, func(p *pipes) error {
+			return serveCalls(p, event, func(name string, line int, args []string) (string, error) {
+				return script.invoke("call", name, line, args)
+			})
+		})
+		if err != nil {
+			return nil, features, err
+		}
+		if built != nil {
+			// What the compiler printed, such as its warnings, stays at the start of the output.
+			end.Stdout, end.Stderr = built.end.Stdout+end.Stdout, built.end.Stderr+end.Stderr
+		}
+	}
+
+	end.GuessedLine = errorLine(language, end.Stderr)
+	result, err := script.invoke("finish", end)
+	return json.RawMessage(result), features, err
+}
+
+// runCommand runs one command with a new pair of pipes, which serve reads
+// until the command has ended. It stops a command that runs for too long.
+func runCommand(command []string, dir string, serve func(p *pipes) error) (runEnd, error) {
+	end := runEnd{TimeoutSeconds: int(scenarioTimeout.Seconds())}
 	p, err := openPipes()
 	if err != nil {
-		return nil, features, err
+		return end, err
 	}
 	defer p.Close()
 
@@ -185,9 +259,8 @@ func runScenario(script *worldScript, project *Project, language *Language, slug
 	ownProcessGroup(cmd)
 
 	served := make(chan error)
-	go func() { served <- serveCalls(script, p, &features) }()
+	go func() { served <- serve(p) }()
 
-	end := runEnd{TimeoutSeconds: int(scenarioTimeout.Seconds())}
 	if err := cmd.Start(); err != nil {
 		end.ExitCode = 1
 		end.Stderr = "Your code couldn't be started: " + err.Error()
@@ -209,21 +282,16 @@ func runScenario(script *worldScript, project *Project, language *Language, slug
 		end.Stdout, end.Stderr = stdout.String(), tidy(stderr.String(), dir)
 	}
 
-	// The student's program has gone, so everything it sent is already in the pipe.
+	// The command has gone, so everything it sent is already in the pipe.
 	// This line tells the reader that it has seen the last call.
 	fmt.Fprintln(p.calls, endOfCalls)
-	if err := <-served; err != nil {
-		return nil, features, err
-	}
-
-	end.GuessedLine = errorLine(language, end.Stderr)
-	result, err := script.invoke("finish", end)
-	return json.RawMessage(result), features, err
+	return end, <-served
 }
 
-// serveCalls answers each call from the student's program by asking the world's
-// script, and passes on each event from the test runner.
-func serveCalls(script *worldScript, p *pipes, features *Features) error {
+// serveCalls reads what comes down the calls pipe. It passes each event from
+// the test runner to event, and answers each call from the student's program
+// with what call returns.
+func serveCalls(p *pipes, event func(fields []string) error, call func(name string, line int, args []string) (string, error)) error {
 	scanner := bufio.NewScanner(p.calls)
 	scanner.Buffer(make([]byte, 64*1024), 4*1024*1024)
 	for scanner.Scan() {
@@ -233,7 +301,7 @@ func serveCalls(script *worldScript, p *pipes, features *Features) error {
 		case name == endOfCalls:
 			return nil
 		case strings.HasPrefix(name, "@"):
-			if err := recordEvent(script, fields, features); err != nil {
+			if err := event(fields); err != nil {
 				return err
 			}
 			continue
@@ -246,7 +314,7 @@ func serveCalls(script *worldScript, p *pipes, features *Features) error {
 		}
 
 		line, _ := strconv.Atoi(fields[1])
-		reply, err := script.invoke("call", name, line, fields[2:])
+		reply, err := call(name, line, fields[2:])
 		if err != nil {
 			fmt.Fprintln(p.replies, "error\tworld_failed")
 			return err

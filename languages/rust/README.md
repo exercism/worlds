@@ -1,10 +1,11 @@
 # Rust
 
 Rust runs inside its test runner's image, `worlds/rust-test-runner`.
-The runner's `bin/run-program.sh` has none of the `programs` features.
-It builds `main.rs` with `rustc --edition 2024` and runs the program.
-It doesn't use Cargo, so a program can use the standard library and no crates.
-The compiler's warnings come back at the start of the program's error output.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/rust-test-runner, and they have none of the `programs` features.
+`bin/build-program.sh` builds `main.rs` once with `rustc --edition 2024`, and leaves the program in the folder as `program`.
+`bin/run-program.sh` runs that program for each scenario.
+The build doesn't use Cargo, so a program can use the standard library and no crates.
+The compiler's warnings come back at the start of each scenario's error output.
 
 A program starts with `mod maze;` and `use maze::*;`, with the world's name in place of `maze`.
 The world's file brings in `interop.rs` itself.

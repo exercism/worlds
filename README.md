@@ -53,7 +53,9 @@ go run ./cmd/engine examples python
 ## How a run works in the engine
 
 1. The engine writes the language's interop layer and the world's library into the folder that holds the student's code.
-2. If the language has a build command, the engine runs it once.
+2. The engine builds the program once, for a language that needs a build.
+   If the language's test runner has `bin/build-program.sh`, the engine calls it with the folder.
+   Otherwise, if the language's `config.json` has a `build` command, the engine runs that.
 3. The engine loads the world's script from `dist/worlds/` into goja.
 4. For each scenario, the engine creates two named pipes and starts the student's program with their paths in `INTEROP_CALLS` and `INTEROP_REPLIES`.
    If the language's test runner can run a program, the engine starts it by calling the runner's `bin/run-program.sh` with the folder.
@@ -139,7 +141,7 @@ A syntax or compile error has nothing before it, so its tooltip shows straight a
 ## What a test runner adds
 
 The engine starts the student's program through the language's test runner, when the language has one that can run a program.
-The engine sits inside the test runner's container and calls the runner's `bin/run-program.sh`.
+The engine sits inside the test runner's container and calls the runner's `bin/build-program.sh` once, if the runner has it, and then its `bin/run-program.sh` for each scenario.
 The runner writes events to the calls pipe.
 An event is `@` and its type, then a JSON object, separated by a tab.
 The runners send a line number between the two today, and the engine reads either form.
@@ -199,16 +201,49 @@ For example, `docker build -t worlds/ruby-test-runner ~/Code/exercism/ruby-test-
 Build it again after each change to the runner, because the image holds a copy of the runner's files.
 If Docker has no image with that name, the run will stop with a message that names the image.
 
-### What the engine asks of `bin/run-program.sh`
+### What the engine asks of a test runner
 
-- The engine runs `/opt/test-runner/bin/run-program.sh /solution`, so the script must be executable and the image must keep the runner in `/opt/test-runner`.
-- The engine runs the script once for each scenario, with `INTEROP_CALLS` and `INTEROP_REPLIES` set to the two pipes' paths, and with `/solution` as the working directory.
-- `/solution` holds the student's file, the interop layer, the world's library and the language's other files, all written by the engine before the first scenario.
-  The script can write there.
-- The script builds the program if the language needs that, runs it, and exits with the program's exit code.
-- Each call has 10 seconds, and the build is part of them.
-  After 10 seconds the engine sends `SIGTERM` to the script's process group, and `SIGKILL` half a second later.
-- The engine keeps what the script prints to stdout and stderr as the program's output.
+A test runner provides one or two scripts in `/opt/test-runner/bin`.
+Both must be executable.
+
+| Script | Who needs it | When the engine runs it |
+|---|---|---|
+| `build-program.sh` | A language with a build step, such as Go, Rust or Java | Once, before the first scenario |
+| `run-program.sh` | Every language | Once for each scenario |
+
+The engine runs both scripts the same way:
+
+- The one argument is the student's folder, `/solution`, which is also the working directory.
+- `/solution` holds the student's file, the interop layer, the world's library and the language's other files, all written by the engine before it runs either script.
+- `INTEROP_CALLS` and `INTEROP_REPLIES` hold the paths of two named pipes.
+  The engine makes a new pair for each run of a script.
+- The script has 10 seconds.
+  After that the engine sends `SIGTERM` to the script's process group, and `SIGKILL` half a second later.
+- The engine keeps what the script prints to stdout and stderr.
+- The script leaves no process behind when it ends, such as a compiler daemon or a build server.
+
+`bin/build-program.sh /solution` builds the program and does nothing else:
+
+- It leaves what it built where `run-program.sh` will find it.
+  `/solution` is the place for that, because both scripts can write there.
+  A container's `/tmp` is often a `tmpfs` that doesn't allow a file in it to be run.
+- It exits with 0 if the program built, and with the compiler's exit code if it didn't.
+- If the build fails, the engine starts no program.
+  It gives every scenario the build's output and exit code, so the student sees the compile error in each scenario, as they did when each scenario built the program.
+- A runner with the `structured_errors` feature sends `@launched` and the compile error as an `@error` event on `INTEROP_CALLS`, as it would from `run-program.sh`.
+  A runner with no features sends nothing, and the engine looks for the line in the compiler's output.
+- If the build works, the engine puts what it printed at the start of each scenario's output, so a compiler's warnings still reach the student.
+  A build that works should print nothing to stdout.
+
+`bin/run-program.sh /solution` runs the program once and exits with the program's exit code:
+
+- With a `build-program.sh` next to it, it only runs what that script built.
+  It doesn't build, and it doesn't check whether the build is up to date.
+- A language with no build step, such as Ruby or Python, has only this script, and nothing changes for it.
+- A runner that has only this script and builds inside it still works, and pays for the build in every scenario's 10 seconds.
+
+Go's and Rust's runners are the models for the two scripts.
+`languages/go/README.md` and `languages/rust/README.md` link to them.
 
 ### Adding a language that runs this way
 
@@ -220,7 +255,7 @@ Adding one changes no other file.
    Its `editor` entry gives the playground's editor the language's keywords, the characters that start a comment, and what the Tab key types if that isn't two spaces.
 2. Add the interop layer in `languages/<slug>/files/`, and the library and starter templates.
 3. Add `languages/<slug>/README.md`.
-   It says where the test runner's script is, which features it has, and anything a student or a maintainer would trip over in this language.
+   It says where the test runner's scripts are, whether the runner has a build script, which features it has, and anything a student or a maintainer would trip over in this language.
 4. Add an example solution for each project in `projects/<project>/.meta/examples/<slug>/`.
 5. Run `go run ./cmd/build`, which writes the language's libraries to `generated/<world>/<slug>/`.
    It changes nothing in `dist/` or in another language's folder.
@@ -268,7 +303,7 @@ To add a language, add its folder under `languages/`.
 ## What the MVP leaves out
 
 - The engine runs on macOS and Linux only, because it uses Unix named pipes.
-- A test runner's script builds the program again for each scenario, and the build counts towards the scenario's 10 seconds.
+- A test runner that has no `bin/build-program.sh` yet builds the program again for each scenario.
 - Nothing connects it to the Exercism website or the `exercism` CLI.
 - Arguments and return values are numbers, strings and booleans, and a string can't contain a tab or a new line.
 - In the browser, the worker stops a run after 10 seconds, between two lines, and keeps what happened up to then.

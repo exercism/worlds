@@ -161,6 +161,100 @@ func TestRunnerEventsBecomeOneOrderedRecord(t *testing.T) {
 	}
 }
 
+// fakeRunner stands in for a test runner's folder, with Bash scripts in its bin/.
+func fakeRunner(t *testing.T, catalog *Catalog, scripts map[string]string) *Language {
+	if _, err := exec.LookPath("bash"); err != nil {
+		t.Skip("bash isn't installed")
+	}
+	catalog.TestRunner = t.TempDir()
+	if err := os.Mkdir(filepath.Join(catalog.TestRunner, "bin"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for name, script := range scripts {
+		if err := os.WriteFile(filepath.Join(catalog.TestRunner, "bin", name), []byte("#!/usr/bin/env bash\n"+script), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return catalog.Language("bash")
+}
+
+func TestARunnerWithABuildScriptBuildsOnce(t *testing.T) {
+	catalog := embedded(t)
+	bash := fakeRunner(t, catalog, map[string]string{
+		"build-program.sh": "echo built >> \"$1/builds\"\ncp \"$1/main.sh\" \"$1/program.sh\"\necho 'a warning' >&2\n",
+		"run-program.sh":   "exec bash \"$1/program.sh\"\n",
+	})
+	project := catalog.Project("solve-any-maze")
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, bash.Main), []byte(catalog.Example(project, bash)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	result, err := catalog.Run(project, bash, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Scenarios) < 2 {
+		t.Fatalf("expected several scenarios, got %d", len(result.Scenarios))
+	}
+	for _, scenario := range result.Scenarios {
+		if scenario.Status != "pass" || scenario.Stderr != "a warning\n" {
+			t.Errorf("%s: %s (%s) %q", scenario.Slug, scenario.Status, scenario.Message, scenario.Stderr)
+		}
+	}
+	if builds, _ := os.ReadFile(filepath.Join(dir, "builds")); string(builds) != "built\n" {
+		t.Errorf("expected one build, got %q", builds)
+	}
+}
+
+func TestAFailedBuildReachesEveryScenario(t *testing.T) {
+	catalog := embedded(t)
+	bash := fakeRunner(t, catalog, map[string]string{
+		"build-program.sh": `printf '@launched\t{"features":{"tests":[],"programs":["structured_errors"]}}\n@error\t{"kind":"compile","message":"undefined: jump","start_line":3}\n' > "$INTEROP_CALLS"
+echo 'main.sh:3: undefined: jump' >&2
+exit 2
+`,
+		"run-program.sh": "touch \"$1/ran\"\n",
+	})
+	project := catalog.Project("solve-any-maze")
+	dir := t.TempDir()
+
+	result, err := catalog.Run(project, bash, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Status != "error" || len(result.Scenarios) != len(project.ScenarioSlugs()) || !slices.Equal(result.Features.Programs, []string{"structured_errors"}) {
+		t.Fatalf("expected an error in every scenario, got %+v", result)
+	}
+	for _, scenario := range result.Scenarios {
+		if scenario.Message != "Your code didn't build." || scenario.Line != 3 || scenario.ExitCode != 2 || !strings.Contains(scenario.Stderr, "undefined: jump") {
+			t.Errorf("expected the compile error on line 3, got %+v", scenario)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, "ran")); err == nil {
+		t.Error("the program ran after its build failed")
+	}
+}
+
+// A runner that has no build script builds in bin/run-program.sh, once for each scenario.
+func TestARunnerWithNoBuildScriptStillRuns(t *testing.T) {
+	catalog := embedded(t)
+	bash := fakeRunner(t, catalog, map[string]string{"run-program.sh": "exec bash \"$1/main.sh\"\n"})
+	project := catalog.Project("solve-the-maze")
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, bash.Main), []byte(catalog.Example(project, bash)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	result, err := catalog.Run(project, bash, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Status != "pass" {
+		t.Fatalf("expected a pass, got %+v", result)
+	}
+}
+
 // CI has no test runner images, so a language is run here only on a machine that has built its image.
 // WORLDS_LANGUAGES=python,ruby runs only those languages, for a machine that has other languages' images too.
 func TestEveryExampleThroughItsTestRunnerImage(t *testing.T) {
