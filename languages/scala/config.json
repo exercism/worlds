@@ -1,0 +1,14 @@
+{
+  "title": "Scala",
+  "main": "Main.scala",
+  "test_runner": true,
+  "library": {
+    "template": "Library.scala.tmpl",
+    "file": "{{.World.Pascal}}.scala"
+  },
+  "starter": "Main.scala.tmpl",
+  "editor": {
+    "keywords": "def val var for while do if then else match case yield return true false null import object class end",
+    "comment": "//"
+  }
+}

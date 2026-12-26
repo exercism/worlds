@@ -1,0 +1,7 @@
+{{define "type"}}{{if eq . "number"}}Int{{else if eq . "boolean"}}Boolean{{else if eq . "string"}}String{{else}}Unit{{end}}{{end -}}
+{{define "call"}}Interop.exec("{{.Name}}"{{range .Args}}, {{.Name.Camel}}{{end}}){{end -}}
+{{range $n, $f := .Functions}}{{if $n}}
+{{end -}}
+def {{.Name.Camel}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name.Camel}}: {{template "type" $arg.Type}}{{end}}): {{template "type" .Returns}} =
+  {{template "call" .}}{{if eq .Returns "number"}}.toInt{{else if eq .Returns "boolean"}} == "true"{{end}}
+{{end -}}
