@@ -1,0 +1,17 @@
+import interop
+{{define "type"}}{{if eq . "number"}}int{{else if eq . "boolean"}}bool{{else if eq . "string"}}str{{else}}None{{end}}{{end -}}
+{{define "call"}}interop.exec("{{.Name}}"{{range .Args}}, {{.Name}}{{end}}){{end}}
+__all__ = [{{range $i, $function := .Functions}}{{if $i}}, {{end}}"{{.Name}}"{{end}}]
+{{range .Functions}}
+
+def {{.Name}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name}}: {{template "type" $arg.Type}}{{end}}) -> {{template "type" .Returns}}:
+{{- if eq .Returns "number"}}
+    return int({{template "call" .}})
+{{- else if eq .Returns "boolean"}}
+    return {{template "call" .}} == "true"
+{{- else if .Returns}}
+    return {{template "call" .}}
+{{- else}}
+    {{template "call" .}}
+{{- end}}
+{{end}}

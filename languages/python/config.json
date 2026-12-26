@@ -1,0 +1,10 @@
+{
+  "title": "Python",
+  "main": "main.py",
+  "test_runner": true,
+  "library": {
+    "template": "library.py.tmpl",
+    "file": "{{.World}}.py"
+  },
+  "starter": "main.py.tmpl"
+}

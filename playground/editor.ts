@@ -4,10 +4,11 @@ const KEYWORDS: Record<string, string> = {
   bash: "if then elif else fi while until for do done function source return true false in",
   csharp: "using static void int bool string var for foreach in while if else return true false new break continue",
   fsharp: "open let for in do while if then elif else true false not rec fun",
+  python: "def if elif else while for in not and or return True False None from import break continue pass range",
   javascript: "function const let var for of in while if else return true false null undefined new break continue"
 };
 
-const COMMENT: Record<string, string> = { ruby: "#", bash: "#" };
+const COMMENT: Record<string, string> = { ruby: "#", bash: "#", python: "#" };
 
 function escapeHtml(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
