@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -301,14 +302,27 @@ func (b *cappedBuffer) Write(data []byte) (int, error) {
 	return len(data), nil
 }
 
-// WorkDir is a folder the engine keeps for a language's builds of a world, so compilers can reuse their work.
+// Each process has its own work folders. Two processes that shared one wrote
+// their code to the same file, so a project could run another project's code.
+var workRoot = sync.OnceValues(func() (string, error) {
+	return os.MkdirTemp("", "exercism-worlds-work-")
+})
+
+// WorkDir is a folder this process keeps for a language's builds of a world, so compilers can reuse their work.
 func WorkDir(project *Project, language *Language) (string, error) {
-	cache, err := os.UserCacheDir()
+	root, err := workRoot()
 	if err != nil {
 		return "", err
 	}
-	dir := filepath.Join(cache, "exercism-worlds", project.WorldSlug, language.Slug)
+	dir := filepath.Join(root, project.WorldSlug, language.Slug)
 	return dir, os.MkdirAll(dir, 0o755)
+}
+
+// RemoveWorkDirs removes every folder that WorkDir made in this process.
+func RemoveWorkDirs() {
+	if root, err := workRoot(); err == nil {
+		os.RemoveAll(root)
+	}
 }
 
 // tidy removes the folder the code ran in from compiler and runtime messages.

@@ -221,6 +221,7 @@ func examples(catalog *engine.Catalog, slugs []string) error {
 		languages = append(languages, language)
 	}
 
+	defer engine.RemoveWorkDirs()
 	failed := 0
 	for _, project := range catalog.Projects {
 		for _, language := range languages {
