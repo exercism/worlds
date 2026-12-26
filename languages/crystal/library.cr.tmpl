@@ -1,0 +1,18 @@
+{{define "type"}}{{if eq . "number"}}Int32{{else if eq . "boolean"}}Bool{{else}}String{{end}}{{end -}}
+{{define "call"}}Interop.exec("{{.Name}}", line{{range .Args}}, {{.Name}}{{end}}){{end -}}
+require "./interop"
+{{range .Functions}}
+# {{.Description}}
+def {{if eq .Returns "boolean"}}{{.Name.Predicate}}?{{else}}{{.Name}}{{end}}({{range .Args}}{{.Name}} : {{template "type" .Type}}, {{end}}line : Int32 = __LINE__) : {{if .Returns}}{{template "type" .Returns}}{{else}}Nil{{end}}
+{{- if eq .Returns "number"}}
+  {{template "call" .}}.to_i
+{{- else if eq .Returns "boolean"}}
+  {{template "call" .}} == "true"
+{{- else if .Returns}}
+  {{template "call" .}}
+{{- else}}
+  {{template "call" .}}
+  nil
+{{- end}}
+end
+{{end -}}

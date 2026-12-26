@@ -1,0 +1,14 @@
+{
+  "title": "Crystal",
+  "main": "main.cr",
+  "test_runner": true,
+  "library": {
+    "template": "library.cr.tmpl",
+    "file": "{{.World}}.cr"
+  },
+  "starter": "main.cr.tmpl",
+  "editor": {
+    "keywords": "require def end if elsif else unless while until loop do times each return true false nil break next case when then begin rescue ensure class struct module",
+    "comment": "#"
+  }
+}
