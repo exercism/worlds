@@ -1,0 +1,22 @@
+Code.require_file("interop.ex", __DIR__)
+{{define "call"}}Interop.exec("{{.Name}}", unquote(__CALLER__.line), [{{range $i, $arg := .Args}}{{if $i}}, {{end}}unquote({{$arg.Name}}){{end}}]){{end}}
+defmodule {{.World.Pascal}} do
+  # Each function is a macro, so that a call carries the line of the code that makes it.
+{{- range .Functions}}
+
+  defmacro {{if eq .Returns "boolean"}}{{.Name.Predicate}}?{{else}}{{.Name}}{{end}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name}}{{end}}) do
+    quote do
+{{- if eq .Returns "number"}}
+      String.to_integer({{template "call" .}})
+{{- else if eq .Returns "boolean"}}
+      {{template "call" .}} == "true"
+{{- else if .Returns}}
+      {{template "call" .}}
+{{- else}}
+      {{template "call" .}}
+      :ok
+{{- end}}
+    end
+  end
+{{- end}}
+end

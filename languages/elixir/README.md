@@ -1,0 +1,16 @@
+# Elixir
+
+Elixir runs inside its test runner's image, `worlds/elixir-test-runner`.
+The runner's `bin/run-program.sh` has none of the `programs` features.
+It runs `elixir -r "*.ex" main.exs`, which loads the interop layer and the world's library and then runs the program, in about 0.35 seconds for each scenario.
+A student who runs the program by hand needs the same `-r "*.ex"`, because `import Maze` only works once `maze.ex` is loaded.
+
+Elixir has no dependable way to find the caller's line at run time, because a call in the last position of a function leaves nothing on the stack.
+So each of a world's functions is a macro in the world's module, and the macro passes the caller's line to `Interop.exec`.
+A program can call `move()` after `import Maze`, and can't capture it as `&move/0`.
+A program that calls `Maze.move()` without the import needs `require Maze` first.
+A function that returns a boolean ends in `?` and loses a leading `is_`, so `is_alien_above` is `alien_above?()`.
+
+Elixir's line readers wait for 256 bytes or the end of the file, so the interop layer reads each reply a byte at a time.
+One process holds both pipes and makes one call at a time, so calls from a `Task` or another process work.
+The interop layer stops the program with `System.halt`, which the student's code can't catch.

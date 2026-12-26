@@ -1,0 +1,14 @@
+{
+  "title": "Elixir",
+  "main": "main.exs",
+  "test_runner": true,
+  "library": {
+    "template": "library.ex.tmpl",
+    "file": "{{.World}}.ex"
+  },
+  "starter": "main.exs.tmpl",
+  "editor": {
+    "keywords": "defmodule def defp do end fn if else unless cond case when for with import require alias true false nil and or not in",
+    "comment": "#"
+  }
+}
