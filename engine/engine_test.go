@@ -50,15 +50,24 @@ func TestEveryProjectHasAnExampleInEveryLanguage(t *testing.T) {
 	}
 }
 
+// localBash runs Bash programs with the machine's own bash, because CI has no
+// test runner images and these tests are about the engine.
+func localBash(t *testing.T, catalog *Catalog) *Language {
+	if _, err := exec.LookPath("bash"); err != nil {
+		t.Skip("bash isn't installed")
+	}
+	bash := *catalog.Language("bash")
+	bash.TestRunner = false
+	bash.Run = []string{"bash", bash.Main}
+	return &bash
+}
+
 // A browser runs newer JavaScript than the engine does, so every scenario of
 // every project is run here through the engine itself, with a real program on
 // the other end of the pipes. Bash is the language most machines have.
 func TestEveryScenarioThroughTheEngine(t *testing.T) {
-	if _, err := exec.LookPath("bash"); err != nil {
-		t.Skip("bash isn't installed")
-	}
 	catalog := embedded(t)
-	bash := catalog.Language("bash")
+	bash := localBash(t, catalog)
 
 	for _, project := range catalog.Projects {
 		dir := t.TempDir()
@@ -81,11 +90,8 @@ func TestEveryScenarioThroughTheEngine(t *testing.T) {
 }
 
 func TestAWorldErrorFailsTheScenarioOnItsLine(t *testing.T) {
-	if _, err := exec.LookPath("bash"); err != nil {
-		t.Skip("bash isn't installed")
-	}
 	catalog := embedded(t)
-	project, bash := catalog.Project("shoot-the-aliens"), catalog.Language("bash")
+	project, bash := catalog.Project("shoot-the-aliens"), localBash(t, catalog)
 	dir := t.TempDir()
 	code := "source ./space_invaders.sh\n\nmove_right\nshoot\nshoot\n"
 	if err := os.WriteFile(filepath.Join(dir, bash.Main), []byte(code), 0o644); err != nil {

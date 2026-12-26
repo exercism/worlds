@@ -11,9 +11,9 @@ It has two worlds, two projects in each, and six languages: Ruby, Go, Bash, C#, 
 ## Running it
 
 You need Go.
-Ruby and Go run inside their test runners' Docker images, so they need Docker and the two images.
+Ruby, Go and Bash run inside their test runners' Docker images, so they need Docker and the three images.
 "Running a language in its test runner's image" below says how to build them.
-Bash, C# and F# run with the toolchain on your machine (Bash, and the .NET SDK).
+C# and F# run with the toolchain on your machine (the .NET SDK).
 JavaScript needs nothing, because it runs in the page.
 
 ```
@@ -104,6 +104,7 @@ A world's rules have three limits, so that they run the same in the engine and i
 
 goja runs older JavaScript than a browser does.
 The build compiles the rules down to ES2017, and `go test ./...` runs every scenario of every project through the engine, with a Bash program on the other end of the pipes.
+That test runs the program with the machine's own Bash, so it needs no image.
 
 ## The record of a run
 
@@ -151,11 +152,13 @@ A runner reports a variable's change with the line after the one that made it.
 The session moves each change back onto the line that made it.
 
 No deployed test runner can run a program yet.
-Two test runners have the script on a branch:
+Three test runners have the script on a branch:
 
 - Ruby's has all three features, each on its own branch.
 - Go's has `structured_errors`.
   It builds the student's code itself, so that a compile error comes back as data.
+- Bash's has none of the features.
+  Its script runs `main.sh` and nothing more.
 
 The browser host does the same job for JavaScript, with all three features.
 For Bash, C# and F#, the output arrives as one block, and a syntax error or an exception goes to the Output panel with the line marked if the engine can find one in the error text.
@@ -251,7 +254,7 @@ To add a language, add its folder under `languages/` and list it in `engine/cata
 ## What the MVP leaves out
 
 - The engine runs on macOS and Linux only, because it uses Unix named pipes.
-- Bash, C# and F# run directly on your machine, with no sandbox.
+- C# and F# run directly on your machine, with no sandbox.
 - A test runner's script builds the program again for each scenario, and the build counts towards the scenario's 10 seconds.
 - Nothing connects it to the Exercism website or the `exercism` CLI.
 - Arguments and return values are numbers, strings and booleans, and a string can't contain a tab or a new line.

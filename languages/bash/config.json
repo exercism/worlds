@@ -1,10 +1,7 @@
 {
   "title": "Bash",
   "main": "main.sh",
-  "run": [
-    "bash",
-    "main.sh"
-  ],
+  "test_runner": true,
   "library": {
     "template": "library.sh.tmpl",
     "file": "{{.World}}.sh"
