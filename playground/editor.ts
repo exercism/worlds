@@ -5,6 +5,7 @@ const KEYWORDS: Record<string, string> = {
   csharp: "using static void int bool string var for foreach in while if else return true false new break continue",
   fsharp: "open let for in do while if then elif else true false not rec fun",
   python: "def if elif else while for in not and or return True False None from import break continue pass range",
+  java: "import static public private class void int boolean String var for while if else return true false null new break continue final",
   javascript: "function const let var for of in while if else return true false null undefined new break continue"
 };
 

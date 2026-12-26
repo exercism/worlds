@@ -1,0 +1,16 @@
+{
+  "title": "Java",
+  "main": "Main.java",
+  "test_runner": true,
+  "library": {
+    "template": "Library.java.tmpl",
+    "file": "exercism/{{.World.Pascal}}.java"
+  },
+  "starter": "Main.java.tmpl",
+  "extra": [
+    {
+      "template": "Interop.java.tmpl",
+      "file": "exercism/Interop.java"
+    }
+  ]
+}

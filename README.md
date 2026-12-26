@@ -6,12 +6,12 @@ A project is an exercise set in a world.
 It is written once and solved in any language.
 
 This repo is an MVP.
-It has two worlds, two projects in each, and seven languages: Ruby, Go, Python, Bash, C#, F# and JavaScript.
+It has two worlds, two projects in each, and eight languages: Ruby, Go, Python, Java, Bash, C#, F# and JavaScript.
 
 ## Running it
 
 You need Go.
-Ruby, Go, Bash and Python run inside their test runners' Docker images, so they need Docker and the four images.
+Ruby, Go, Bash, Python and Java run inside their test runners' Docker images, so they need Docker and the five images.
 "Running a language in its test runner's image" below says how to build them.
 C# and F# run with the toolchain on your machine (the .NET SDK).
 JavaScript needs nothing, because it runs in the page.
@@ -152,7 +152,7 @@ A runner reports a variable's change with the line after the one that made it.
 The session moves each change back onto the line that made it.
 
 No deployed test runner can run a program yet.
-Four test runners have the script on a branch:
+Five test runners have the script on a branch:
 
 - Ruby's has all three features, each on its own branch.
 - Go's has `structured_errors`.
@@ -161,9 +161,11 @@ Four test runners have the script on a branch:
   Its script runs `main.sh` and nothing more.
 - Python's has none of the features.
   Its script runs `main.py` and nothing more.
+- Java's has none of the features.
+  Its script runs `java Main.java`, which compiles the program in memory and runs it, in about 0.4 seconds for each scenario.
 
 The browser host does the same job for JavaScript, with all three features.
-For Python, Bash, C# and F#, the output arrives as one block, and a syntax error or an exception goes to the Output panel with the line marked if the engine can find one in the error text.
+For Python, Java, Bash, C# and F#, the output arrives as one block, and a syntax error or an exception goes to the Output panel with the line marked if the engine can find one in the error text.
 An error from a world's rules, such as walking into a wall, has a line in every language, because every call carries its line number.
 
 ## Running a language in its test runner's image

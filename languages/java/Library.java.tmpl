@@ -1,0 +1,13 @@
+{{define "type"}}{{if eq . "number"}}int{{else if eq . "boolean"}}boolean{{else if eq . "string"}}String{{else}}void{{end}}{{end -}}
+{{define "call"}}Interop.exec("{{.Name}}"{{range .Args}}, {{.Name.Camel}}{{end}}){{end -}}
+package exercism;
+
+public final class {{.World.Pascal}} {
+    private {{.World.Pascal}}() {
+    }
+{{range .Functions}}
+    public static {{template "type" .Returns}} {{.Name.Camel}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{template "type" $arg.Type}} {{$arg.Name.Camel}}{{end}}) {
+        {{if eq .Returns "number"}}return Integer.parseInt({{template "call" .}});{{else if eq .Returns "boolean"}}return {{template "call" .}}.equals("true");{{else if .Returns}}return {{template "call" .}};{{else}}{{template "call" .}};{{end}}
+    }
+{{end -}}
+}

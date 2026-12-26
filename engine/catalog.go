@@ -127,7 +127,7 @@ type Language struct {
 
 func (l *Language) RunsInBrowser() bool { return l.Host == "browser" }
 
-var languageOrder = []string{"ruby", "go", "bash", "csharp", "fsharp", "python", "javascript"}
+var languageOrder = []string{"ruby", "go", "bash", "csharp", "fsharp", "python", "java", "javascript"}
 
 type Catalog struct {
 	// Files holds languages/ and projects/.

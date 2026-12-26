@@ -1,0 +1,10 @@
+import static exercism.{{.World.Pascal}}.*;
+
+public class Main {
+    public static void main(String[] args) {
+        // Write your solution here.
+{{- range .Stub}}
+        {{.Name.Camel}}();
+{{- end}}
+    }
+}
