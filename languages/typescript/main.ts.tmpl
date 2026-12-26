@@ -1,0 +1,5 @@
+import { {{range $i, $function := .Functions}}{{if $i}}, {{end}}{{.Name.Camel}}{{end}} } from "./{{.World}}.ts";
+
+// Write your solution here.
+{{range .Stub}}{{.Name.Camel}}();
+{{end}}

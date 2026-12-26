@@ -1,0 +1,17 @@
+import * as Interop from "./interop.ts";
+{{define "type"}}{{if eq . "number"}}number{{else if eq . "boolean"}}boolean{{else if eq . "string"}}string{{else}}void{{end}}{{end -}}
+{{define "call"}}Interop.exec("{{.Name}}"{{range .Args}}, {{.Name.Camel}}{{end}}){{end -}}
+{{range .Functions}}
+// {{.Description}}
+export function {{.Name.Camel}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name.Camel}}: {{template "type" $arg.Type}}{{end}}): {{template "type" .Returns}} {
+{{- if eq .Returns "number"}}
+  return Number({{template "call" .}});
+{{- else if eq .Returns "boolean"}}
+  return {{template "call" .}} === "true";
+{{- else if .Returns}}
+  return {{template "call" .}};
+{{- else}}
+  {{template "call" .}};
+{{- end}}
+}
+{{end}}

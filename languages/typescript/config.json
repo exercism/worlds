@@ -1,0 +1,14 @@
+{
+  "title": "TypeScript",
+  "main": "main.ts",
+  "test_runner": true,
+  "library": {
+    "template": "library.ts.tmpl",
+    "file": "{{.World}}.ts"
+  },
+  "starter": "main.ts.tmpl",
+  "editor": {
+    "keywords": "import from export function const let var for of in while if else return true false null undefined new break continue type interface number string boolean void",
+    "comment": "//"
+  }
+}
