@@ -1,0 +1,20 @@
+{{define "name"}}{{if eq .Returns "boolean"}}{{.Name.Predicate.Kebab}}?{{else}}{{.Name.Kebab}}{{end}}{{end -}}
+#lang racket/base
+(require (for-syntax racket/base) "interop.rkt")
+(provide{{range .Functions}} {{template "name" .}}{{end}})
+
+;; Each function is a macro, so that a call carries the line of the code that makes it.
+;; The name on its own is a function, so it can be passed as a value.
+(define-syntax-rule (define-world-function name (arg ...) call convert)
+  (define-syntax (name stx)
+    (with-syntax ([line (or (syntax-line stx) 0)])
+      (syntax-case stx ()
+        [(_ arg ...) #'(convert (exec-interop call line arg ...))]
+        [_ (identifier? stx) #'(lambda (arg ...) (convert (exec-interop call line arg ...)))]))))
+
+(define (true? reply) (string=? reply "true"))
+{{- range .Functions}}
+
+;; {{.Description}}
+(define-world-function {{template "name" .}} ({{range $i, $arg := .Args}}{{if $i}} {{end}}{{$arg.Name.Kebab}}{{end}}) "{{.Name}}" {{if eq .Returns "number"}}string->number{{else if eq .Returns "boolean"}}true?{{else if .Returns}}values{{else}}void{{end}})
+{{- end}}

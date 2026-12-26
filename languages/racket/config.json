@@ -1,0 +1,14 @@
+{
+  "title": "Racket",
+  "main": "main.rkt",
+  "test_runner": true,
+  "library": {
+    "template": "library.rkt.tmpl",
+    "file": "{{.World.Kebab}}.rkt"
+  },
+  "starter": "main.rkt.tmpl",
+  "editor": {
+    "keywords": "require provide define lambda let let* letrec if when unless cond case else do for for/list begin set! and or not",
+    "comment": ";"
+  }
+}
