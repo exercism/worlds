@@ -1,0 +1,11 @@
+{
+  "title": "Shoot the aliens",
+  "blurb": "Shoot down one fixed row of aliens.",
+  "functions": [
+    "move_right",
+    "shoot"
+  ],
+  "scenarios": [
+    "one-row"
+  ]
+}

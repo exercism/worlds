@@ -1,0 +1,29 @@
+{
+  "title": "Go",
+  "main": "main.go",
+  "build": [
+    "go",
+    "build",
+    "-o",
+    ".build/main",
+    "."
+  ],
+  "run": [
+    ".build/main"
+  ],
+  "library": {
+    "template": "library.go.tmpl",
+    "file": "{{.World}}.go"
+  },
+  "starter": "main.go.tmpl",
+  "extra": [
+    {
+      "template": "go.mod.tmpl",
+      "file": "go.mod"
+    },
+    {
+      "template": "interop.go.tmpl",
+      "file": "interop.go"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+using System.Runtime.CompilerServices;
+{{define "type"}}{{if eq . "number"}}int{{else if eq . "boolean"}}bool{{else if eq . "string"}}string{{else}}void{{end}}{{end -}}
+{{define "call"}}Interop.Exec("{{.Name}}", line{{range .Args}}, {{.Name.Camel}}{{end}}){{end}}
+public static class {{.World.Pascal}}
+{
+{{- range $i, $function := .Functions}}
+{{- if $i}}
+{{end}}
+    public static {{template "type" .Returns}} {{.Name.Pascal}}({{range .Args}}{{template "type" .Type}} {{.Name.Camel}}, {{end}}[CallerLineNumber] int line = 0) =>
+        {{if eq .Returns "number"}}int.Parse({{template "call" .}}){{else if eq .Returns "boolean"}}{{template "call" .}} == "true"{{else}}{{template "call" .}}{{end}};
+{{- end}}
+}

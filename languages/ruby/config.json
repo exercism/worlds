@@ -1,0 +1,13 @@
+{
+  "title": "Ruby",
+  "main": "main.rb",
+  "run": [
+    "ruby",
+    "main.rb"
+  ],
+  "library": {
+    "template": "library.rb.tmpl",
+    "file": "{{.World}}.rb"
+  },
+  "starter": "main.rb.tmpl"
+}

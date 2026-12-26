@@ -1,0 +1,11 @@
+{
+  "name": "Two rows",
+  "description": "Shoot down every alien.",
+  "setup": {
+    "aliens": [
+      [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0],
+      [0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0]
+    ],
+    "position": 0
+  }
+}

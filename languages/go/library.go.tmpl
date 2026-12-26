@@ -1,0 +1,20 @@
+package main
+{{define "type"}}{{if eq . "number"}}int{{else if eq . "boolean"}}bool{{else}}string{{end}}{{end -}}
+{{define "call"}}execInterop("{{.Name}}"{{range .Args}}, {{.Name.Camel}}{{end}}){{end -}}
+{{if .HasNumberReturn}}
+import "strconv"
+{{end -}}
+{{range .Functions}}
+func {{.Name.Camel}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name.Camel}} {{template "type" $arg.Type}}{{end}}){{if .Returns}} {{template "type" .Returns}}{{end}} {
+{{- if eq .Returns "number"}}
+	value, _ := strconv.Atoi({{template "call" .}})
+	return value
+{{- else if eq .Returns "boolean"}}
+	return {{template "call" .}} == "true"
+{{- else if .Returns}}
+	return {{template "call" .}}
+{{- else}}
+	{{template "call" .}}
+{{- end}}
+}
+{{end}}

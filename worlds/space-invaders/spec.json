@@ -1,0 +1,29 @@
+{
+  "name": "space_invaders",
+  "functions": [
+    {
+      "name": "move_left",
+      "args": [],
+      "returns": null,
+      "description": "Moves the laser cannon one position to the left."
+    },
+    {
+      "name": "move_right",
+      "args": [],
+      "returns": null,
+      "description": "Moves the laser cannon one position to the right."
+    },
+    {
+      "name": "shoot",
+      "args": [],
+      "returns": null,
+      "description": "Fires the laser upwards."
+    },
+    {
+      "name": "is_alien_above",
+      "args": [],
+      "returns": "boolean",
+      "description": "Says whether an alien is above the laser cannon."
+    }
+  ]
+}

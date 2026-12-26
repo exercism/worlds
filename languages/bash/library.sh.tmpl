@@ -1,0 +1,11 @@
+source ./interop.sh
+{{range .Functions}}
+{{.Name}}() {
+  exec_interop {{.Name}} "${BASH_LINENO[0]}" "$@"
+{{- if eq .Returns "boolean"}}
+  [ "$INTEROP_REPLY" = true ]
+{{- else if .Returns}}
+  echo "$INTEROP_REPLY"
+{{- end}}
+}
+{{end}}

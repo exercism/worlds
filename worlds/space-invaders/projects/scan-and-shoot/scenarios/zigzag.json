@@ -1,0 +1,11 @@
+{
+  "name": "A zigzag",
+  "description": "Shoot down every alien.",
+  "setup": {
+    "aliens": [
+      [0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0],
+      [1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0]
+    ],
+    "position": 0
+  }
+}

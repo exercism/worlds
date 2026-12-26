@@ -1,0 +1,8 @@
+module {{.World.Pascal}}
+{{define "type"}}{{if eq . "number"}}int{{else if eq . "boolean"}}bool{{else}}string{{end}}{{end -}}
+{{define "arg"}}{{if eq .Type "boolean"}}(if {{.Name.Camel}} then "true" else "false"){{else}}string {{.Name.Camel}}{{end}}{{end -}}
+{{range .Functions}}
+let {{.Name.Camel}} {{if .Args}}{{range .Args}}({{.Name.Camel}}: {{template "type" .Type}}) {{end}}{{else}}() {{end -}}
+= Interop.exec "{{.Name}}" [{{range $i, $arg := .Args}}{{if $i}}; {{end}}{{template "arg" $arg}}{{end}}]
+{{- if eq .Returns "number"}} |> int{{else if eq .Returns "boolean"}} = "true"{{else if not .Returns}} |> ignore{{end}}
+{{end}}

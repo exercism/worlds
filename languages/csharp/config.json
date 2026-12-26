@@ -1,0 +1,22 @@
+{
+  "title": "C#",
+  "main": "Program.cs",
+  "build": [
+    "dotnet",
+    "build",
+    "--nologo",
+    "-v",
+    "quiet",
+    "-o",
+    ".build"
+  ],
+  "run": [
+    "dotnet",
+    ".build/project.dll"
+  ],
+  "library": {
+    "template": "Library.cs.tmpl",
+    "file": "{{.World.Pascal}}.cs"
+  },
+  "starter": "Program.cs.tmpl"
+}

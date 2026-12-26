@@ -1,0 +1,17 @@
+module Interop
+  CALLS = File.open(ENV.fetch("PROJECT_CALLS"), "w")
+  REPLIES = File.open(ENV.fetch("PROJECT_REPLIES"), "r")
+
+  def self.exec(name, *args)
+    line = caller_locations.find { |location| File.basename(location.path) == "main.rb" }&.lineno || 0
+    CALLS.puts([name, line, *args].join("\t"))
+    CALLS.flush
+
+    status, value = REPLIES.gets.to_s.chomp.split("\t", 2)
+    exit 0 if status == "done"
+    exit 1 unless status == "ok"
+    value
+  end
+
+  exec("program_started")
+end

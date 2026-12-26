@@ -1,0 +1,41 @@
+{
+  "name": "maze",
+  "functions": [
+    {
+      "name": "move",
+      "args": [],
+      "returns": null,
+      "description": "Moves the character one cell forward."
+    },
+    {
+      "name": "turn_left",
+      "args": [],
+      "returns": null,
+      "description": "Turns the character 90 degrees to its left."
+    },
+    {
+      "name": "turn_right",
+      "args": [],
+      "returns": null,
+      "description": "Turns the character 90 degrees to its right."
+    },
+    {
+      "name": "can_move",
+      "args": [],
+      "returns": "boolean",
+      "description": "Says whether the cell ahead of the character is free."
+    },
+    {
+      "name": "can_turn_left",
+      "args": [],
+      "returns": "boolean",
+      "description": "Says whether the cell to the character's left is free."
+    },
+    {
+      "name": "can_turn_right",
+      "args": [],
+      "returns": "boolean",
+      "description": "Says whether the cell to the character's right is free."
+    }
+  ]
+}
