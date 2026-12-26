@@ -177,11 +177,13 @@ So for a language with `"test_runner": true` in its `config.json`, the engine on
 1. It builds itself for Linux with `go build`, once, and keeps the binary in your cache folder.
    Each checkout of the repo keeps its own binary, so two checkouts at different commits can run at the same time.
    This step needs the engine to be started from inside the repo, as `go run ./cmd/engine`, `go run ./cmd/playground` and `go test ./...` are.
-2. It starts a container from the image named `worlds/<slug>-test-runner`, with no network.
-   It mounts three things into it: the Linux engine, the student's folder at `/solution`, and a copy of `languages/`, `projects/` and each world's script.
-3. The engine in the container runs `engine run`, which starts the student's program through `/opt/test-runner/bin/run-program.sh` and prints the result as JSON.
-4. The engine on your machine reads that result.
-   Docker removes the container.
+2. It creates a container from the image named `worlds/<slug>-test-runner`, with no network.
+   It copies three things into it: the Linux engine, the student's folder at `/solution`, and a copy of `languages/`, `projects/` and each world's script.
+   The container shares no folder with your machine, because Docker Desktop on a Mac sometimes hung on a shared folder when several containers used one at the same time.
+   So whatever the program writes to `/solution` stays in the container.
+3. It starts the container.
+   The engine in the container runs `engine run`, which starts the student's program through `/opt/test-runner/bin/run-program.sh` and prints the result as JSON.
+4. The engine on your machine reads that result and removes the container.
 
 The playground, `engine test`, `engine examples` and the tests all go through this, so nothing else changes for them.
 `engine/image.go` holds all of it, and none of it runs in production.

@@ -1,13 +1,16 @@
 package engine
 
 import (
+	"archive/tar"
 	"bytes"
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -42,9 +45,14 @@ func (l *Language) ImageArchitecture() (string, error) {
 	return reply, nil
 }
 
-// runInImage starts the language's test runner image with a Linux build of the
-// engine, this catalog and the student's folder mounted in, and reads the
-// result that the engine prints there.
+// runInImage runs the engine inside a container made from the language's test
+// runner image, and reads the result that the engine prints there. It copies a
+// Linux build of the engine, this catalog and the student's folder into the
+// container before it starts.
+//
+// Nothing is mounted from this machine. Docker Desktop on a Mac sometimes hung
+// on a folder it shared with several containers at once, and then no container
+// could start until Docker was restarted.
 func (c *Catalog) runInImage(project *Project, language *Language, dir string) (*Result, error) {
 	architecture, err := language.ImageArchitecture()
 	if err != nil {
@@ -54,60 +62,115 @@ func (c *Catalog) runInImage(project *Project, language *Language, dir string) (
 	if err != nil {
 		return nil, err
 	}
-	input, err := filepath.Abs(dir)
+	contents, err := c.containerContents(binary, dir)
 	if err != nil {
-		return nil, err
-	}
-	files, err := os.MkdirTemp("", "exercism-worlds-files-")
-	if err != nil {
-		return nil, err
-	}
-	defer os.RemoveAll(files)
-	if err := c.writeBuilt(files); err != nil {
 		return nil, err
 	}
 
-	cmd := exec.Command("docker", "run", "--rm", "--network", "none",
-		"--mount", "type=bind,src="+binary+",dst="+containerEngine+",readonly",
-		"--mount", "type=bind,src="+files+",dst="+containerFiles+",readonly",
-		"--mount", "type=bind,src="+input+",dst="+containerInput,
-		"--entrypoint", containerEngine, language.Image(),
+	created, err := docker(nil, "create", "--network", "none", "--entrypoint", containerEngine, language.Image(),
 		"run", "-files", containerFiles, "-runner", testRunnerDir, project.Slug, language.Slug, containerInput)
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
-	output, err := cmd.Output()
 	if err != nil {
-		return nil, fmt.Errorf("the engine didn't finish in %s: %s", language.Image(), strings.TrimSpace(stderr.String()))
+		return nil, fmt.Errorf("Docker didn't create a container from %s: %w", language.Image(), err)
+	}
+	container := strings.TrimSpace(created)
+	defer docker(nil, "rm", "--force", container)
+
+	if _, err := docker(contents, "cp", "-", container+":/"); err != nil {
+		return nil, fmt.Errorf("Docker didn't copy the files into a container from %s: %w", language.Image(), err)
+	}
+	output, err := docker(nil, "start", "--attach", container)
+	if err != nil {
+		return nil, fmt.Errorf("the engine didn't finish in %s: %w", language.Image(), err)
 	}
 	result := &Result{}
-	if err := json.Unmarshal(output, result); err != nil {
+	if err := json.Unmarshal([]byte(output), result); err != nil {
 		return nil, fmt.Errorf("the engine in %s printed something other than a result: %w", language.Image(), err)
 	}
 	return result, nil
 }
 
-// writeBuilt writes what Built reads: the languages, the projects and each
-// world's script. The playground's catalog bundles a world afresh each time,
-// so the engine in the container gets the world as it is now.
-func (c *Catalog) writeBuilt(dir string) error {
+// docker runs one docker command and returns what it printed to stdout.
+func docker(stdin io.Reader, args ...string) (string, error) {
+	cmd := exec.Command("docker", args...)
+	cmd.Stdin = stdin
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	output, err := cmd.Output()
+	if err != nil {
+		return "", fmt.Errorf("%s", strings.TrimSpace(stderr.String()))
+	}
+	return string(output), nil
+}
+
+// containerContents is a tar archive of what a container needs, laid out from
+// its root: the engine, what Built reads (the languages, the projects and each
+// world's script) and the student's folder. The playground's catalog bundles a
+// world afresh each time, so the engine in the container gets the world as it
+// is now.
+func (c *Catalog) containerContents(binary, dir string) (io.Reader, error) {
+	var archive bytes.Buffer
+	contents := tar.NewWriter(&archive)
+
+	engine, err := os.ReadFile(binary)
+	if err != nil {
+		return nil, err
+	}
+	if err := addFile(contents, containerEngine, engine); err != nil {
+		return nil, err
+	}
 	for _, name := range []string{"languages", "projects"} {
-		tree, err := fs.Sub(c.Files, name)
-		if err != nil {
-			return err
-		}
-		if err := os.CopyFS(filepath.Join(dir, name), tree); err != nil {
-			return err
+		if err := addTree(contents, path.Join(containerFiles, name), c.Files, name); err != nil {
+			return nil, err
 		}
 	}
-	scripts := map[string]string{}
 	for _, world := range c.Worlds() {
 		script, err := c.Bundle(world.Slug)
 		if err != nil {
+			return nil, err
+		}
+		if err := addFile(contents, path.Join(containerFiles, "dist", "worlds", world.Slug+".js"), []byte(script)); err != nil {
+			return nil, err
+		}
+	}
+	if err := addTree(contents, containerInput, os.DirFS(dir), "."); err != nil {
+		return nil, err
+	}
+	return &archive, contents.Close()
+}
+
+func addTree(contents *tar.Writer, target string, files fs.FS, root string) error {
+	return fs.WalkDir(files, root, func(name string, entry fs.DirEntry, err error) error {
+		if err != nil {
 			return err
 		}
-		scripts[filepath.Join("dist", "worlds", world.Slug+".js")] = script
+		inside := path.Join(target, strings.TrimPrefix(name, root))
+		if entry.IsDir() {
+			return addDir(contents, inside)
+		}
+		if !entry.Type().IsRegular() {
+			return nil
+		}
+		content, err := fs.ReadFile(files, name)
+		if err != nil {
+			return err
+		}
+		return addFile(contents, inside, content)
+	})
+}
+
+// Some images run as a user other than root, and the runner's script writes
+// to the student's folder, so everything is open to every user.
+func addDir(contents *tar.Writer, name string) error {
+	return contents.WriteHeader(&tar.Header{Typeflag: tar.TypeDir, Name: strings.TrimPrefix(name, "/") + "/", Mode: 0o777})
+}
+
+func addFile(contents *tar.Writer, name string, content []byte) error {
+	header := &tar.Header{Typeflag: tar.TypeReg, Name: strings.TrimPrefix(name, "/"), Mode: 0o777, Size: int64(len(content))}
+	if err := contents.WriteHeader(header); err != nil {
+		return err
 	}
-	return WriteFiles(dir, scripts)
+	_, err := contents.Write(content)
+	return err
 }
 
 var linuxEngines sync.Map
