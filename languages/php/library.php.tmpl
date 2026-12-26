@@ -1,0 +1,22 @@
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/interop.php';
+{{define "type"}}{{if eq . "number"}}int{{else if eq . "boolean"}}bool{{else if eq . "string"}}string{{else}}void{{end}}{{end -}}
+{{define "call"}}Interop::exec('{{.Name}}'{{range .Args}}, ${{.Name.Camel}}{{end}}){{end -}}
+{{range .Functions}}
+// {{.Description}}
+function {{.Name.Camel}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{template "type" $arg.Type}} ${{$arg.Name.Camel}}{{end}}): {{template "type" .Returns}}
+{
+{{- if eq .Returns "number"}}
+    return (int) {{template "call" .}};
+{{- else if eq .Returns "boolean"}}
+    return {{template "call" .}} === 'true';
+{{- else if .Returns}}
+    return {{template "call" .}};
+{{- else}}
+    {{template "call" .}};
+{{- end}}
+}
+{{end}}

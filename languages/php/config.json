@@ -1,0 +1,15 @@
+{
+  "title": "PHP",
+  "main": "main.php",
+  "test_runner": true,
+  "library": {
+    "template": "library.php.tmpl",
+    "file": "{{.World}}.php"
+  },
+  "starter": "main.php.tmpl",
+  "editor": {
+    "keywords": "php declare require require_once include function fn use return if elseif else while do for foreach as switch case default match break continue true false null new class static public private echo print int bool string void array",
+    "comment": "//",
+    "indent": "    "
+  }
+}
