@@ -1,0 +1,19 @@
+local Interop = require("interop")
+{{define "call"}}Interop.exec("{{.Name}}"{{range .Args}}, {{.Name}}{{end}}){{end -}}
+{{range .Functions}}
+-- {{.Description}}
+function {{.Name}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name}}{{end}})
+{{- if eq .Returns "number"}}
+  local reply = {{template "call" .}}
+  return math.tointeger(reply) or tonumber(reply)
+{{- else if eq .Returns "boolean"}}
+  local reply = {{template "call" .}}
+  return reply == "true"
+{{- else if .Returns}}
+  local reply = {{template "call" .}}
+  return reply
+{{- else}}
+  {{template "call" .}}
+{{- end}}
+end
+{{end}}

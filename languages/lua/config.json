@@ -1,0 +1,14 @@
+{
+  "title": "Lua",
+  "main": "main.lua",
+  "test_runner": true,
+  "library": {
+    "template": "library.lua.tmpl",
+    "file": "{{.World}}.lua"
+  },
+  "starter": "main.lua.tmpl",
+  "editor": {
+    "keywords": "and break do else elseif end false for function goto if in local nil not or repeat return then true until while require",
+    "comment": "--"
+  }
+}
