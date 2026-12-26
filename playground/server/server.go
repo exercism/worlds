@@ -97,10 +97,11 @@ func (s *server) catalogInfo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	type languageInfo struct {
-		Slug  string `json:"slug"`
-		Title string `json:"title"`
-		Main  string `json:"main"`
-		Host  string `json:"host"`
+		Slug   string        `json:"slug"`
+		Title  string        `json:"title"`
+		Main   string        `json:"main"`
+		Host   string        `json:"host"`
+		Editor engine.Editor `json:"editor"`
 	}
 	out := struct {
 		Projects  []*engine.Project `json:"projects"`
@@ -112,7 +113,7 @@ func (s *server) catalogInfo(w http.ResponseWriter, r *http.Request) {
 		if language.RunsInBrowser() {
 			host = "browser"
 		}
-		out.Languages = append(out.Languages, languageInfo{Slug: language.Slug, Title: language.Title, Main: language.Main, Host: host})
+		out.Languages = append(out.Languages, languageInfo{Slug: language.Slug, Title: language.Title, Main: language.Main, Host: host, Editor: language.Editor})
 	}
 	if s.folder != "" {
 		project, language, code, err := s.readFolder()

@@ -12,5 +12,9 @@
       "template": "Interop.java.tmpl",
       "file": "exercism/Interop.java"
     }
-  ]
+  ],
+  "editor": {
+    "keywords": "import static public private class void int boolean String var for while if else return true false null new break continue final",
+    "comment": "//"
+  }
 }

@@ -6,15 +6,17 @@ A project is an exercise set in a world.
 It is written once and solved in any language.
 
 This repo is an MVP.
-It has two worlds, two projects in each, and eight languages: Ruby, Go, Python, Java, Bash, C#, F# and JavaScript.
+It has two worlds and two projects in each.
+Every folder in `languages/` is a language, and `go run ./cmd/engine list` names them.
 
 ## Running it
 
 You need Go.
-Ruby, Go, Bash, Python and Java run inside their test runners' Docker images, so they need Docker and the five images.
-"Running a language in its test runner's image" below says how to build them.
+Most languages run inside their test runners' Docker images, so each of them needs Docker and its image.
+"Running a language in its test runner's image" below says how to build one.
 C# and F# run with the toolchain on your machine (the .NET SDK).
 JavaScript needs nothing, because it runs in the page.
+Each language's `languages/<slug>/README.md` says which of these it is.
 
 ```
 go run ./cmd/playground
@@ -27,6 +29,12 @@ To run every project's example solution in every language from the terminal:
 
 ```
 go run ./cmd/engine examples
+```
+
+To run them in one language, name it:
+
+```
+go run ./cmd/engine examples python
 ```
 
 ## The parts
@@ -152,20 +160,10 @@ A runner reports a variable's change with the line after the one that made it.
 The session moves each change back onto the line that made it.
 
 No deployed test runner can run a program yet.
-Five test runners have the script on a branch:
-
-- Ruby's has all three features, each on its own branch.
-- Go's has `structured_errors`.
-  It builds the student's code itself, so that a compile error comes back as data.
-- Bash's has none of the features.
-  Its script runs `main.sh` and nothing more.
-- Python's has none of the features.
-  Its script runs `main.py` and nothing more.
-- Java's has none of the features.
-  Its script runs `java Main.java`, which compiles the program in memory and runs it, in about 0.4 seconds for each scenario.
+Each test runner has the script on a branch, and the language's `languages/<slug>/README.md` says which features that script has.
 
 The browser host does the same job for JavaScript, with all three features.
-For Python, Java, Bash, C# and F#, the output arrives as one block, and a syntax error or an exception goes to the Output panel with the line marked if the engine can find one in the error text.
+For a language with none of the features, the output arrives as one block, and a syntax error or an exception goes to the Output panel with the line marked if the engine can find one in the error text.
 An error from a world's rules, such as walking into a wall, has a line in every language, because every call carries its line number.
 
 ## Running a language in its test runner's image
@@ -213,16 +211,24 @@ If Docker has no image with that name, the run will stop with a message that nam
 
 ### Adding a language that runs this way
 
+A language is its own folder, its example solutions and its generated libraries.
+Adding one changes no other file.
+
 1. Add `languages/<slug>/config.json` with `"test_runner": true` and no `build` or `run`.
    `languages/ruby/config.json` and `languages/go/config.json` are the models.
+   Its `editor` entry gives the playground's editor the language's keywords, the characters that start a comment, and what the Tab key types if that isn't two spaces.
 2. Add the interop layer in `languages/<slug>/files/`, and the library and starter templates.
-3. Add the slug to `languageOrder` in `engine/catalog.go`.
+3. Add `languages/<slug>/README.md`.
+   It says where the test runner's script is, which features it has, and anything a student or a maintainer would trip over in this language.
 4. Add an example solution for each project in `projects/<project>/.meta/examples/<slug>/`.
-5. Run `go run ./cmd/build`, which writes the language's libraries to `generated/`.
+5. Run `go run ./cmd/build`, which writes the language's libraries to `generated/<world>/<slug>/`.
+   It changes nothing in `dist/` or in another language's folder.
 6. Build the image, as above.
-7. Run `go run ./cmd/engine examples` and `go test ./...`.
-   Both run every project's example in the language through its image.
-   On a machine with no image for the language, such as CI, the test skips that language.
+7. Run `go run ./cmd/engine examples <slug>`, which runs every project's example in the language through its image.
+8. Run `WORLDS_LANGUAGES=<slug> go test ./...`.
+   It runs the engine's own tests, then the same examples through the image.
+   With `WORLDS_LANGUAGES` left out, the test runs every language that has an image on the machine.
+   On a machine with no image for a language, such as CI, the test skips that language.
 
 To see what the script does on its own, start a shell in the image with `docker run --rm -it --entrypoint sh worlds/<slug>-test-runner`.
 
@@ -255,7 +261,7 @@ Then run `go run ./cmd/build`, which rewrites the library for every language.
 
 To add a world, add its folder under `worlds/`, then list it in `worlds/index.ts` and its animator in `playground/animators.ts`.
 
-To add a language, add its folder under `languages/` and list it in `engine/catalog.go`.
+To add a language, add its folder under `languages/`.
 "Adding a language that runs this way" above has the steps for a language that runs in its test runner's image.
 
 ## What the MVP leaves out
@@ -265,10 +271,9 @@ To add a language, add its folder under `languages/` and list it in `engine/cata
 - A test runner's script builds the program again for each scenario, and the build counts towards the scenario's 10 seconds.
 - Nothing connects it to the Exercism website or the `exercism` CLI.
 - Arguments and return values are numbers, strings and booleans, and a string can't contain a tab or a new line.
-- In Bash, a function that returns a number or a string prints it, so calling it inside `$(...)` runs it in a subshell.
 - In the browser, the worker stops a run after 10 seconds, between two lines, and keeps what happened up to then.
   If the code is stuck inside one line, the page stops the worker 3 seconds later, and the record of that run is lost.
 - In JavaScript, a variable stays in the Variables panel after its block ends, because the record has no way to say that a variable has gone.
 - The editor has basic highlighting only.
 - A traced run stops reporting lines after 10,000.
-- In Ruby, the last line of a program or function never gets its variable changes, because nothing follows it.
+- Each language's own limits are in its `languages/<slug>/README.md`.

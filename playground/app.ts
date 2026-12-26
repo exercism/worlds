@@ -7,7 +7,7 @@ import { startSession } from "../core/session";
 import { worlds } from "../worlds";
 import { animators } from "./animators";
 import { runInBrowser } from "./browser-host";
-import { Editor } from "./editor";
+import { Editor, type EditorLanguage } from "./editor";
 import { renderMarkdown } from "./markdown";
 import { type Moment, outputAt, variablesAt } from "../core/timeline";
 import { Player } from "./player";
@@ -28,6 +28,7 @@ interface LanguageInfo {
   title: string;
   main: string;
   host: string;
+  editor: EditorLanguage;
 }
 
 interface Catalog {
@@ -214,10 +215,10 @@ function mainCode(): string {
 
 function showFile(): void {
   if (file === "main") {
-    editor.set(mainCode(), language.slug, Boolean(catalog.folder));
+    editor.set(mainCode(), language.editor, Boolean(catalog.folder));
     updateFromPlayer();
   } else {
-    editor.set(files.library.content, language.slug === "javascript" ? "javascript" : language.slug, true);
+    editor.set(files.library.content, language.editor, true);
   }
 }
 

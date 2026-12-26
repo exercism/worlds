@@ -6,5 +6,9 @@
     "template": "library.rb.tmpl",
     "file": "{{.World}}.rb"
   },
-  "starter": "main.rb.tmpl"
+  "starter": "main.rb.tmpl",
+  "editor": {
+    "keywords": "def end if elsif else unless while until loop do times each return true false nil require_relative break next",
+    "comment": "#"
+  }
 }

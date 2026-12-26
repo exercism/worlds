@@ -6,5 +6,9 @@
     "template": "library.d.ts.tmpl",
     "file": "{{.World}}.d.ts"
   },
-  "starter": "main.js.tmpl"
+  "starter": "main.js.tmpl",
+  "editor": {
+    "keywords": "function const let var for of in while if else return true false null undefined new break continue",
+    "comment": "//"
+  }
 }

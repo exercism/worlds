@@ -123,11 +123,20 @@ type Language struct {
 	Library    TemplateFile   `json:"library"`
 	Starter    string         `json:"starter"`
 	Extra      []TemplateFile `json:"extra"`
+	Editor     Editor         `json:"editor"`
+}
+
+// Editor is what the playground's editor needs to know about a language.
+type Editor struct {
+	// Keywords are separated by spaces.
+	Keywords string `json:"keywords"`
+	// Comment starts a comment that runs to the end of the line.
+	Comment string `json:"comment"`
+	// Indent is what the Tab key types. It is two spaces when a language leaves it out.
+	Indent string `json:"indent,omitempty"`
 }
 
 func (l *Language) RunsInBrowser() bool { return l.Host == "browser" }
-
-var languageOrder = []string{"ruby", "go", "bash", "csharp", "fsharp", "python", "java", "javascript"}
 
 type Catalog struct {
 	// Files holds languages/ and projects/.
@@ -184,9 +193,17 @@ func Load(files fs.FS, bundle func(world string) (string, error)) (*Catalog, err
 		return len(a.Functions) < len(b.Functions)
 	})
 
-	for _, slug := range languageOrder {
-		language := &Language{Slug: slug}
-		if err := catalog.readJSON(path.Join("languages", slug, "config.json"), language); err != nil {
+	// Every folder in languages/ is a language, so adding one changes no list.
+	languages, err := fs.ReadDir(files, "languages")
+	if err != nil {
+		return nil, err
+	}
+	for _, entry := range languages {
+		if !entry.IsDir() {
+			continue
+		}
+		language := &Language{Slug: entry.Name()}
+		if err := catalog.readJSON(path.Join("languages", language.Slug, "config.json"), language); err != nil {
 			return nil, err
 		}
 		catalog.Languages = append(catalog.Languages, language)

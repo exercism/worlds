@@ -6,5 +6,9 @@
     "template": "library.sh.tmpl",
     "file": "{{.World}}.sh"
   },
-  "starter": "main.sh.tmpl"
+  "starter": "main.sh.tmpl",
+  "editor": {
+    "keywords": "if then elif else fi while until for do done function source return true false in",
+    "comment": "#"
+  }
 }

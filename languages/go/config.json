@@ -16,5 +16,10 @@
       "template": "interop.go.tmpl",
       "file": "interop.go"
     }
-  ]
+  ],
+  "editor": {
+    "keywords": "package import func for if else switch case default return var const range true false nil break continue",
+    "comment": "//",
+    "indent": "\t"
+  }
 }

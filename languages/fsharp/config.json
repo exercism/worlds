@@ -24,5 +24,9 @@
       "template": "project.fsproj.tmpl",
       "file": "project.fsproj"
     }
-  ]
+  ],
+  "editor": {
+    "keywords": "open let for in do while if then elif else true false not rec fun",
+    "comment": "//"
+  }
 }

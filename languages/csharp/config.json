@@ -18,5 +18,9 @@
     "template": "Library.cs.tmpl",
     "file": "{{.World.Pascal}}.cs"
   },
-  "starter": "Program.cs.tmpl"
+  "starter": "Program.cs.tmpl",
+  "editor": {
+    "keywords": "using static void int bool string var for foreach in while if else return true false new break continue",
+    "comment": "//"
+  }
 }

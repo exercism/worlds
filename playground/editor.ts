@@ -1,23 +1,17 @@
-const KEYWORDS: Record<string, string> = {
-  ruby: "def end if elsif else unless while until loop do times each return true false nil require_relative break next",
-  go: "package import func for if else switch case default return var const range true false nil break continue",
-  bash: "if then elif else fi while until for do done function source return true false in",
-  csharp: "using static void int bool string var for foreach in while if else return true false new break continue",
-  fsharp: "open let for in do while if then elif else true false not rec fun",
-  python: "def if elif else while for in not and or return True False None from import break continue pass range",
-  java: "import static public private class void int boolean String var for while if else return true false null new break continue final",
-  javascript: "function const let var for of in while if else return true false null undefined new break continue"
-};
-
-const COMMENT: Record<string, string> = { ruby: "#", bash: "#", python: "#" };
+// Each language's config.json gives these, under "editor".
+export interface EditorLanguage {
+  keywords: string;
+  comment: string;
+  indent?: string;
+}
 
 function escapeHtml(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-function highlight(code: string, language: string): string {
-  const keywords = new Set((KEYWORDS[language] || "").split(" "));
-  const comment = (COMMENT[language] || "//").replace(/\//g, "\\/");
+function highlight(code: string, language: EditorLanguage): string {
+  const keywords = new Set(language.keywords.split(" "));
+  const comment = language.comment.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&");
   const pattern = new RegExp(`(${comment}.*$)|("(?:[^"\\\\\\n]|\\\\.)*"|'(?:[^'\\\\\\n]|\\\\.)*')|(\\b\\d+\\b)|([A-Za-z_][A-Za-z0-9_]*)`, "gm");
 
   let html = "";
@@ -51,7 +45,7 @@ export class Editor {
   private readonly textarea: HTMLTextAreaElement;
   private readonly surface: HTMLElement;
   private readonly tooltip: HTMLElement;
-  private language = "ruby";
+  private language: EditorLanguage = { keywords: "", comment: "#" };
   private line = 0;
   private failed = false;
   private tooltipLine = 0;
@@ -87,7 +81,7 @@ export class Editor {
     return this.textarea.value;
   }
 
-  set(code: string, language: string, readOnly: boolean): void {
+  set(code: string, language: EditorLanguage, readOnly: boolean): void {
     this.language = language;
     this.textarea.value = code;
     this.textarea.readOnly = readOnly;
@@ -201,7 +195,7 @@ export class Editor {
 
     if (event.key === "Tab") {
       event.preventDefault();
-      this.insert(this.language === "go" ? "\t" : "  ");
+      this.insert(this.language.indent || "  ");
     } else if (event.key === "Enter" && !event.metaKey && !event.ctrlKey && start === end) {
       event.preventDefault();
       const lineStart = value.lastIndexOf("\n", start - 1) + 1;

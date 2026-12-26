@@ -16,7 +16,8 @@ const usage = `Usage:
   engine list                                 List the projects and languages
   engine new <project> <language> <folder>    Create a folder to solve a project in
   engine test [-json] [<folder>]              Run the solution in a folder against the project's scenarios
-  engine examples                             Run every project's example solution in every language
+  engine examples [<language>...]             Run every project's example solution, in every language
+                                              or only in the ones named
   engine run <project> <language> <folder>    Run the code in a folder from inside a test runner's container,
                                               and print the result as JSON
 `
@@ -45,7 +46,7 @@ func main() {
 	case "test":
 		err = test(catalog, os.Args[2:])
 	case "examples":
-		err = examples(catalog)
+		err = examples(catalog, os.Args[2:])
 	default:
 		fmt.Print(usage)
 		os.Exit(2)
@@ -205,13 +206,24 @@ func printResult(project *engine.Project, language *engine.Language, result *eng
 	fmt.Printf("\n%s\n", verdict)
 }
 
-func examples(catalog *engine.Catalog) error {
+func examples(catalog *engine.Catalog, slugs []string) error {
+	languages := []*engine.Language{}
+	for _, language := range catalog.Languages {
+		if len(slugs) == 0 && !language.RunsInBrowser() {
+			languages = append(languages, language)
+		}
+	}
+	for _, slug := range slugs {
+		language := catalog.Language(slug)
+		if language == nil || language.RunsInBrowser() {
+			return fmt.Errorf("the engine doesn't run %s. Run `engine list` to see the languages", slug)
+		}
+		languages = append(languages, language)
+	}
+
 	failed := 0
 	for _, project := range catalog.Projects {
-		for _, language := range catalog.Languages {
-			if language.RunsInBrowser() {
-				continue
-			}
+		for _, language := range languages {
 			dir, err := engine.WorkDir(project, language)
 			if err != nil {
 				return err

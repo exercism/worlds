@@ -6,5 +6,9 @@
     "template": "library.py.tmpl",
     "file": "{{.World}}.py"
   },
-  "starter": "main.py.tmpl"
+  "starter": "main.py.tmpl",
+  "editor": {
+    "keywords": "def if elif else while for in not and or return True False None from import break continue pass range",
+    "comment": "#"
+  }
 }

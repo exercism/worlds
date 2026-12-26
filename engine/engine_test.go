@@ -1,12 +1,12 @@
 package engine
 
 import (
+	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
-
-	"os"
 )
 
 func embedded(t *testing.T) *Catalog {
@@ -46,6 +46,15 @@ func TestEveryProjectHasAnExampleInEveryLanguage(t *testing.T) {
 			if catalog.Example(project, language) == "" {
 				t.Errorf("%s has no example in %s", project.Slug, language.Slug)
 			}
+		}
+	}
+}
+
+// With no comment marker the editor would colour every line as a comment.
+func TestEveryLanguageHasItsEditorSettings(t *testing.T) {
+	for _, language := range embedded(t).Languages {
+		if language.Editor.Keywords == "" || language.Editor.Comment == "" {
+			t.Errorf("%s has no editor.keywords or no editor.comment in its config.json", language.Slug)
 		}
 	}
 }
@@ -151,13 +160,23 @@ func TestRunnerEventsBecomeOneOrderedRecord(t *testing.T) {
 }
 
 // CI has no test runner images, so a language is run here only on a machine that has built its image.
+// WORLDS_LANGUAGES=python,ruby runs only those languages, for a machine that has other languages' images too.
 func TestEveryExampleThroughItsTestRunnerImage(t *testing.T) {
 	catalog := embedded(t)
+	only := strings.FieldsFunc(os.Getenv("WORLDS_LANGUAGES"), func(r rune) bool { return r == ',' || r == ' ' })
+	for _, slug := range only {
+		if language := catalog.Language(slug); language == nil || !language.TestRunner {
+			t.Errorf("WORLDS_LANGUAGES names %s, which isn't a language that runs in a test runner's image", slug)
+		}
+	}
 	for _, language := range catalog.Languages {
 		if !language.TestRunner {
 			continue
 		}
 		t.Run(language.Slug, func(t *testing.T) {
+			if len(only) > 0 && !slices.Contains(only, language.Slug) {
+				t.Skip("WORLDS_LANGUAGES doesn't name it")
+			}
 			if _, err := language.ImageArchitecture(); err != nil {
 				t.Skip(err)
 			}
