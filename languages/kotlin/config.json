@@ -1,0 +1,21 @@
+{
+  "title": "Kotlin",
+  "main": "Main.kt",
+  "test_runner": true,
+  "library": {
+    "template": "Library.kt.tmpl",
+    "file": "{{.World.Pascal}}.kt"
+  },
+  "starter": "Main.kt.tmpl",
+  "extra": [
+    {
+      "template": "Interop.kt.tmpl",
+      "file": "Interop.kt"
+    }
+  ],
+  "editor": {
+    "keywords": "fun val var for while do if else when in is return true false null break continue class object import package",
+    "comment": "//",
+    "indent": "    "
+  }
+}
