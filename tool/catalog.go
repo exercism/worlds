@@ -57,11 +57,12 @@ type Function struct {
 }
 
 type World struct {
-	Slug      string
-	Title     string `json:"title"`
-	Blurb     string `json:"blurb"`
-	Functions []Function
-	Projects  []*Project
+	Slug        string
+	Title       string   `json:"title"`
+	Blurb       string   `json:"blurb"`
+	ProjectList []string `json:"projects"`
+	Functions   []Function
+	Projects    []*Project
 }
 
 type Project struct {
@@ -129,12 +130,8 @@ func loadCatalog() (*Catalog, error) {
 		}
 		w.Functions = spec.Functions
 
-		entries, err := fs.ReadDir(catalog.Files, path.Join("worlds", slug, "projects"))
-		if err != nil {
-			return nil, err
-		}
-		for _, entry := range entries {
-			project, err := catalog.loadProject(w, entry.Name())
+		for _, projectSlug := range w.ProjectList {
+			project, err := catalog.loadProject(w, projectSlug)
 			if err != nil {
 				return nil, err
 			}

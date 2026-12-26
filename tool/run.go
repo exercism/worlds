@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -17,7 +18,7 @@ import (
 const (
 	scenarioTimeout = 10 * time.Second
 	buildTimeout    = 2 * time.Minute
-	maxCalls        = 5000
+	maxCalls        = 2000
 	maxOutput       = 64 * 1024
 	endOfCalls      = "\x04end"
 )
@@ -29,6 +30,7 @@ type Result struct {
 	Language  string           `json:"language"`
 	Status    string           `json:"status"`
 	Message   string           `json:"message,omitempty"`
+	Line      int              `json:"line,omitempty"`
 	Output    string           `json:"output,omitempty"`
 	Scenarios []ScenarioResult `json:"scenarios"`
 }
@@ -74,7 +76,8 @@ func (c *Catalog) run(project *Project, language *Language, dir string) (*Result
 		if output, err := build(language, dir); err != nil {
 			result.Status = "error"
 			result.Message = "Your code didn't build."
-			result.Output = output
+			result.Output = tidy(output, dir)
+			result.Line = errorLine(language, result.Output)
 			return result, nil
 		}
 	}
@@ -128,7 +131,7 @@ func runScenario(project *Project, language *Language, scenario Scenario, dir st
 
 	cmd := exec.Command(language.Run[0], language.Run[1:]...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "PROJECT_CALLS="+p.Calls, "PROJECT_REPLIES="+p.Replies)
+	cmd.Env = append(os.Environ(), "INTEROP_CALLS="+p.Calls, "INTEROP_REPLIES="+p.Replies)
 	stdout, stderr := &cappedBuffer{}, &cappedBuffer{}
 	cmd.Stdout, cmd.Stderr = stdout, stderr
 	cmd.WaitDelay = time.Second
@@ -158,8 +161,8 @@ func runScenario(project *Project, language *Language, scenario Scenario, dir st
 	fmt.Fprintln(p.calls, endOfCalls)
 	<-served
 
-	result.Stdout, result.Stderr = stdout.String(), stderr.String()
-	judge(rules, result)
+	result.Stdout, result.Stderr = stdout.String(), tidy(stderr.String(), dir)
+	judge(language, rules, result)
 	return result, nil
 }
 
@@ -209,7 +212,7 @@ func serveCalls(project *Project, rules world.World, p *pipes, result *ScenarioR
 	}
 }
 
-func judge(rules world.World, result *ScenarioResult) {
+func judge(language *Language, rules world.World, result *ScenarioResult) {
 	if result.Status != "" {
 		return
 	}
@@ -227,6 +230,7 @@ func judge(rules world.World, result *ScenarioResult) {
 	if result.ExitCode != 0 {
 		result.Status = "error"
 		result.Message = "Your code stopped with an error."
+		result.Line = errorLine(language, result.Stderr)
 		return
 	}
 	if passed, message := rules.Check(); passed {
@@ -256,4 +260,23 @@ func workDir(project *Project, language *Language) (string, error) {
 	}
 	dir := filepath.Join(cache, "exercism-projects", project.World.Slug, language.Slug)
 	return dir, os.MkdirAll(dir, 0o755)
+}
+
+// tidy removes the folder the code ran in from compiler and runtime messages.
+func tidy(output, dir string) string {
+	if absolute, err := filepath.Abs(dir); err == nil {
+		output = strings.ReplaceAll(output, absolute+string(filepath.Separator), "")
+	}
+	return output
+}
+
+// errorLine finds the first line of the student's file named in an error message,
+// in any of the forms main.rb:5, Program.cs(5,2), "main.sh: line 5" and "Program.cs:line 5".
+func errorLine(language *Language, output string) int {
+	pattern := regexp.MustCompile(regexp.QuoteMeta(language.Main) + `(?::line |: line |:|\()(\d+)`)
+	if match := pattern.FindStringSubmatch(output); match != nil {
+		line, _ := strconv.Atoi(match[1])
+		return line
+	}
+	return 0
 }

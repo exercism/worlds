@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Exercism Projects</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" id="view-styles" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <span class="brand-name">Exercism <strong>Projects</strong></span>
+      </div>
+      <div class="pickers">
+        <label class="picker">
+          <span>Project</span>
+          <select id="project-select"></select>
+        </label>
+        <label class="picker">
+          <span>Language</span>
+          <select id="language-select"></select>
+        </label>
+      </div>
+      <div class="replay-note" id="replay-note" hidden>Replay of your last test run</div>
+    </header>
+
+    <main class="workspace">
+      <section class="pane editor-pane">
+        <div class="tabs" id="file-tabs"></div>
+        <div class="editor" id="editor"></div>
+        <div class="editor-actions">
+          <button class="button primary" id="run-button">
+            <span class="spinner"></span>
+            <span class="label">Run code</span>
+          </button>
+          <span class="shortcut">⌘ Enter</span>
+          <span class="spacer"></span>
+          <button class="button quiet" id="example-button">Load the example solution</button>
+          <button class="button quiet" id="reset-button">Reset</button>
+        </div>
+      </section>
+
+      <section class="pane world-pane">
+        <div class="scenarios" id="scenarios"></div>
+        <div class="stage-wrap">
+          <div class="stage" id="stage"></div>
+        </div>
+        <div class="controls">
+          <button class="icon-button" id="play-button" title="Play or pause"></button>
+          <button class="icon-button" id="back-button" title="Previous call">
+            <svg viewBox="0 0 16 16"><path d="M10.5 3 5.5 8l5 5" /></svg>
+          </button>
+          <button class="icon-button" id="forward-button" title="Next call">
+            <svg viewBox="0 0 16 16"><path d="m5.5 3 5 5-5 5" /></svg>
+          </button>
+          <input type="range" id="scrubber" min="0" max="1000" value="0" />
+          <select id="speed-select" title="Playback speed">
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+            <option value="4">4×</option>
+          </select>
+        </div>
+        <div class="status" id="status"></div>
+
+        <div class="tabs info-tabs" id="info-tabs">
+          <button class="tab active" data-panel="instructions">Instructions</button>
+          <button class="tab" data-panel="output">Output</button>
+        </div>
+        <div class="info">
+          <article class="prose" id="instructions"></article>
+          <div class="output" id="output" hidden></div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

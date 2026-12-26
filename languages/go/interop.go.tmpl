@@ -12,8 +12,8 @@ var interopCalls *os.File
 var interopReplies *bufio.Reader
 
 func init() {
-	interopCalls, _ = os.OpenFile(os.Getenv("PROJECT_CALLS"), os.O_WRONLY, 0)
-	replies, _ := os.Open(os.Getenv("PROJECT_REPLIES"))
+	interopCalls, _ = os.OpenFile(os.Getenv("INTEROP_CALLS"), os.O_WRONLY, 0)
+	replies, _ := os.Open(os.Getenv("INTEROP_REPLIES"))
 	interopReplies = bufio.NewReader(replies)
 	execInterop("program_started")
 }

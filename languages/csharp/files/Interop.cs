@@ -1,7 +1,7 @@
 public static class Interop
 {
-    static readonly StreamWriter Calls = new(Environment.GetEnvironmentVariable("PROJECT_CALLS")!) { AutoFlush = true };
-    static readonly StreamReader Replies = new(Environment.GetEnvironmentVariable("PROJECT_REPLIES")!);
+    static readonly StreamWriter Calls = new(Environment.GetEnvironmentVariable("INTEROP_CALLS")!) { AutoFlush = true };
+    static readonly StreamReader Replies = new(Environment.GetEnvironmentVariable("INTEROP_REPLIES")!);
 
     static Interop() => Exec("program_started", 0);
 

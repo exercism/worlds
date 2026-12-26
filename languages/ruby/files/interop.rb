@@ -1,6 +1,6 @@
 module Interop
-  CALLS = File.open(ENV.fetch("PROJECT_CALLS"), "w")
-  REPLIES = File.open(ENV.fetch("PROJECT_REPLIES"), "r")
+  CALLS = File.open(ENV.fetch("INTEROP_CALLS"), "w")
+  REPLIES = File.open(ENV.fetch("INTEROP_REPLIES"), "r")
 
   def self.exec(name, *args)
     line = caller_locations.find { |location| File.basename(location.path) == "main.rb" }&.lineno || 0

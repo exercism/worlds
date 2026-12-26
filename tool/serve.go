@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 )
 
@@ -53,21 +54,13 @@ func noCache(next http.Handler) http.Handler {
 
 // Serves worlds/<world>/view/<file> and nothing else under worlds/.
 func (s *server) viewFile(w http.ResponseWriter, r *http.Request) {
-	worldSlug, file := r.PathValue("world"), ""
-	if _, err := fmt.Sscanf(r.URL.Path, "/worlds/%s", &file); err != nil {
+	worldSlug, file, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/worlds/"), "/view/")
+	if s.catalog.World(worldSlug) == nil || file == "" {
 		http.NotFound(w, r)
 		return
 	}
-	for _, candidate := range s.catalog.Worlds {
-		prefix := candidate.Slug + "/view/"
-		if len(file) > len(prefix) && file[:len(prefix)] == prefix {
-			worldSlug, file = candidate.Slug, file[len(prefix):]
-			view, _ := fs.Sub(s.catalog.Files, "worlds/"+worldSlug+"/view")
-			http.ServeFileFS(w, r, view, file)
-			return
-		}
-	}
-	http.NotFound(w, r)
+	view, _ := fs.Sub(s.catalog.Files, "worlds/"+worldSlug+"/view")
+	http.ServeFileFS(w, r, view, file)
 }
 
 func (s *server) catalogInfo(w http.ResponseWriter, r *http.Request) {

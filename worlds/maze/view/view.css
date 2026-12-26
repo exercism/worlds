@@ -1,0 +1,92 @@
+.world-maze {
+  background: white;
+}
+
+.world-maze .cells {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  grid-template-rows: repeat(var(--rows), 1fr);
+}
+
+.world-maze .cell {
+  background-color: white;
+  border: 0.5px solid #1d1740;
+}
+
+.world-maze .cell.wall {
+  background:
+    radial-gradient(circle, transparent 20%, #f9dcdc 20%, #f9dcdc 80%, transparent 80%, transparent),
+    radial-gradient(circle, transparent 20%, #f9dcdc 20%, #f9dcdc 80%, transparent 80%, transparent) 10px 10px,
+    linear-gradient(#f74545 0.8px, transparent 0.8px) 0 -0.4px,
+    linear-gradient(90deg, #f74545 0.8px, #f9dcdc 0.8px) -0.4px 0;
+  background-size:
+    10px 10px,
+    10px 10px,
+    5px 5px,
+    5px 5px;
+}
+
+.world-maze .cell.begin {
+  background-color: #e4e6ff;
+}
+
+.world-maze .cell.target {
+  background-color: #8effb3;
+  background-image:
+    radial-gradient(circle at center center, #08b600, #8effb3),
+    repeating-radial-gradient(circle at center center, #08b600, #08b600, 11px, transparent 22px, transparent 11px);
+  background-blend-mode: multiply;
+}
+
+.world-maze .cell.fire,
+.world-maze .cell.poop {
+  display: grid;
+  place-items: center;
+}
+
+.world-maze .cell.fire::before,
+.world-maze .cell.poop::before {
+  font-size: calc(70cqw / var(--cols));
+  line-height: 1;
+}
+
+.world-maze .cell.fire::before {
+  content: "🔥";
+}
+
+.world-maze .cell.poop::before {
+  content: "💩";
+}
+
+.world-maze .character {
+  --size: calc(70% / var(--cols));
+  position: absolute;
+  width: var(--size);
+  aspect-ratio: 1;
+  margin-left: calc(var(--size) / -2);
+  margin-top: calc(var(--size) / -2);
+  background-color: lightblue;
+  border: 1px solid green;
+  border-radius: 50%;
+}
+
+.world-maze .character::before,
+.world-maze .character::after {
+  content: "";
+  position: absolute;
+  width: 18%;
+  aspect-ratio: 1;
+  background-color: green;
+  border-radius: 50%;
+  bottom: 68%;
+}
+
+.world-maze .character::before {
+  left: 56%;
+}
+
+.world-maze .character::after {
+  right: 56%;
+}

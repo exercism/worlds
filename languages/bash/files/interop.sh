@@ -1,6 +1,6 @@
 # The reply to each call is left in INTEROP_REPLY.
 
-exec 3>"$PROJECT_CALLS" 4<"$PROJECT_REPLIES"
+exec 3>"$INTEROP_CALLS" 4<"$INTEROP_REPLIES"
 
 exec_interop() {
   local message="$1"$'\t'"$2" status

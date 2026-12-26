@@ -4,8 +4,8 @@ open System
 open System.Diagnostics
 open System.IO
 
-let private calls = new StreamWriter(Environment.GetEnvironmentVariable "PROJECT_CALLS", AutoFlush = true)
-let private replies = new StreamReader(Environment.GetEnvironmentVariable "PROJECT_REPLIES")
+let private calls = new StreamWriter(Environment.GetEnvironmentVariable "INTEROP_CALLS", AutoFlush = true)
+let private replies = new StreamReader(Environment.GetEnvironmentVariable "INTEROP_REPLIES")
 
 // F# functions can't take [<CallerLineNumber>], so the line comes from the stack.
 let private callerLine () =
