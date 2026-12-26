@@ -1,10 +1,11 @@
 # Swift
 
 Swift runs inside its test runner's image, `worlds/swift-test-runner`.
-The runner's `bin/run-program.sh` has none of the `programs` features.
-It builds every `.swift` file in the folder into one program with `swiftc -wmo`, in a folder of its own under `/tmp`, and runs the program.
-The image is built for x86-64 only, so on an Apple Silicon Mac it runs under emulation, where a scenario takes about 2 seconds and nearly all of that is the build.
-The compiler's warnings come back at the start of the program's error output.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/swift-test-runner, and they have none of the `programs` features.
+`bin/build-program.sh` builds every `.swift` file in the folder once with `swiftc -wmo`, and leaves the program in the folder as `program`.
+`bin/run-program.sh` runs that program for each scenario.
+The image is built for x86-64 only, so on an Apple Silicon Mac it runs under emulation, where the build takes about 2.2 seconds and a scenario about 0.16 seconds.
+The compiler's warnings come back at the start of each scenario's error output.
 
 The program is `main.swift`, and its top-level code runs from the first line.
 The build uses the compiler's default language mode, Swift 5, so a function in `main.swift` can read and change the file's top-level variables.
