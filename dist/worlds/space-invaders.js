@@ -130,6 +130,12 @@ var Bundle = (() => {
           break;
       }
     }
+    // Adds variables to the last line at a depth, for a host that sees a change
+    // before the next line starts.
+    changed(depth, variables) {
+      const maker = this.lastLines[depth];
+      if (maker) maker.variables = __spreadValues(__spreadValues({}, maker.variables), variables);
+    }
     finish(end) {
       var _a;
       if (end.stdout && !this.events.some((event) => event.type === "stdout")) {

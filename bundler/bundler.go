@@ -62,6 +62,18 @@ func Worker(root, entry string) (string, error) {
 	})
 }
 
+// Script bundles a file for the engine's JavaScript, as a script that defines
+// a global with the file's exports. The tests use it to run browser code without a browser.
+func Script(root, entry, global string) (string, error) {
+	return build(api.BuildOptions{
+		EntryPoints: []string{filepath.Join(root, entry)},
+		Format:      api.FormatIIFE,
+		GlobalName:  global,
+		Target:      api.ES2017,
+		Charset:     api.CharsetUTF8,
+	})
+}
+
 func build(options api.BuildOptions) (string, error) {
 	options.Bundle = true
 	options.Write = false

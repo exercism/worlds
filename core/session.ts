@@ -79,6 +79,13 @@ export class Session {
     }
   }
 
+  // Adds variables to the last line at a depth, for a host that sees a change
+  // before the next line starts.
+  changed(depth: number, variables: Record<string, string>): void {
+    const maker = this.lastLines[depth];
+    if (maker) maker.variables = { ...maker.variables, ...variables };
+  }
+
   finish(end: RunEnd): ScenarioResult {
     if (end.stdout && !this.events.some((event) => event.type === "stdout")) {
       this.events.push({ type: "stdout", text: end.stdout });

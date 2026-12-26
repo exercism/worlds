@@ -1,8 +1,15 @@
 // Runs the student's JavaScript against one scenario, inside a web worker.
 // The world's functions are globals. Each one asks the world's rules directly.
+//
+// The worker does for JavaScript what a test runner's run-program does for
+// another language: it reports each line that runs, each print and any error.
 
+import type { RunError } from "../core/result";
 import { startSession, type Session } from "../core/session";
 import { worlds } from "../worlds";
+import { inspect } from "./javascript/inspect";
+import { HOOK, instrument, type SyntaxProblem } from "./javascript/instrument";
+import { RunOver, Tracer } from "./javascript/tracer";
 
 declare function importScripts(url: string): void;
 
@@ -11,72 +18,102 @@ interface Request {
   scenario: string;
   functions: string[];
   code: string;
+  timeoutSeconds: number;
 }
 
-// Thrown to stop the student's code when the run is over.
-class RunOver {
-  constructor(readonly failed: boolean) {}
-}
+const FILE = "main.js";
+const PRINT_LIMIT = 2000;
 
 const camel = (name: string) => name.replace(/_(.)/g, (_, letter: string) => letter.toUpperCase());
 
 let session: Session;
+let timeoutSeconds = 0;
 let codeUrl = "";
+// Set when the code didn't parse, so it ran as the student wrote it.
+let problem: SyntaxProblem | null = null;
 
-function lineIn(stack: string | undefined): number {
-  const index = stack ? stack.indexOf(codeUrl) : -1;
-  if (index === -1) return 0;
-  const match = stack!.slice(index + codeUrl.length).match(/^:(\d+)/);
-  return match ? Number(match[1]) : 0;
+// The places in the student's code that a stack passes through, innermost first.
+function framesIn(stack: string | undefined): NonNullable<RunError["stack"]> {
+  const frames: NonNullable<RunError["stack"]> = [];
+  for (const row of (stack ?? "").split("\n")) {
+    const index = row.indexOf(codeUrl);
+    const position = index === -1 ? null : row.slice(index + codeUrl.length).match(/^:(\d+)/);
+    if (!position) continue;
+    // Chrome writes "at name (place)". Firefox and Safari write "name@place".
+    const name = (row.match(/^\s*at (?:async )?(?:new )?([^\s(]+) \(/) ?? row.match(/^([^@]+)@/))?.[1];
+    const known = name && !/^(global code|eval code|<anonymous>)$/.test(name);
+    frames.push({ line: Number(position[1]), file: FILE, ...(known ? { function: name.replace(/^Object\./, "") } : {}) });
+  }
+  return frames;
 }
 
-function finish(exitCode: number, stderr = ""): void {
-  postMessage(session.finish({ exitCode, stderr }));
+function lineIn(stack: string | undefined): number {
+  return framesIn(stack)[0]?.line ?? 0;
+}
+
+function finish(over: RunOver, stderr = ""): void {
+  postMessage(session.finish({ exitCode: over.exitCode, stderr, timedOut: over.timedOut, timeoutSeconds }));
+}
+
+function print(...values: unknown[]): void {
+  const text = values.map((value) => (typeof value === "string" ? value : inspect(value, PRINT_LIMIT))).join(" ");
+  session.record("stdout", lineIn(new Error().stack) || null, { text: text + "\n" });
 }
 
 self.onmessage = (event: MessageEvent<Request>) => {
   const request = event.data;
   const world = worlds[request.world];
   session = startSession(world, request.scenario, request.functions);
+  timeoutSeconds = request.timeoutSeconds;
 
   const globals = self as unknown as Record<string, unknown>;
   for (const spec of world.functions) {
     if (request.functions.indexOf(spec.name) === -1) continue;
     globals[camel(spec.name)] = (...args: unknown[]) => {
       const reply = session.call(spec.name, lineIn(new Error().stack), args.map(String));
-      if (reply.status !== "ok") throw new RunOver(reply.status === "error");
+      if (reply.status !== "ok") throw new RunOver(reply.status === "error" ? 1 : 0);
       if (spec.returns === "boolean") return reply.value === "true";
       if (spec.returns === "number") return Number(reply.value);
       return spec.returns === "string" ? reply.value : undefined;
     };
   }
-  console.log = (...values: unknown[]) => {
-    session.record("stdout", lineIn(new Error().stack) || null, { text: values.map(String).join(" ") + "\n" });
-  };
+  Object.assign(console, { log: print, info: print, debug: print, warn: print, error: print });
 
-  codeUrl = URL.createObjectURL(new Blob([request.code], { type: "text/javascript" }));
+  const instrumented = instrument(request.code);
+  if ("problem" in instrumented) problem = instrumented.problem;
+  globals[HOOK] = new Tracer(session, timeoutSeconds);
+
+  const code = "code" in instrumented ? instrumented.code : request.code;
+  codeUrl = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
   // Nothing here catches an error from the student's code. The handler below
   // gets it with the line it came from, which a catch would lose for a syntax error.
   importScripts(codeUrl);
-  finish(0);
+  finish(new RunOver(0));
 };
 
 self.addEventListener("error", (event: ErrorEvent) => {
   event.preventDefault();
   const thrown = event.error;
-  if (thrown instanceof RunOver) return finish(thrown.failed ? 1 : 0);
+  if (thrown instanceof RunOver) return finish(thrown);
 
-  const syntax = thrown instanceof SyntaxError && lineIn(thrown.stack) === 0;
-  const line = lineIn(thrown?.stack) || (event.filename === codeUrl ? event.lineno : 0);
+  const stack = framesIn(thrown?.stack);
+  const syntax = thrown instanceof SyntaxError && stack.length === 0;
+  const eventLine = event.filename === codeUrl ? event.lineno : 0;
+  const line = stack[0]?.line || eventLine || (syntax && problem ? problem.line : 0);
+  // The rewritten code has the student's lines and not their columns, so a
+  // column is only right when the code ran as written.
+  const column = syntax && problem ? (eventLine ? event.colno : problem.column) : 0;
   const message = String(thrown?.message ?? event.message).replace(/^Failed to execute 'importScripts' on 'WorkerGlobalScope': /, "");
   const type = thrown?.name ?? "Error";
   session.record("error", null, {
     kind: syntax ? "syntax" : "runtime",
     message,
     type,
-    file: "main.js",
+    file: FILE,
     start_line: line || null,
-    start_column: syntax && event.colno ? event.colno : undefined
+    ...(column ? { start_column: column } : {}),
+    ...(stack.length > 0 ? { stack } : {}),
+    raw: `${type}: ${message}`
   });
-  finish(1, `${type}: ${message}`);
+  finish(new RunOver(1), `${type}: ${message}`);
 });

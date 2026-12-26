@@ -64,6 +64,17 @@ The browser host starts a web worker for each scenario.
 The worker holds the student's code and the world's rules, so each function is an ordinary call.
 The worker drives the world through the same session code as the engine, so the result has the same shape and the same verdicts.
 
+The worker also does what a test runner does for another language, and has all three features.
+JavaScript has no hook that reports each line, so the worker rewrites the student's code before it runs it.
+`playground/javascript/instrument.ts` parses the code with Acorn, which is kept in `playground/vendor/acorn/`, and puts a call in front of each statement.
+Each call names its line and gives the tracer a way to read every variable the line can see.
+Every call goes on the line it reports, so an error or a print still has the student's line number.
+`playground/javascript/tracer.ts` turns the calls into the record's lines, each with the variables it changed.
+If the code doesn't parse, the worker runs it as it was written, so the syntax error is the browser's own.
+
+`go test ./playground/javascript/` runs the programs in `testdata/traces.txt` through the rewriting, and compares what each one records.
+After a change that should alter a trace, run it with `-update` and read the diff.
+
 ## Developing a world
 
 A world's rules, scenarios and animator are TypeScript.
@@ -139,7 +150,7 @@ No deployed test runner can run a program yet, so two languages have a stand-in 
 - Go's, in `languages/go/runner/`, has `structured_errors`.
   It builds the student's code itself, so that a compile error comes back as data.
 
-The browser host does the same job for JavaScript, with `stdout_per_line` and `structured_errors`.
+The browser host does the same job for JavaScript, with all three features.
 For Bash, C# and F#, the output arrives as one block, and a syntax error or an exception goes to the Output panel with the line marked if the engine can find one in the error text.
 An error from a world's rules, such as walking into a wall, has a line in every language, because every call carries its line number.
 
@@ -181,6 +192,9 @@ To add a language, add its folder under `languages/` and list it in `engine/cata
 - Nothing connects it to the Exercism website, the test runners or the `exercism` CLI.
 - Arguments and return values are numbers, strings and booleans, and a string can't contain a tab or a new line.
 - In Bash, a function that returns a number or a string prints it, so calling it inside `$(...)` runs it in a subshell.
-- In the browser, a loop that never calls a function is stopped after 10 seconds, and the calls before it are lost.
+- In the browser, the worker stops a run after 10 seconds, between two lines, and keeps what happened up to then.
+  If the code is stuck inside one line, the page stops the worker 3 seconds later, and the record of that run is lost.
+- In JavaScript, a variable stays in the Variables panel after its block ends, because the record has no way to say that a variable has gone.
 - The editor has basic highlighting only.
-- A traced Ruby run stops reporting lines after 10,000, and the last line of a program or function never gets its variable changes, because nothing follows it.
+- A traced run stops reporting lines after 10,000.
+- In Ruby, the last line of a program or function never gets its variable changes, because nothing follows it.

@@ -7,9 +7,11 @@ import { startSession, summarise } from "../core/session";
 import type { World } from "../core/world";
 
 const TIMEOUT_SECONDS = 10;
+// How long the page waits past the timeout for the worker to stop the run itself.
+const GRACE_SECONDS = 3;
 
 // What the page can do when it runs JavaScript, in the test runners' terms.
-const FEATURES: Features = { tests: [], programs: ["stdout", "stdout_per_line", "structured_errors"] };
+const FEATURES: Features = { tests: [], programs: ["stdout", "stdout_per_line", "structured_errors", "executed_lines"] };
 
 export interface BrowserRun {
   world: World;
@@ -39,13 +41,14 @@ function runScenario(run: BrowserRun, scenario: string): Promise<ScenarioResult>
       worker.terminate();
       resolve(result);
     };
-    // A loop that makes no calls never gives the worker a chance to report, so the page stops it.
+    // The worker stops a run that takes too long, and keeps what happened up to
+    // then. It can only do that between lines, so the page stops whatever is left.
     const timer = setTimeout(() => {
       const session = startSession(run.world, scenario, run.functions);
       finish(session.finish({ exitCode: 1, timedOut: true, timeoutSeconds: TIMEOUT_SECONDS }));
-    }, TIMEOUT_SECONDS * 1000);
+    }, (TIMEOUT_SECONDS + GRACE_SECONDS) * 1000);
 
     worker.onmessage = (event: MessageEvent<ScenarioResult>) => finish(event.data);
-    worker.postMessage({ world: run.world.slug, scenario, functions: run.functions, code: run.code });
+    worker.postMessage({ world: run.world.slug, scenario, functions: run.functions, code: run.code, timeoutSeconds: TIMEOUT_SECONDS });
   });
 }
