@@ -1,0 +1,14 @@
+{
+  "title": "OCaml",
+  "main": "main.ml",
+  "test_runner": true,
+  "library": {
+    "template": "library.ml.tmpl",
+    "file": "{{.World}}.ml"
+  },
+  "starter": "main.ml.tmpl",
+  "editor": {
+    "keywords": "open let rec and in fun function match with when if then else begin end for to downto do done while try raise type of module struct sig val mutable ref not true false",
+    "comment": "(*"
+  }
+}

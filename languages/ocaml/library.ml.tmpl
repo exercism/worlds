@@ -1,0 +1,10 @@
+{{define "type"}}{{if eq . "number"}}int{{else if eq . "boolean"}}bool{{else}}string{{end}}{{end -}}
+{{define "arg"}}{{if eq .Type "number"}}string_of_int {{.Name}}{{else if eq .Type "boolean"}}string_of_bool {{.Name}}{{else}}{{.Name}}{{end}}{{end -}}
+{{range $i, $function := .Functions}}{{if $i}}
+{{end -}}
+(** {{.Description}} *)
+let {{.Name}} {{if .Args}}{{range .Args}}({{.Name}} : {{template "type" .Type}}) {{end}}{{else}}() {{end -}}
+= {{if eq .Returns "number"}}int_of_string ({{else if not .Returns}}ignore ({{end -}}
+Interop.exec "{{.Name}}" [{{range $j, $arg := .Args}}{{if $j}}; {{end}}{{template "arg" $arg}}{{end}}]
+{{- if eq .Returns "boolean"}} = "true"{{else if eq .Returns "string"}}{{else}}){{end}}
+{{end -}}

@@ -1,0 +1,9 @@
+open {{slice .World.Pascal 0 1}}{{slice (printf "%s" .World) 1}}
+
+(* Write your solution here. *)
+let () =
+{{- range $i, $function := .Stub}}{{if $i}};{{end}}
+  {{.Name}} ()
+{{- else}}
+  ()
+{{- end}}
