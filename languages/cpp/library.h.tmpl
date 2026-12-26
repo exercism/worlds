@@ -1,0 +1,22 @@
+{{define "type"}}{{if eq . "number"}}int{{else if eq . "boolean"}}bool{{else if .}}std::string{{else}}void{{end}}{{end -}}
+{{define "call"}}interop::exec("{{.Name}}", at, { {{- range $i, $arg := .Args}}{{if $i}}, {{end}}{{if eq $arg.Type "number"}}std::to_string({{$arg.Name}}){{else if eq $arg.Type "boolean"}}{{$arg.Name}} ? "true" : "false"{{else}}{{$arg.Name}}{{end}}{{end -}} }){{end -}}
+#pragma once
+
+#include <string>
+
+#include "interop.h"
+
+// Each function's last parameter fills itself in with the line of the code that calls it.
+{{range .Functions}}
+inline {{template "type" .Returns}} {{.Name}}({{range .Args}}{{if eq .Type "string"}}const std::string& {{.Name}}{{else}}{{template "type" .Type}} {{.Name}}{{end}}, {{end}}interop::Caller at = interop::Caller::here()) {
+{{- if eq .Returns "number"}}
+    return std::stoi({{template "call" .}});
+{{- else if eq .Returns "boolean"}}
+    return {{template "call" .}} == "true";
+{{- else if .Returns}}
+    return {{template "call" .}};
+{{- else}}
+    {{template "call" .}};
+{{- end}}
+}
+{{end -}}

@@ -1,0 +1,15 @@
+{
+  "title": "C++",
+  "main": "main.cpp",
+  "test_runner": true,
+  "library": {
+    "template": "library.h.tmpl",
+    "file": "{{.World}}.h"
+  },
+  "starter": "main.cpp.tmpl",
+  "editor": {
+    "keywords": "include define int char void bool auto const constexpr static struct class namespace using public private template typename for while do if else switch case default return true false break continue new delete nullptr this try catch throw",
+    "comment": "//",
+    "indent": "    "
+  }
+}
