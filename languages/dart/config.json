@@ -1,0 +1,14 @@
+{
+  "title": "Dart",
+  "main": "main.dart",
+  "test_runner": true,
+  "library": {
+    "template": "library.dart.tmpl",
+    "file": "{{.World}}.dart"
+  },
+  "starter": "main.dart.tmpl",
+  "editor": {
+    "keywords": "import void var final const int double bool String List Map for in while do if else switch case return true false null break continue class new async await",
+    "comment": "//"
+  }
+}
