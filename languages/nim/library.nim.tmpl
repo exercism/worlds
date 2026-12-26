@@ -1,0 +1,14 @@
+{{define "type"}}{{if eq . "number"}}int{{else if eq . "boolean"}}bool{{else}}string{{end}}{{end -}}
+{{define "call"}}execInterop("{{.Name}}", instantiationInfo().line{{range .Args}}, $({{.Name.Camel}}){{end}}){{end -}}
+{{$parses := false}}{{range .Functions}}{{if eq .Returns "number"}}{{$parses = true}}{{end}}{{end -}}
+{{if $parses}}import std/strutils
+
+{{end -}}
+import interop
+
+# Each function is a template, so that instantiationInfo() gives the line of the code that calls it.
+{{range .Functions}}
+template {{.Name.Camel}}*({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name.Camel}}: {{template "type" $arg.Type}}{{end}}){{if .Returns}}: {{template "type" .Returns}}{{end}} =
+  ## {{.Description}}
+  {{if eq .Returns "number"}}parseInt({{template "call" .}}){{else if eq .Returns "boolean"}}{{template "call" .}} == "true"{{else if .Returns}}{{template "call" .}}{{else}}discard {{template "call" .}}{{end}}
+{{end -}}

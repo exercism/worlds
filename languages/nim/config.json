@@ -1,0 +1,14 @@
+{
+  "title": "Nim",
+  "main": "main.nim",
+  "test_runner": true,
+  "library": {
+    "template": "library.nim.tmpl",
+    "file": "{{.World}}.nim"
+  },
+  "starter": "main.nim.tmpl",
+  "editor": {
+    "keywords": "import from proc func template var let const type object for in while if elif else case of return result discard true false nil break continue and or not block when echo int bool string seq",
+    "comment": "#"
+  }
+}
