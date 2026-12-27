@@ -1,0 +1,47 @@
+.text
+.globl solution
+
+# Moves forward $a0 times.
+walk:
+        addiu   $sp, $sp, -8
+        sw      $ra, 0($sp)
+        sw      $s0, 4($sp)
+        move    $s0, $a0
+
+walk_step:
+        beqz    $s0, walked
+        jal     move_
+        addiu   $s0, $s0, -1
+        b       walk_step
+
+walked:
+        lw      $s0, 4($sp)
+        lw      $ra, 0($sp)
+        addiu   $sp, $sp, 8
+        jr      $ra
+
+solution:
+        addiu   $sp, $sp, -4
+        sw      $ra, 0($sp)
+
+        li      $a0, 2
+        jal     walk
+        jal     turn_left
+        li      $a0, 2
+        jal     walk
+        jal     turn_left
+        li      $a0, 2
+        jal     walk
+        jal     turn_right
+        li      $a0, 2
+        jal     walk
+        jal     turn_right
+        li      $a0, 6
+        jal     walk
+        jal     turn_left
+        li      $a0, 2
+        jal     walk
+
+        lw      $ra, 0($sp)
+        addiu   $sp, $sp, 4
+        jr      $ra

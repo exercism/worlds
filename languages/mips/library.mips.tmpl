@@ -1,0 +1,53 @@
+{{define "name"}}{{.}}{{if eq . "move" "add" "sub" "mul" "div" "rem" "neg" "abs" "and" "or" "xor" "nor" "not" "b" "j" "break" "syscall" "nop"}}_{{end}}{{end -}}
+{{define "slot"}}{{if eq . 0}}4{{else if eq . 1}}8{{else if eq . 2}}12{{else}}16{{end}}{{end -}}
+# Call a function with jal.
+# Arguments go in $a0 to $a3, and a result comes back in $v0.
+# A boolean is 1 for true and 0 for false.
+# A string is the address of bytes that end with a zero byte.
+# A call may change $v0, $v1, $a0 to $a3, $t0 to $t9 and $ra. It keeps $s0 to $s7 and $sp.
+
+.data
+{{range .Functions}}
+{{.Name}}_name: .asciiz "{{.Name}}"
+{{- end}}
+
+.text
+
+# A solution with no jr $ra at its end runs on into the next file, and ends here.
+.globl interop_library
+interop_library:
+        li      $v0, 10
+        syscall
+{{range .Functions}}
+# jal {{template "name" .Name}}
+# {{.Description}}
+{{- range $i, $arg := .Args}}
+# $a{{$i}}: {{$arg.Name}}, a {{$arg.Type}}
+{{- end}}
+{{- if .Returns}}
+# Returns a {{.Returns}} in $v0{{if eq .Returns "string"}}, which lasts until the next call{{end}}.
+{{- end}}
+.globl {{template "name" .Name}}
+{{template "name" .Name}}:
+        addiu   $sp, $sp, -20
+        sw      $ra, 0($sp)
+{{- range $i, $arg := .Args}}
+        sw      $a{{$i}}, {{template "slot" $i}}($sp)
+{{- end}}
+        la      $a0, {{.Name}}_name
+        move    $a1, $ra                # interop.mips finds the line of the jal from this.
+        jal     interop_begin
+{{- range $i, $arg := .Args}}
+        lw      $a0, {{template "slot" $i}}($sp)
+        jal     interop_{{$arg.Type}}
+{{- end}}
+        jal     exec_interop
+{{- if eq .Returns "number"}}
+        jal     interop_to_number
+{{- else if eq .Returns "boolean"}}
+        jal     interop_to_boolean
+{{- end}}
+        lw      $ra, 0($sp)
+        addiu   $sp, $sp, 20
+        jr      $ra
+{{end -}}

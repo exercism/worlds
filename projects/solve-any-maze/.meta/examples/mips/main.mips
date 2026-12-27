@@ -1,0 +1,29 @@
+.text
+.globl solution
+
+solution:
+        addiu   $sp, $sp, -4
+        sw      $ra, 0($sp)
+
+next_cell:
+        jal     can_turn_left
+        beqz    $v0, try_straight
+        jal     turn_left
+        b       step
+
+try_straight:
+        jal     can_move
+        bnez    $v0, step               # Keep going straight.
+
+        jal     can_turn_right
+        beqz    $v0, turn_around
+        jal     turn_right
+        b       step
+
+turn_around:
+        jal     turn_left
+        jal     turn_left
+
+step:
+        jal     move_
+        b       next_cell

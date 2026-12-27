@@ -1,0 +1,16 @@
+.text
+.globl solution
+
+solution:
+        addiu   $sp, $sp, -4
+        sw      $ra, 0($sp)
+
+scan:
+        jal     is_alien_above
+        beqz    $v0, step
+        jal     shoot
+        b       scan
+
+step:
+        jal     move_right
+        b       scan

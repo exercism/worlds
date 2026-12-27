@@ -1,0 +1,16 @@
+{
+  "title": "MIPS Assembly",
+  "main": "main.mips",
+  "test_runner": true,
+  "library": {
+    "template": "library.mips.tmpl",
+    "file": "{{.World}}.mips"
+  },
+  "starter": "main.mips.tmpl",
+  "error_line": "main\\.mips line (\\d+)",
+  "editor": {
+    "keywords": "add addi addiu addu sub subu mul mult multu div divu rem mfhi mflo and andi or ori xor xori nor not neg negu abs sll srl sra sllv srlv srav rol ror slt slti sltiu sltu seq sne sge sgt sle lui li la move lw sw lb lbu sb lh lhu sh beq bne blt ble bgt bge bltu bleu bgtu bgeu beqz bnez bltz blez bgtz bgez b j jal jr jalr syscall nop text data globl word half byte space ascii asciiz align eqv macro end_macro include",
+    "comment": "#",
+    "indent": "        "
+  }
+}
