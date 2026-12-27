@@ -1,0 +1,15 @@
+{
+  "title": "Pharo",
+  "main": "main.st",
+  "test_runner": true,
+  "library": {
+    "template": "library.class.st.tmpl",
+    "file": "{{.World.Pascal}}.class.st"
+  },
+  "starter": "main.st.tmpl",
+  "editor": {
+    "keywords": "self super true false nil thisContext ifTrue ifFalse ifNil ifNotNil and or not whileTrue whileFalse repeat timesRepeat to do collect select reject detect inject into value yourself",
+    "comment": "\"",
+    "indent": "\t"
+  }
+}

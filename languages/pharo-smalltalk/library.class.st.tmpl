@@ -1,0 +1,25 @@
+{{define "selector"}}{{.Name.Camel}}{{range $i, $arg := .Args}}{{if $i}} {{$arg.Name.Camel}}{{end}}: {{$arg.Name.Camel}}{{end}}{{end -}}
+{{define "call"}}Interop exec: '{{.Name}}'{{if .Args}} withArguments: { {{range $i, $arg := .Args}}{{if $i}}. {{end}}{{$arg.Name.Camel}}{{end}} }{{end}}{{end -}}
+"
+My class-side methods are the functions of the world.
+"
+Class {
+	#name : #{{.World.Pascal}},
+	#superclass : #Object,
+	#category : #{{.World.Pascal}}
+}
+{{range .Functions}}
+{ #category : #functions }
+{{$.World.Pascal}} class >> {{template "selector" .}} [
+	"{{.Description}}"
+{{if eq .Returns "number"}}
+	^ ({{template "call" .}}) asNumber
+{{- else if eq .Returns "boolean"}}
+	^ ({{template "call" .}}) = 'true'
+{{- else if .Returns}}
+	^ {{template "call" .}}
+{{- else}}
+	{{template "call" .}}
+{{- end}}
+]
+{{end -}}
