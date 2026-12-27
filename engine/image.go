@@ -30,7 +30,15 @@ const (
 )
 
 // Image is the name a developer gives the language's test runner image when they build it.
-func (l *Language) Image() string { return "worlds/" + l.Slug + "-test-runner" }
+// WORLDS_IMAGE_PREFIX replaces "worlds", so that two people or agents building
+// the same language's image from different branches don't replace each other's.
+func (l *Language) Image() string {
+	prefix := os.Getenv("WORLDS_IMAGE_PREFIX")
+	if prefix == "" {
+		prefix = "worlds"
+	}
+	return prefix + "/" + l.Slug + "-test-runner"
+}
 
 // ImageArchitecture is the architecture the language's image was built for, and an error if it hasn't been built.
 func (l *Language) ImageArchitecture() (string, error) {

@@ -256,6 +256,8 @@ So for a language with `"test_runner": true` in its `config.json`, the engine on
    Each checkout of the repo keeps its own binary, so two checkouts at different commits can run at the same time.
    This step needs the engine to be started from inside the repo, as `go run ./cmd/engine`, `go run ./cmd/playground` and `go test ./...` are.
 2. It creates a container from the image named `worlds/<slug>-test-runner`, with no network.
+   If `WORLDS_IMAGE_PREFIX` is set, its value replaces `worlds` in that name.
+   With `WORLDS_IMAGE_PREFIX=worlds-lines`, the engine runs `worlds-lines/python-test-runner`, so a build from one branch can sit beside another branch's build.
    It copies three things into it: the Linux engine, the student's folder at `/solution`, and a copy of `languages/`, `projects/` and each world's script.
    The container shares no folder with your machine, because Docker Desktop on a Mac sometimes hung on a shared folder when several containers used one at the same time.
    So whatever the program writes to `/solution` stays in the container.
