@@ -21,3 +21,10 @@ The trace has these limits:
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/fsharp-test-runner/pull/3, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/fsharp-test-runner/pull/4, also announces `programs.structured_errors`.
+
+- If the code doesn't build, the build sends one `@error_raised` with the kind `compile` for each error in MSBuild's output, with the line, the compiler's code as the type (such as `FS0039`), and `file`, `start_column` and `raw`.
+- If the program stops with an exception that nothing catches, the runner sends `@error_raised` with the kind `runtime` and the exception's type, such as `System.ArgumentException`, then one `@error_frame_added` for each place in `Program.fs` in the stack trace.
+
+The line and the frames cover `Program.fs` only.

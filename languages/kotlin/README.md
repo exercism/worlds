@@ -18,6 +18,14 @@ The student's code can't catch that, and no `finally` block runs.
 
 The runner's `features-list` branch, https://github.com/iHiD/kotlin-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.
 
+The runner's `structured-errors` branch, https://github.com/iHiD/kotlin-test-runner/pull/4, also announces `programs.structured_errors`.
+It sits on `features-list`, beside `executed-lines`.
+
+- If the code doesn't compile, the build sends one `@error_raised` with the kind `compile` for each error the Kotlin compiler prints, with the line, and `file`, `start_column` and `raw`.
+- If the program stops with an exception that nothing catches, the runner sends `@error_raised` with the kind `runtime` and the exception's class, such as `java.lang.ArrayIndexOutOfBoundsException`, then one `@error_frame_added` for each place in `Main.kt` in the stack trace.
+
+The line and the frames cover `Main.kt` only.
+
 The `executed-lines` branch, https://github.com/iHiD/kotlin-test-runner/pull/3, sits on `features-list` and adds `programs.executed_lines`.
 The JVM has no hook that reports each line, so `bin/build-program.sh` rewrites the compiled classes from `Main.kt` with `line-trace.jar`, built in the image from the runner's `line-trace/` folder.
 The runner sends `@line_started` before each line of `Main.kt` and one `@variable_changed` for each variable a line changed, with the line that changed it.
