@@ -17,3 +17,21 @@ The student's code can't catch that, and no `finally` block runs.
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/kotlin-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.
+
+The `executed-lines` branch, https://github.com/iHiD/kotlin-test-runner/pull/3, sits on `features-list` and adds `programs.executed_lines`.
+The JVM has no hook that reports each line, so `bin/build-program.sh` rewrites the compiled classes from `Main.kt` with `line-trace.jar`, built in the image from the runner's `line-trace/` folder.
+The runner sends `@line_started` before each line of `Main.kt` and one `@variable_changed` for each variable a line changed, with the line that changed it.
+
+The trace works like this:
+
+- A change made by the last line of a function is sent before the function returns.
+- For `val total = walk(2)`, the change to `total` arrives after the function's lines and names the calling line.
+- A function's parameters arrive as changes on its first line.
+
+It has these limits:
+
+- Only `Main.kt` is traced.
+- A change to a property or a top-level `var` shows no change on that line.
+- The lambda passed to an inline function such as `repeat` is traced, and the lines of the inline function itself are left out.
+- The closing `}` of a lambda can run as a line of its own, and a `for` variable can show one more change, to the value that ended the loop.
+- After 10,000 lines the runner sends `@lines_stopped` and stops tracing.

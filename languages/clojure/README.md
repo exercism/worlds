@@ -1,7 +1,7 @@
 # Clojure
 
 Clojure runs inside its test runner's image, `worlds/clojure-test-runner`.
-It runs `bb --classpath . main.clj`, so the program runs in Babashka, as the track's tests do, with no build.
+It runs the program with `bb --classpath .`, so the program runs in Babashka, as the track's tests do, with no build.
 A scenario takes about 0.2 seconds on a Mac, where the image is emulated because Babashka's Alpine image is built for amd64 only.
 A student who runs the program by hand needs the same `--classpath .`, so that `main.clj` can require `maze` and `interop`.
 
@@ -21,3 +21,21 @@ It also colours a keyword inside a hyphenated name, such as the `when` in `when-
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/clojure-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
+
+The `executed-lines` branch, https://github.com/iHiD/clojure-test-runner/pull/3, sits on `features-list` and adds `programs.executed_lines`.
+Babashka has no hook that reports each line, so `bin/run-program.sh` runs `main.clj` through the runner's `line-trace/linetrace.clj`, which inserts the calls that report each line into the program's forms before it evaluates them.
+The runner sends `@line_started` before each line of `main.clj` and one `@variable_changed` for each variable a line changed, with the line that changed it.
+
+The trace works like this:
+
+- A line starts at each form that runs as a step of its own: a top-level form, each form in a body, and each branch of an `if` or a `cond`.
+- Each binding of a `let` starts its own line, and its local is sent as soon as it has its value. So for `(def total (walk 2))`, the change to `total` arrives after the lines of `walk`.
+- A function's parameters arrive as changes on the line of its `defn`, and the locals of `loop`, `dotimes` and `doseq` on the form's line at each turn.
+
+It has these limits:
+
+- Only `main.clj` is traced.
+- A change to an atom isn't sent.
+- The steps of `->` and the body of `for` are not steps of their own.
+- If `main.clj` can't be read, it runs untraced, so the error is the same as without the trace.
+- After 10,000 lines the runner sends `@lines_stopped` and stops tracing.
