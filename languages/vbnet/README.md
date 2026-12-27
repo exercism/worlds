@@ -1,7 +1,11 @@
 # Visual Basic
 
 Visual Basic runs inside its test runner's image, `worlds/vbnet-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/vbnet-test-runner, and they have none of the `programs` features.
+The runner's scripts are on https://github.com/iHiD/vbnet-test-runner, and they have the `stdout` and `executed_lines` features of the `programs` group.
+`executed_lines` is on the `executed-lines` branch (https://github.com/iHiD/vbnet-test-runner/pull/3).
+.NET has no hook that reports each line, so the build rewrites the compiled program to report them, with a copy of the C# runner's rewriter.
+Only `Program.vb` is traced.
+A line that ends a block, such as `End If`, is not a step, and `Next` shows as its `For` line again.
 `bin/build-program.sh` builds the folder once with `dotnet build`, which takes about 1.5 seconds, and leaves the program in the folder's `.build` folder.
 `bin/run-program.sh` runs that program for each scenario, in about 0.03 seconds.
 The output arrives as one block, and a compile error or an exception goes to the Output panel with the line marked.
