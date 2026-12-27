@@ -1,0 +1,15 @@
+{
+  "title": "Fortran",
+  "main": "main.f90",
+  "test_runner": true,
+  "library": {
+    "template": "library.f90.tmpl",
+    "file": "{{.World}}.f90"
+  },
+  "starter": "main.f90.tmpl",
+  "error_line": "At line (\\d+) of file main\\.f90",
+  "editor": {
+    "keywords": "program module use only implicit none contains subroutine function result call return end integer real logical character complex type class parameter dimension allocatable intent in out inout optional if then else elseif select case default do while exit cycle stop print write read allocate deallocate true false and or not eqv neqv",
+    "comment": "!"
+  }
+}

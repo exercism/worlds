@@ -1,0 +1,40 @@
+{{define "type"}}{{if eq . "number"}}integer{{else if eq . "boolean"}}logical{{else}}character(len=*){{end}}{{end -}}
+{{define "call"}}exec_interop("{{.Name}}"{{if .Args}}, {{range $i, $arg := .Args}}{{if $i}} // {{end}}interop_text({{$arg.Name}}){{end}}{{end}}){{end -}}
+! Each of the world's functions is a procedure of this module.
+! One that gives nothing back is a subroutine, such as call {{(index .Functions 0).Name}}().
+! One that answers is a function.
+module {{.World}}
+  use interop, only: exec_interop, interop_text
+  implicit none
+  private
+{{range .Functions}}
+  public :: {{.Name}}
+{{- end}}
+
+contains
+{{range .Functions}}
+  ! {{.Description}}
+  {{if .Returns}}function{{else}}subroutine{{end}} {{.Name}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name}}{{end}}){{if .Returns}} result(answer){{end}}
+{{- range .Args}}
+    {{template "type" .Type}}, intent(in) :: {{.Name}}
+{{- end}}
+{{- if eq .Returns "number"}}
+    integer :: answer
+{{- else if eq .Returns "boolean"}}
+    logical :: answer
+{{- else if .Returns}}
+    character(len=:), allocatable :: answer
+{{- end}}
+    character(len=:), allocatable :: reply
+
+    reply = {{template "call" .}}
+{{- if eq .Returns "number"}}
+    read (reply, *) answer
+{{- else if eq .Returns "boolean"}}
+    answer = reply == "true"
+{{- else if .Returns}}
+    answer = reply
+{{- end}}
+  end {{if .Returns}}function{{else}}subroutine{{end}}
+{{end}}
+end module

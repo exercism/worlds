@@ -1,0 +1,9 @@
+program main
+  use {{.World}}
+  implicit none
+
+  ! Write your solution here.
+{{- range .Stub}}
+  call {{.Name}}()
+{{- end}}
+end program
