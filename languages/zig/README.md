@@ -46,3 +46,12 @@ A compile error has the form `main.zig:5:9: error:`, and a panic's first frame h
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/zig-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/zig-test-runner/pull/3, also announces `programs.structured_errors`.
+
+- If the code doesn't compile, the build sends one `@error_raised` with the kind `compile` for each error Zig reports, with the line, and `file`, `start_column` and `raw`.
+  Zig stops at the first error that its semantic analysis finds in a function.
+- If the program panics, the runner sends `@error_raised` with the kind `runtime` and the type `panic`, then one `@error_frame_added` for each place in `main.zig` in the trace.
+- If `main` returns an error, the type is `error` and the message is the error's name.
+
+The line and the frames cover `main.zig` only.

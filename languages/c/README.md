@@ -16,3 +16,12 @@ A program that defines its own function named `move` will not compile.
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/c-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/c-test-runner/pull/3, also announces `programs.structured_errors`.
+
+- If the code doesn't compile, the build sends one `@error_raised` with the kind `compile` for each error gcc reports, with the line, and `file`, `start_column`, `end_line`, `end_column` and `raw`.
+  gcc's SARIF output gives the positions.
+- If the program crashes, the runner sends `@error_raised` with the kind `runtime` and the signal as the type, such as `SIGSEGV`, then one `@error_frame_added` for each place in `main.c` that was running.
+- If an `assert` fails, the type is `SIGABRT` and the message is `Assertion failed:` and the assertion.
+
+The line and the frames cover `main.c` only.

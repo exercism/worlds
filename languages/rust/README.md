@@ -24,3 +24,12 @@ Nothing in the student's code can catch that, and no destructors run.
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/rust-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/rust-test-runner/pull/3, also announces `programs.structured_errors`.
+
+- If the code doesn't compile, the build sends one `@error_raised` with the kind `compile` for each error rustc reports, with the line, rustc's error code as the type, and `file`, `start_column`, `end_line`, `end_column` and `raw`.
+  rustc's JSON output gives the positions.
+- If the program panics, the runner sends `@error_raised` with the kind `runtime` and the type `panic`, then one `@error_frame_added` for each place in `main.rs` in the backtrace.
+- If the stack overflows, the type is `stack overflow` and the error has no line.
+
+The line and the frames cover `main.rs` only.
