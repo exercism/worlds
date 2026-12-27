@@ -1,387 +1,301 @@
 # Exercism Worlds
 
-A world is something a student's code can act in, such as a maze or a game of Space Invaders.
-The student's code calls a few functions, such as `move` and `turn_left`, and the run plays back as an animation.
-A project is an exercise set in a world.
-It is written once and solved in any language.
+This repo provides you with **a playground** (not real editor!) to test your language against Exercism's new worlds and projects.
+Currently, you can test both the maze and space invaders from Jiki in any Exercism language.
 
-This repo is an MVP.
-It has two worlds and two projects in each.
-Every folder in `languages/` is a language, and `go run ./cmd/engine list` names them.
+The student's code calls functions, such as `move` and `turn_left`, and you can watch the run play out.
 
-## Running it
+There are different levels of support that a language can provide.
+If you'd like to see the full potential of what a language can achieve, check JavaScript, which runs in the page and needs nothing installed.
 
-You need Go.
-Most languages run inside their test runners' Docker images, so each of them needs Docker and its image.
-"Running a language in its test runner's image" below says how to build one.
-JavaScript needs nothing, because it runs in the page.
-Each language's `languages/<slug>/README.md` says which of these it is.
+## Setting it up
+
+You need two things installed:
+
+- [Go](https://go.dev/dl/) 1.26 or later.
+- Either the language runtime you want to test, or [Docker](https://docs.docker.com/get-docker/).
+  Twelve languages only run via Docker, and they are listed under "Languages that only run via Docker" below.
+
+Then follow these steps.
+They use `LANG` as the example.
+Use your own language's name wherever you see `LANG`, such as `python` or `common-lisp`.
+
+### 1. Clone this repo and your test runner side by side
+
+Currently, the test runner repos are hosted in iHiD's namespace while we iterate, to avoid spamming you with notifications on Exercism.
 
 ```
+git clone https://github.com/exercism/worlds.git
+git clone -b all-features https://github.com/iHiD/LANG-test-runner.git
+```
+
+You should end up with two folders next to each other:
+
+```
+worlds/
+LANG-test-runner/
+```
+
+The `all-features` branch gives you the test runner with every feature it has so far, including the scripts that run a program: `bin/run-program.sh`, and `bin/build-program.sh` if your language has a build step.
+
+### 2. Start the page
+
+```
+cd worlds
 go run ./cmd/playground
 ```
 
-Then open http://localhost:4400.
-Pick a project and a language, press "Load the example solution", then "Run code".
+The first start takes about a minute, because Go builds everything.
+Leave this command running.
 
-To run every project's example solution in every language from the terminal:
+### 3. Open the page
 
-```
-go run ./cmd/engine examples
-```
+Go to http://localhost:4400 in your browser.
 
-To run them in one language, name it:
+### 4. Run a project
 
-```
-go run ./cmd/engine examples python
-```
+1. Choose a project.
+2. Choose your language.
+3. Choose **Run locally** if you'd like to use your own toolchain, or **Run via Docker** if you'd like to use your test runner's Docker image.
+   If the "Run locally" option is disabled, then that's not yet supported.
+4. Press **Load the example solution**.
+5. Press **Run code**.
 
-## The parts
+You should see the run play back as an animation, and each scenario marked as passed.
 
-| Part | What it does | Written in | Where |
-|---|---|---|---|
-| Engine | Hosts a world for one run on a server or a student's machine. It creates the pipes, starts and stops the student's code, runs the world's rules inside itself, and writes the record of the run. | Go, with the goja JavaScript engine inside | `engine/`, `cmd/engine/` |
-| Interop | The few lines that pass a function call from the student's code to the engine and return the reply. | Each language | `languages/<language>/` |
-| World: rules | A world's functions, state and rules. Plain logic with no access to the page. | TypeScript | `worlds/<world>/rules.ts` |
-| World: scenarios | Starting states for a world, and the checks that decide a pass. | TypeScript | `worlds/<world>/scenarios/` |
-| World: animator | Turns a world's events into what is drawn. It runs only in the browser. | TypeScript and CSS | `worlds/<world>/animator.ts` |
-| Core | What the engine, the browser host and the player share: what a world is, the record of a run, the session that drives a world through one scenario and judges it, and the timeline that turns the record into frames with times. | TypeScript | `core/` |
-| Project | Instructions, a stub, the functions it offers, and tasks that group scenarios. The same for every language. | Markdown and JSON | `projects/<project>/` |
-| Playground | A page that stands in for the website: the player (timeline, scrubber, highlighted line, variables, output, error tooltips) and the browser host, which runs JavaScript in the page. | TypeScript, served by Go | `playground/`, `cmd/playground/` |
-| Build | Bundles each world for the engine, and writes each world's library in each language. | Go, with esbuild inside | `cmd/build/`, `bundler/` |
+Now change the code and run it again.
 
-## How a run works in the engine
+#### Run locally or run via Docker
 
-1. The engine writes the language's interop layer and the world's library into the folder that holds the student's code.
-2. The engine builds the program once, for a language that needs a build.
-   If the language's test runner has `bin/build-program.sh`, the engine calls it with the folder.
-   Otherwise, if the language's `config.json` has a `build` command, the engine runs that.
-3. The engine loads the world's script from `dist/worlds/` into goja.
-4. For each scenario, the engine creates two named pipes and starts the student's program with their paths in `INTEROP_CALLS` and `INTEROP_REPLIES`.
-   If the language's test runner can run a program, the engine starts it by calling the runner's `bin/run-program.sh` with the folder.
-   Otherwise it uses the `run` command in the language's `config.json`.
-5. Each library function sends one tab-separated line: the function's name, the student's line number, then the arguments.
-6. The engine passes the call to the world's rules and sends back their reply: `ok` and a value, `error` and a reason, or `done`.
-   On `error` the interop layer stops the student's program with exit code 1.
-   On `done` it stops the program with exit code 0, because the scenario is complete.
-7. When the program ends, the scenario's checks decide whether it passed.
-8. The engine puts the scenarios together into one result, with a status for each task.
-   A run passes once every task that isn't a bonus has passed.
+The page can run your code in two ways.
 
-`go run ./cmd/engine test -json <folder>` prints that result.
-`core/result.ts` describes it.
+The page starts on **Run locally**, and remembers your choice.
 
-## How a run works in the browser
+**Run locally** uses the language installed on your machine.
+It runs your test runner's `bin/build-program.sh` and `bin/run-program.sh` straight from the folder you cloned.
+If the page can't find that folder or its scripts, it tells you where it looked and what to do.
+It is fast, and a change to those scripts takes effect the next time you press **Run code**.
+Some languages need an extra step first, listed below.
 
-JavaScript runs with no server.
-The browser host starts a web worker for each scenario.
-The worker holds the student's code and the world's rules, so each function is an ordinary call.
-The functions are on one object named after the world, such as `maze.move()` and `spaceInvaders.shoot()`.
-The object and its name can't be changed.
-So a student's own `move` function lives beside the world's, and a student's own `maze` variable is an error on its line.
-The worker drives the world through the same session code as the engine, so the result has the same shape and the same verdicts.
-
-The worker also does what a test runner does for another language, and has all three features.
-JavaScript has no hook that reports each line, so the worker rewrites the student's code before it runs it.
-`playground/javascript/instrument.ts` parses the code with Acorn, which is kept in `playground/vendor/acorn/`, and puts a call in front of each statement.
-Each call names its line and gives the tracer a way to read every variable the line can see.
-Every call goes on the line it reports, so an error or a print still has the student's line number.
-`playground/javascript/tracer.ts` turns the calls into the record: it tells the session when a line starts, and which line set each variable.
-If the code doesn't parse, the worker runs it as it was written, so the syntax error is the browser's own.
-
-`go test ./playground/javascript/` runs the programs in `testdata/traces.txt` through the rewriting, and compares what each one records.
-After a change that should alter a trace, run it with `-update` and read the diff.
-
-## Developing a world
-
-A world's rules, scenarios and animator are TypeScript.
-The playground bundles them on every request, so an edit shows up when you reload the page or press "Run code".
-For a language that runs in the engine, the playground also bundles the rules afresh for each run.
-
-The engine outside the playground uses the scripts in `dist/worlds/`.
-After changing a world, run:
+**Run via Docker** runs the same two scripts inside your test runner's Docker image.
+This is how Exercism runs them in production, so use it to check your test runner before you merge a change.
+It needs Docker running, and an image built from your test runner.
+Run this in the `worlds` folder:
 
 ```
-go run ./cmd/build
+docker build -t worlds/LANG-test-runner ../LANG-test-runner
 ```
 
-It rewrites `dist/` and `generated/`.
-CI fails if either is out of date.
+Build the image again after each change to your test runner.
 
-A world's rules have three limits, so that they run the same in the engine and in a browser:
+JavaScript needs neither, because it runs in the page.
 
-- They are plain logic: no page, no timers, no network and no files.
-- Randomness comes only from the host's `random()`, which is seeded for each scenario.
-- The rules and the animator stay in separate files, and the rules import nothing from the animator.
+#### Languages that only run via Docker
 
-goja runs older JavaScript than a browser does.
-The build compiles the rules down to ES2017, and `go test ./...` runs every scenario of every project through the engine, with a Bash program on the other end of the pipes.
-That test runs the program with the machine's own Bash, so it needs no image.
+These languages' scripts depend on files that only exist in their Docker image, so the page turns **Run locally** off for them:
+Common Lisp, Elm, Go, Groovy, Julia, Kotlin, LFE, MIPS, Pharo Smalltalk, Sather, Scala and Unison.
 
-## The record of a run
+## Curious about what's happening?
 
-For each scenario, the result holds `lines_executed`: one entry for each run of a line, in order.
-Each entry has the line's number and `events`, which is everything that happened during that run of the line, in the order it happened.
-`core/result.ts` describes it.
+Each language has a `languages/LANG` folder with some files you can explore. The key file is the interop file, which acts as a layer between your language and a common standard.
 
-```json
-"lines_executed": [
-  { "line": 3, "events": [ { "type": "variable_changed", "name": "steps", "value": "2" } ] },
-  { "line": 4, "events": [
-      { "type": "call", "name": "can_move", "result": true },
-      { "type": "call", "name": "move", "events": [ { "type": "moved", "row": 1, "col": 0 } ] },
-      { "type": "stdout", "text": "moved\n" } ] },
-  { "line": 5, "events": [
-      { "type": "call", "name": "move", "events": [ { "type": "bumped", "direction": "down" } ] },
-      { "type": "error", "error": { "kind": "world", "message": "Ouch - you walked into a wall!", "start_line": 5 } } ] }
-]
-```
+If you want to dive in deeper, [How Exercism Worlds works](docs/how-it-works.md) covers running from the terminal, how a run works, what a test runner adds, and how to add a language, a project or a world.
 
-| Event | What it is |
-|---|---|
-| `call` | A call to one of the world's functions, with its arguments, its result, and the world's own events for the animator |
-| `variable_changed` | The line set a variable, with the value as text |
-| `stdout` | Something the code printed |
-| `error` | A world's rules refused a call, the program raised an error, or it ran for too long. The error is in the test runners' error format. |
-| `lines_stopped` | The runner stopped reporting lines because there were too many |
+Please note that everything is very subject to change at this stage.
 
-The session in `core/session.ts` builds the list by these rules:
+---
 
-- A line that starts gets a new entry.
-- An event that names the line of the current entry joins that entry.
-- An event that names another line starts a new entry for that line, because the line has carried on.
-  So `x = walk(2)` on line 3 records as line 3, then the function's lines, then line 3 again with the change to `x`.
-- An event with no line joins the current entry.
-  If there is no entry yet, it starts one with `"line": null`.
-- A runner with no `executed_lines` feature reports no lines, so each world call gets an entry of its own.
-- A syntax or compile error stops the program before any of it runs, so it stays out of the list.
-  It is in the scenario's `error`, beside the list.
-  The scenario's `error` also holds any other error that stopped the run, so that a summary needs no list.
+## Languages that need an extra step to run locally
 
-The record has no depth and no times, and it makes no choice about how a run is shown.
+Most languages run locally with nothing more than the steps above.
+The languages below need something extra.
+Find yours and follow its steps.
+If your language isn't listed here, or in the Docker-only list above, you don't need this section.
 
-### From the record to frames
+Run each command in your test runner's folder unless the step says otherwise.
 
-`core/timeline.ts` turns the list into frames, which are the steps a student moves between, and it is the only place that does.
-
-- Every call to the world is a frame.
-- A run of a line that makes no call, or one call, is one frame.
-- A run of a line that makes several calls is a frame for the line, then one for each call.
-- An error belongs to the last frame, and shows once that frame has played.
-
-A frame takes as long as its call's animation.
-A frame that draws nothing takes a tick, which is 40 milliseconds, and a project can set its own with `tick` in its `config.json`.
-The highlighted line, the animation, the printed output, the variables and the error tooltip all read their times from the frames.
-
-The Variables panel shows the last value of every variable that has changed so far, as one list for the whole program.
-The record has no depth, so the panel can't keep a list for each function.
-
-## What a test runner adds
-
-The engine starts the student's program through the language's test runner, when the language has one that can run a program.
-The engine sits inside the test runner's container and calls the runner's `bin/build-program.sh` once, if the runner has it, and then its `bin/run-program.sh` for each scenario.
-The runner writes events to the calls pipe.
-
-Everything on the pipe is one line of fields with tabs between them.
-Inside a field, a tab is written `\t`, a new line `\n`, a carriage return `\r` and a backslash `\\`.
-The same goes for a world call's arguments and its reply.
-An event's first field is `@` and the event's name, and an event gets no reply.
-
-| Event | Fields | Meaning |
-|---|---|---|
-| `@launched` | Each feature as a dotted name, such as `programs.stdout` | The runner has started, and these are its features. |
-| `@line_started` | line | This line of the student's file is about to run. |
-| `@variable_changed` | line, name, value | The named line set this variable to this value. |
-| `@stdout_written` | line, text | The program printed this. The line is empty when the runner doesn't know it. |
-| `@error_raised` | kind, line, type, message, then pairs of a name and a value (`file`, `start_column`, `end_line`, `end_column`, `raw`) | The program failed. The kind is `syntax`, `compile`, `runtime` or `timeout`. The line, type and message may be empty. |
-| `@error_frame_added` | line, file, function | One place in the last error's stack, innermost first. |
-| `@lines_stopped` | line | The runner has stopped reporting lines. |
-
-No event carries a depth.
-A runner sends the changes a line made before it announces the next line, and each change names the line that made it.
-A change made by a function's last line is sent before the function returns.
-
-The result passes the runner's features on, in their two groups, `tests` and `programs`.
-Each feature in the `programs` group adds something to the record:
-
-| Feature | Event | What the page shows |
-|---|---|---|
-| none | | World calls and their animations, and the output as one block at the end |
-| `stdout_per_line` | `@stdout_written` | Each print at the moment it happened |
-| `structured_errors` | `@error_raised`, `@error_frame_added` | An error as a tooltip on its line, at the moment it happened |
-| `executed_lines` | `@line_started`, `@variable_changed` | Every line as it runs, with the variables it changed |
-
-The engine also reads the earlier form of these events, which is `@` and a type (`line`, `variables`, `stdout` or `error`), then a JSON object.
-In that form a line carries a depth, and a variable's change comes with the line after the one that made it.
-The session turns both forms into the same record.
-
-No deployed test runner can run a program yet.
-Each test runner has the script on a branch, and the language's `languages/<slug>/README.md` says which features that script has.
-
-The browser host does the same job for JavaScript, with all three features.
-It has no pipe, so the worker calls the session directly.
-For a language with none of the features, the output arrives as one block, and a syntax error or an exception goes to the Output panel with the line marked if the engine can find one in the error text.
-An error from a world's rules, such as walking into a wall, has a line in every language, because every call carries its line number.
-
-## Running a language in its test runner's image
-
-In production the engine sits inside the language's test runner container.
-On your machine it has to get there first, because a named pipe made on a Mac can't be shared with a container.
-So for a language with `"test_runner": true` in its `config.json`, the engine on your machine does this for each run:
-
-1. It builds itself for Linux with `go build`, once, and keeps the binary in your cache folder.
-   Each checkout of the repo keeps its own binary, so two checkouts at different commits can run at the same time.
-   This step needs the engine to be started from inside the repo, as `go run ./cmd/engine`, `go run ./cmd/playground` and `go test ./...` are.
-2. It creates a container from the image named `worlds/<slug>-test-runner`, with no network.
-   It copies three things into it: the Linux engine, the student's folder at `/solution`, and a copy of `languages/`, `projects/` and each world's script.
-   The container shares no folder with your machine, because Docker Desktop on a Mac sometimes hung on a shared folder when several containers used one at the same time.
-   So whatever the program writes to `/solution` stays in the container.
-3. It starts the container.
-   The engine in the container runs `engine run`, which starts the student's program through `/opt/test-runner/bin/run-program.sh` and prints the result as JSON.
-4. The engine on your machine reads that result and removes the container.
-
-The playground, `engine test`, `engine examples` and the tests all go through this, so nothing else changes for them.
-`engine/image.go` holds all of it, and none of it runs in production.
-
-### Building an image
-
-Build the image from a checkout of the test runner, on the branch that has `bin/run-program.sh`, and give it the name the engine looks for:
+### ABAP
 
 ```
-docker build -t worlds/<slug>-test-runner <path to the test runner's checkout>
+npm ci
+npm run build
+node dist/src/prepare_deps.js
 ```
 
-For example, `docker build -t worlds/ruby-test-runner ~/Code/exercism/ruby-test-runner`.
-Build it again after each change to the runner, because the image holds a copy of the runner's files.
-If Docker has no image with that name, the run will stop with a message that names the image.
+### ARM64 assembly
 
-### What the engine asks of a test runner
+Runs locally on Linux only.
+Install `aarch64-linux-gnu-gcc` and `qemu-aarch64`.
+On a Mac, use **Run via Docker**.
 
-A test runner provides one or two scripts in `/opt/test-runner/bin`.
-Both must be executable.
+### AWK
 
-| Script | Who needs it | When the engine runs it |
-|---|---|---|
-| `build-program.sh` | A language with a build step, such as Go, Rust or Java | Once, before the first scenario |
-| `run-program.sh` | Every language | Once for each scenario |
-
-The engine runs both scripts the same way:
-
-- The one argument is the student's folder, `/solution`, which is also the working directory.
-- `/solution` holds the student's file, the interop layer, the world's library and the language's other files, all written by the engine before it runs either script.
-- `INTEROP_CALLS` and `INTEROP_REPLIES` hold the paths of two named pipes.
-  The engine makes a new pair for each run of a script.
-- The script has 10 seconds.
-  After that the engine sends `SIGTERM` to the script's process group, and `SIGKILL` half a second later.
-- The engine keeps what the script prints to stdout and stderr.
-- The script leaves no process behind when it ends, such as a compiler daemon or a build server.
-
-`bin/build-program.sh /solution` builds the program and does nothing else:
-
-- It leaves what it built where `run-program.sh` will find it.
-  `/solution` is the place for that, because both scripts can write there.
-  A container's `/tmp` is often a `tmpfs` that doesn't allow a file in it to be run.
-- It exits with 0 if the program built, and with the compiler's exit code if it didn't.
-- If the build fails, the engine starts no program.
-  It gives every scenario the build's output and exit code, so the student sees the compile error in each scenario, as they did when each scenario built the program.
-- A runner with the `structured_errors` feature sends `@launched` and the compile error as an `@error_raised` event on `INTEROP_CALLS`, as it would from `run-program.sh`.
-  A runner with no features sends nothing, and the engine looks for the line in the compiler's output.
-- If the build works, the engine puts what it printed at the start of each scenario's output, so a compiler's warnings still reach the student.
-  A build that works should print nothing to stdout.
-
-`bin/run-program.sh /solution` runs the program once and exits with the program's exit code:
-
-- With a `build-program.sh` next to it, it only runs what that script built.
-  It doesn't build, and it doesn't check whether the build is up to date.
-- A language with no build step, such as Ruby or Python, has only this script, and nothing changes for it.
-- A runner that has only this script and builds inside it still works, and pays for the build in every scenario's 10 seconds.
-
-Go's and Rust's runners are the models for the two scripts.
-`languages/go/README.md` and `languages/rust/README.md` link to them.
-
-### Adding a language that runs this way
-
-A language is its own folder, its example solutions and its generated libraries.
-Adding one changes no other file.
-
-1. Add `languages/<slug>/config.json` with `"test_runner": true` and no `build` or `run`.
-   `languages/ruby/config.json` and `languages/go/config.json` are the models.
-   Its `editor` entry gives the playground's editor the language's keywords, the characters that start a comment, and what the Tab key types if that isn't two spaces.
-   If the language prints an error's line in a form the engine doesn't know, add `error_line`, as "Marking the line of an error" below describes.
-2. Add the interop layer in `languages/<slug>/files/`, and the library and starter templates.
-3. Add `languages/<slug>/README.md`.
-   It says where the test runner's scripts are, whether the runner has a build script, which features it has, and anything a student or a maintainer would trip over in this language.
-4. Add an example solution for each project in `projects/<project>/.meta/examples/<slug>/`.
-5. Run `go run ./cmd/build`, which writes the language's libraries to `generated/<world>/<slug>/`.
-   It changes nothing in `dist/` or in another language's folder.
-6. Build the image, as above.
-7. Run `go run ./cmd/engine examples <slug>`, which runs every project's example in the language through its image.
-8. Run `WORLDS_LANGUAGES=<slug> go test ./...`.
-   It runs the engine's own tests, then the same examples through the image.
-   With `WORLDS_LANGUAGES` left out, the test runs every language that has an image on the machine.
-   On a machine with no image for a language, such as CI, the test skips that language.
-
-To see what the script does on its own, start a shell in the image with `docker run --rm -it --entrypoint sh worlds/<slug>-test-runner`.
-
-### Marking the line of an error
-
-A runner with no `structured_errors` feature sends no error events, so the engine looks for the line in what the compiler or the program printed.
-The engine knows the forms that many languages share: `main.rb:5`, `Program.cs(5,2)`, `main.sh: line 5` and `Program.cs:line 5`, each starting with the name of the language's `main` file.
-If a language prints another form, its `config.json` gives it as a regular expression in `error_line`, with a group around the line number.
-For example, OCaml prints `File "main.ml", line 5` for a compile error and `file "main.ml", line 5` in a backtrace, so `languages/ocaml/config.json` has:
+On a Mac, install GNU AWK, because macOS comes with a different `awk`:
 
 ```
-"error_line": "\"main\\.ml\", line (\\d+)"
+brew install gawk
 ```
 
-The engine tries the language's `error_line` first, and then the shared forms.
-It takes the first match in the output.
-`go test ./...` fails if an `error_line` isn't a valid Go regular expression with a group.
-To check a new language, break an example on a known line, run it with `go run ./cmd/engine test -json <folder>`, and read `line` in the result.
+### Batch
 
-## Solving a project in your own editor
+Install Wine, so that the `wine` and `wineserver` commands are available.
+Running locally has not been tried yet.
+If it fails, use **Run via Docker**.
 
-```
-go build -o bin/engine ./cmd/engine
-bin/engine list
-bin/engine new solve-any-maze ruby ~/my-maze
-bin/engine test ~/my-maze
-```
+### C++
 
-`test` prints each task and scenario.
-To watch the run, start the playground on the folder.
-It runs the code in the folder each time you press "Run code".
+Runs locally on Linux only.
+On a Mac the run times out, so use **Run via Docker**.
+
+### CoffeeScript
 
 ```
-go run ./cmd/playground -folder ~/my-maze
+npm install
 ```
 
-## Adding things
+### D
 
-To add a project, add a folder under `projects/` with a `config.json`, an `instructions.md`, and an example solution for each language in `.meta/examples/`.
-A project is data only.
+Install `dmd`.
+`dmd` has no build for Apple Silicon, so on an Apple Silicon Mac use **Run via Docker**.
 
-To add a scenario, add it to the world's `scenarios/`, then name it in a project's task.
+### F#
 
-To add a function to a world, add it to `functions` in the world's `rules.ts` and handle it in `call`.
-Then run `go run ./cmd/build`, which rewrites the library for every language.
+Install the .NET SDK.
+The Docker image uses version 10, and version 11 also works.
+Running locally has not been tried on a machine with an empty NuGet cache.
+If the build can't find its packages, use **Run via Docker**.
 
-To add a world, add its folder under `worlds/`, then list it in `worlds/index.ts` and its animator in `playground/animators.ts`.
+### Fortran
 
-To add a language, add its folder under `languages/`.
-"Adding a language that runs this way" above has the steps for a language that runs in its test runner's image.
+Runs locally on Linux only, because the code that talks to the page needs the Linux header `link.h`.
+On a Mac, use **Run via Docker**.
 
-## What the MVP leaves out
+### Gleam
 
-- The engine runs on macOS and Linux only, because it uses Unix named pipes.
-- A test runner that has no `bin/build-program.sh` yet builds the program again for each scenario.
-- Nothing connects it to the Exercism website or the `exercism` CLI.
-- Arguments and return values are numbers, strings and booleans.
-  No world has a function that takes or returns a string yet, so no language's interop layer has had to escape one.
-- In the browser, the worker stops a run after 10 seconds, between two lines, and keeps what happened up to then.
-  If the code is stuck inside one line, the page stops the worker 3 seconds later, and the record of that run is lost.
-- The Variables panel is one list for the whole program.
-  A variable stays in it after its function or block ends, and two variables with one name share a row.
-- The editor has basic highlighting only.
-- A traced run stops reporting lines after 10,000.
-- Each language's own limits are in its `languages/<slug>/README.md`.
+```
+cd packages
+gleam deps download
+gleam build
+```
+
+### Idris
+
+Install Idris 2 with `pack`, with the `contrib` package.
+Then set `PACK_STATE_DIR` to the folder where `pack` keeps its state, in the terminal where you start the page.
+
+### J
+
+Install J 9.7 at `/opt/j9.7`.
+The script looks for it there.
+
+### Lean
+
+Runs locally on Linux only.
+Install the toolchain named in the runner's `lean-toolchain` file with `elan`, and set `ELAN_HOME` to the folder `elan` installed into (usually `~/.elan`).
+On a Mac, use **Run via Docker**.
+
+### Nim
+
+Install the Tiny C Compiler, so that the `tcc` command is available.
+
+### Objective-C
+
+Runs locally on Linux only, with GNUstep's `libobjc2` and `gnustep-base` installed in `/usr/local`.
+On a Mac, use **Run via Docker**.
+
+### Phix
+
+Runs locally on Linux and Windows only.
+Install Phix, so that the `p` command is available.
+On a Mac, use **Run via Docker**.
+
+### PureScript
+
+```
+cd pre-compiled
+npm install
+npx spago install
+```
+
+### Pyret
+
+```
+npm install -g pyret-npm@0.1.26
+```
+
+Running locally has not been tried yet.
+If it fails, use **Run via Docker**.
+
+### ReasonML
+
+Runs locally on Linux only.
+
+```
+npm install
+```
+
+On a Mac, use **Run via Docker**.
+
+### Red
+
+Runs locally on Linux only.
+Install Red 0.6.6 at `/usr/local/bin/red`.
+On a Mac, use **Run via Docker**.
+
+### ReScript
+
+```
+npm install
+```
+
+### RISC-V
+
+Runs locally on Linux only.
+Install Zig and `qemu-riscv32`.
+On a Mac, use **Run via Docker**.
+
+### Ruby
+
+```
+gem install mandate
+```
+
+### Rust
+
+The script looks for Rust in `/usr/local/rustup`, so a Rust installed with `rustup` in your home folder won't be found.
+Install Rust another way, for example with Homebrew:
+
+```
+brew install rust
+```
+
+### WebAssembly
+
+```
+pnpm install
+```
+
+### x86-64 assembly
+
+Runs locally on x86-64 Linux only.
+Install `nasm` and `gcc`.
+On a Mac, use **Run via Docker**.
+
+### YAMLScript
+
+Install `ys` version 0.1.96.
+Then, in the terminal where you start the page, run these two lines from your test runner's folder:
+
+```
+export YS_VERSION=0.1.96
+export PATH="$PWD/bin:$PATH"
+```
+
+### Zig
+
+Runs locally on x86-64 Linux only.
+Install Zig 0.17.0.
+On a Mac, use **Run via Docker**.
+
+## More
+
