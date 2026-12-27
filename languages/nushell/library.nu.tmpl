@@ -1,0 +1,24 @@
+use interop.nu
+{{define "type"}}{{if eq . "number"}}number{{else if eq . "boolean"}}bool{{else if eq . "string"}}string{{else}}nothing{{end}}{{end -}}
+{{define "call"}}interop exec {{.Name}} (metadata $at).span.start{{range .Args}} ${{.Name.Kebab}}{{end}}{{end}}
+export-env {
+  interop exec program_started 0
+}
+
+# Nushell gives a missing optional argument the place of the call.
+# So each function takes an `at` that a program leaves out, and reads the call's place from it.
+{{- range .Functions}}
+
+# {{.Description}}
+export def {{.Name.Kebab}} [{{range .Args}}{{.Name.Kebab}}: {{template "type" .Type}}, {{end}}at?: nothing]: nothing -> {{template "type" .Returns}} {
+{{- if eq .Returns "number"}}
+  {{template "call" .}} | from json
+{{- else if eq .Returns "boolean"}}
+  ({{template "call" .}}) == "true"
+{{- else if .Returns}}
+  {{template "call" .}}
+{{- else}}
+  {{template "call" .}} | ignore
+{{- end}}
+}
+{{- end}}

@@ -1,0 +1,14 @@
+{
+  "title": "Nushell",
+  "main": "main.nu",
+  "test_runner": true,
+  "library": {
+    "template": "library.nu.tmpl",
+    "file": "{{.World.Kebab}}.nu"
+  },
+  "starter": "main.nu.tmpl",
+  "editor": {
+    "keywords": "def let mut const if else match for in while loop break continue return try catch use export do true false null and or not",
+    "comment": "#"
+  }
+}
