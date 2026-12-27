@@ -1,8 +1,10 @@
 package main
 
+import "solution/{{.World.Flat}}"
+
 func main() {
 	// Write your solution here.
 {{- range .Stub}}
-	{{.Name.Camel}}()
+	{{$.World.Flat}}.{{.Name.Pascal}}()
 {{- end}}
 }

@@ -4,7 +4,7 @@
   "test_runner": true,
   "library": {
     "template": "library.go.tmpl",
-    "file": "{{.World}}.go"
+    "file": "{{.World.Flat}}/{{.World.Flat}}.go"
   },
   "starter": "main.go.tmpl",
   "extra": [
@@ -14,7 +14,7 @@
     },
     {
       "template": "interop.go.tmpl",
-      "file": "interop.go"
+      "file": "{{.World.Flat}}/interop.go"
     }
   ],
   "editor": {

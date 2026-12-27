@@ -36,6 +36,9 @@ func (n Name) UpperKebab() string { return strings.ToUpper(n.Kebab()) }
 // UpperSnake is for languages that write a class's name in capitals, such as SPACE_INVADERS in Sather.
 func (n Name) UpperSnake() string { return strings.ToUpper(string(n)) }
 
+// Flat is for languages that write a package's name as one lowercase word, such as spaceinvaders in Go.
+func (n Name) Flat() string { return strings.ReplaceAll(string(n), "_", "") }
+
 // Predicate drops a leading "is_", for languages that mark a boolean function another way.
 func (n Name) Predicate() Name { return Name(strings.TrimPrefix(string(n), "is_")) }
 

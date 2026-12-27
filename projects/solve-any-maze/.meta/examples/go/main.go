@@ -1,19 +1,21 @@
 package main
 
+import "solution/maze"
+
 func main() {
 	for {
 		switch {
-		case canTurnLeft():
-			turnLeft()
-		case canMove():
+		case maze.CanTurnLeft():
+			maze.TurnLeft()
+		case maze.CanMove():
 			// Keep going straight.
-		case canTurnRight():
-			turnRight()
+		case maze.CanTurnRight():
+			maze.TurnRight()
 		default:
-			turnLeft()
-			turnLeft()
+			maze.TurnLeft()
+			maze.TurnLeft()
 		}
 
-		move()
+		maze.Move()
 	}
 }

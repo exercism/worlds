@@ -1,25 +1,26 @@
-package main
+// Package maze holds the functions a program calls, such as maze.Move().
+package maze
 
-func move() {
+func Move() {
 	execInterop("move")
 }
 
-func turnLeft() {
+func TurnLeft() {
 	execInterop("turn_left")
 }
 
-func turnRight() {
+func TurnRight() {
 	execInterop("turn_right")
 }
 
-func canMove() bool {
+func CanMove() bool {
 	return execInterop("can_move") == "true"
 }
 
-func canTurnLeft() bool {
+func CanTurnLeft() bool {
 	return execInterop("can_turn_left") == "true"
 }
 
-func canTurnRight() bool {
+func CanTurnRight() bool {
 	return execInterop("can_turn_right") == "true"
 }

@@ -1,21 +1,23 @@
 package main
 
+import "solution/maze"
+
 func walk(steps int) {
 	for i := 0; i < steps; i++ {
-		move()
+		maze.Move()
 	}
 }
 
 func main() {
 	walk(2)
-	turnLeft()
+	maze.TurnLeft()
 	walk(2)
-	turnLeft()
+	maze.TurnLeft()
 	walk(2)
-	turnRight()
+	maze.TurnRight()
 	walk(2)
-	turnRight()
+	maze.TurnRight()
 	walk(6)
-	turnLeft()
+	maze.TurnLeft()
 	walk(2)
 }

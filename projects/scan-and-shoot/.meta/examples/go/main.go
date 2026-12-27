@@ -1,10 +1,12 @@
 package main
 
+import "solution/spaceinvaders"
+
 func main() {
 	for {
-		for isAlienAbove() {
-			shoot()
+		for spaceinvaders.IsAlienAbove() {
+			spaceinvaders.Shoot()
 		}
-		moveRight()
+		spaceinvaders.MoveRight()
 	}
 }
