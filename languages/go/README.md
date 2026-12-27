@@ -1,7 +1,7 @@
 # Go
 
 Go runs inside its test runner's image, `worlds/go-test-runner`.
-The runner's scripts are on the `structured-errors` branch of https://github.com/iHiD/go-test-runner.
+The runner's scripts are on the `all-features` branch of https://github.com/iHiD/go-test-runner.
 `bin/build-program.sh` builds the student's code once with `go build` and leaves it in the folder as `program`.
 `bin/run-program.sh` runs that program for each scenario.
 
@@ -29,8 +29,7 @@ The interop layer sends the line of the code that called the world's function, w
 
 ## Features
 
-The runner announces `programs.stdout` and `programs.structured_errors`.
-It sends no `@line_started`, so the record has one entry for each call to the world.
+The runner's `structured-errors` branch, https://github.com/iHiD/go-test-runner/pull/2, announces `programs.stdout` and `programs.structured_errors`.
 
 - If the code doesn't compile, `build-program.sh` sends one `@error_raised` for each error that `go build` reports, with the kind `syntax` or `compile`, the line, and `file`, `start_column` and `raw`.
 - If the program panics, or Go stops it with a fatal error such as a deadlock, `run-program.sh` sends `@error_raised` with the kind `runtime` and the type `panic` or `fatal error`, then one `@error_frame_added` for each place in `main.go` that was running.
@@ -38,3 +37,13 @@ It sends no `@line_started`, so the record has one entry for each call to the wo
 
 Go gives the start of an error and no end, so no error has `end_line` or `end_column`, and a panic has no column.
 The line and the frames of a panic or a timeout cover `main.go` only.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/go-test-runner/pull/3, announces `programs.stdout` and `programs.executed_lines`.
+
+- `build-program.sh` builds the code as it is, then builds it again from a copy of `main.go` with a call to the tracer before each statement, on the statement's own line.
+- The program sends `@line_started` before each line of `main.go`, and `@variable_changed` for each local variable or parameter that a line changed.
+- A `for` line is sent each time the loop goes round, with the change made by `i++` or by the next element of a `range`.
+- Values are text: a string quoted as in Go, a slice as `[1, 2]`, a map as `{"a": 1}`, a struct as `Robot{X: 1}`, and a value with a `String` or `Error` method as that method's result.
+- After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
+
+Only `main.go` is traced.
