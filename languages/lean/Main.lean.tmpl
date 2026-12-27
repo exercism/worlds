@@ -1,0 +1,7 @@
+import {{.World.Pascal}}
+
+def main : IO Unit := do
+  -- Write your solution here.
+{{- range .Stub}}
+  {{.Name.Camel}}
+{{- end}}

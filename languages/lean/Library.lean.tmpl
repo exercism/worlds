@@ -1,0 +1,10 @@
+{{define "type"}}{{if eq . "number"}}Int{{else if eq . "boolean"}}Bool{{else if .}}String{{else}}Unit{{end}}{{end -}}
+{{define "arg"}}{{if eq .Type "boolean"}}(if {{.Name.Camel}} then "true" else "false"){{else if eq .Type "number"}}toString {{.Name.Camel}}{{else}}{{.Name.Camel}}{{end}}{{end -}}
+import Interop
+
+-- Lean fills in `caller` where the student's code names the function, so each call carries its line.
+{{range .Functions}}
+def {{.Name.Camel}}{{range .Args}} ({{.Name.Camel}} : {{template "type" .Type}}){{end}} (caller : Interop.Caller := by exact interop_caller%) : IO {{template "type" .Returns}} :=
+  {{if eq .Returns "number"}}String.toInt! <$> {{else if eq .Returns "boolean"}}(· == "true") <$> {{else if not .Returns}}discard <| {{end -}}
+  Interop.exec "{{.Name}}" caller [{{range $i, $arg := .Args}}{{if $i}}, {{end}}{{template "arg" $arg}}{{end}}]
+{{end -}}

@@ -1,0 +1,15 @@
+{
+  "title": "Lean",
+  "main": "Main.lean",
+  "test_runner": true,
+  "library": {
+    "template": "Library.lean.tmpl",
+    "file": "{{.World.Pascal}}.lean"
+  },
+  "starter": "Main.lean.tmpl",
+  "error_line": "Main\\.lean:(\\d+):\\d+: error",
+  "editor": {
+    "keywords": "import open namespace section end def theorem structure inductive class instance where deriving private partial unsafe mutual abbrev fun let have do if then else match with for in while repeat unless return break continue try catch finally throw mut true false",
+    "comment": "--"
+  }
+}
