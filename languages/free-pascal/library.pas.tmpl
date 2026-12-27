@@ -1,0 +1,33 @@
+{{define "name"}}{{.Pascal}}{{if eq .Pascal "And" "Array" "As" "Begin" "Case" "Class" "Const" "Div" "Do" "Downto" "Else" "End" "Except" "Exports" "File" "Finalization" "Finally" "For" "Function" "Goto" "If" "Implementation" "In" "Inherited" "Initialization" "Inline" "Interface" "Is" "Label" "Library" "Mod" "Nil" "Not" "Object" "Of" "Operator" "Or" "Packed" "Procedure" "Program" "Property" "Raise" "Record" "Repeat" "Set" "Shl" "Shr" "String" "Then" "Threadvar" "To" "Try" "Type" "Unit" "Until" "Uses" "Var" "While" "With" "Xor"}}_{{end}}{{end -}}
+{{define "type"}}{{if eq . "number"}}Integer{{else if eq . "boolean"}}Boolean{{else}}string{{end}}{{end -}}
+{{define "signature"}}{{if .Returns}}function{{else}}procedure{{end}} {{template "name" .Name}}{{if .Args}}({{range $i, $arg := .Args}}{{if $i}}; {{end}}{{if eq $arg.Type "string"}}const {{end}}A{{$arg.Name.Pascal}}: {{template "type" $arg.Type}}{{end}}){{end}}{{if .Returns}}: {{template "type" .Returns}}{{end}};{{end -}}
+{{define "call"}}Interop.Exec('{{.Name}}', get_frame, [{{range $i, $arg := .Args}}{{if $i}}, {{end}}{{if eq $arg.Type "string"}}A{{$arg.Name.Pascal}}{{else}}Interop.ToText(A{{$arg.Name.Pascal}}){{end}}{{end}}]){{end -}}
+unit {{.World.Pascal}};
+
+{$mode ObjFPC}{$H+}
+
+interface
+{{range .Functions}}
+// {{.Description}}
+{{template "signature" .}}
+{{end}}
+implementation
+
+uses Interop;
+
+// Each function passes its own frame, and the interop layer reads from it the line of the code that called the function.
+{{range .Functions}}
+{{template "signature" .}}
+begin
+{{- if eq .Returns "number"}}
+  Result := Interop.Number({{template "call" .}});
+{{- else if eq .Returns "boolean"}}
+  Result := {{template "call" .}} = 'true';
+{{- else if .Returns}}
+  Result := {{template "call" .}};
+{{- else}}
+  {{template "call" .}};
+{{- end}}
+end;
+{{end}}
+end.

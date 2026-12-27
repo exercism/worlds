@@ -1,0 +1,15 @@
+{
+  "title": "Free Pascal",
+  "main": "main.pas",
+  "test_runner": true,
+  "library": {
+    "template": "library.pas.tmpl",
+    "file": "{{.World.Pascal}}.pas"
+  },
+  "starter": "main.pas.tmpl",
+  "error_line": "line (\\d+) of main\\.pas",
+  "editor": {
+    "keywords": "program unit uses interface implementation begin end var const type procedure function array of record class set if then else case for to downto do while repeat until with try except finally raise exit break continue and or not xor div mod shl shr in is as nil true false True False Integer Boolean String Char Double Result",
+    "comment": "//"
+  }
+}

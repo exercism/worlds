@@ -1,0 +1,13 @@
+{{define "name"}}{{.Pascal}}{{if eq .Pascal "And" "Array" "As" "Begin" "Case" "Class" "Const" "Div" "Do" "Downto" "Else" "End" "Except" "Exports" "File" "Finalization" "Finally" "For" "Function" "Goto" "If" "Implementation" "In" "Inherited" "Initialization" "Inline" "Interface" "Is" "Label" "Library" "Mod" "Nil" "Not" "Object" "Of" "Operator" "Or" "Packed" "Procedure" "Program" "Property" "Raise" "Record" "Repeat" "Set" "Shl" "Shr" "String" "Then" "Threadvar" "To" "Try" "Type" "Unit" "Until" "Uses" "Var" "While" "With" "Xor"}}_{{end}}{{end -}}
+program Main;
+
+{$mode ObjFPC}{$H+}
+
+uses {{.World.Pascal}};
+
+begin
+  // Write your solution here.
+{{- range .Stub}}
+  {{template "name" .Name}};
+{{- end}}
+end.
