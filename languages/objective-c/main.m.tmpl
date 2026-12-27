@@ -1,0 +1,10 @@
+#import "{{.World.Pascal}}.h"
+
+int main(void)
+{
+    // Write your solution here.
+{{- range .Stub}}
+    {{.Name.Camel}}();
+{{- end}}
+    return 0;
+}

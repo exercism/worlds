@@ -1,0 +1,15 @@
+{
+  "title": "Objective-C",
+  "main": "main.m",
+  "test_runner": true,
+  "library": {
+    "template": "library.h.tmpl",
+    "file": "{{.World.Pascal}}.h"
+  },
+  "starter": "main.m.tmpl",
+  "editor": {
+    "keywords": "import include define int long char float double void BOOL NSInteger NSUInteger id instancetype const static struct enum typedef for in while do if else switch case default return YES NO nil NULL self super break continue sizeof @interface @implementation @end @property @protocol @class @selector @autoreleasepool @try @catch @finally @throw",
+    "comment": "//",
+    "indent": "    "
+  }
+}

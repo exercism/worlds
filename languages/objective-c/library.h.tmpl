@@ -1,0 +1,12 @@
+{{define "call"}}[Interop exec:@"{{.Name}}" line:__LINE__ arguments:@[{{range $i, $arg := .Args}}{{if $i}}, {{end}}{{if eq $arg.Type "boolean"}}(({{$arg.Name.Camel}}) ? @"true" : @"false"){{else if eq $arg.Type "number"}}@({{$arg.Name.Camel}}){{else}}({{$arg.Name.Camel}}){{end}}{{end}}]]{{end -}}
+{{define "type"}}{{if eq . "number"}}NSInteger{{else if eq . "boolean"}}BOOL{{else}}NSString *{{end}}{{end -}}
+#import <Foundation/Foundation.h>
+
+#import "Interop.h"
+
+// Each function is a macro, so that __LINE__ is the line of the code that calls it.
+{{range .Functions}}
+// {{.Description}}
+// {{if .Returns}}{{template "type" .Returns}}{{else}}void{{end}} {{.Name.Camel}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{template "type" $arg.Type}} {{$arg.Name.Camel}}{{end}}{{if not .Args}}void{{end}})
+#define {{.Name.Camel}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name.Camel}}{{end}}) {{if eq .Returns "number"}}[{{template "call" .}} integerValue]{{else if eq .Returns "boolean"}}[{{template "call" .}} isEqualToString:@"true"]{{else if .Returns}}{{template "call" .}}{{else}}((void){{template "call" .}}){{end}}
+{{end -}}
