@@ -50,3 +50,34 @@ The runner's script sets `TERM=dumb`, which keeps colour codes out of PowerShell
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/powershell-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/powershell-test-runner/pull/3, sits on `features-list` and also announces `programs.executed_lines`.
+
+- Before each line of `main.ps1` runs, the runner sends `@line_started`.
+- Before the next line starts, it sends `@variable_changed` for each variable the last line changed, cut to 100 characters.
+- A function's parameters are sent on the line it starts on, and a function's last line is sent when PowerShell stops on its closing `}`.
+- After 10,000 lines the runner sends `@lines_stopped`, and the program carries on without being traced.
+
+`program/trace-lines.ps1` puts a breakpoint with an action on every line of `main.ps1`, then dot-sources it, so the output and the errors are unchanged.
+The variables are the names `main.ps1` uses, as each line sees them.
+PowerShell stops on a `foreach` or `for` line only once, so the runner sends it again each time the body starts over.
+Lines that only open or close a block, such as `} else {`, aren't sent.
+On a Mac, where the image is emulated, a 10,000-line trace takes about 2.1 seconds, and setting up the trace adds about 0.35 seconds to PowerShell's start of about 1.4 seconds.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/powershell-test-runner/pull/4, sits on `features-list` and also announces `programs.structured_errors`.
+
+- If `main.ps1` doesn't parse, the runner sends `@error_raised` for each problem, with the kind `syntax`, the type `ParseError`, the place, and `raw`.
+- If the program stops with an error that nothing catches, it sends `@error_raised` with the kind `runtime`, then one `@error_frame_added` for each place in `main.ps1` that was running.
+- The type is the exception's class, or the class of the .NET exception PowerShell wrapped, such as `DivideByZeroException`, and the columns are the part PowerShell underlines.
+
+The syntax errors that PowerShell prints nothing for, such as a missing `)` at the end of the file, are still sent.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/powershell-test-runner/pull/5, sits on `features-list` and also announces `programs.stdout_per_line`.
+
+- Each thing the program outputs reaches the engine as `@stdout_written`, with the line of `main.ps1` that output it and the text, in order with the world's calls.
+- A print inside a function names the line in the function.
+- The text goes to the pipe in place of the program's output.
+
+`program/stdout-per-line.ps1` dot-sources `main.ps1` into a `ForEach-Object`, and formats each object with `Out-String`.
+`Write-Host` gets a function of the same name in its place.
+A write to `[Console]` and a subprocess's output still go to the program's output.

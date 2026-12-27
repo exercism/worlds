@@ -67,3 +67,32 @@ Without it, SWI-Prolog reads the start of a file it opens to look for a byte ord
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/prolog-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/prolog-test-runner/pull/3, sits on `features-list` and also announces `programs.executed_lines`.
+
+- Before each goal of `main.pl` runs, the runner sends `@line_started` with its line.
+- Once a goal succeeds, it sends `@variable_changed` for each named variable the goal bound, as `print/1` writes it, cut to 100 characters.
+- When a clause starts, it sends the arguments its head bound, on the head's line.
+- After 10,000 lines the runner sends `@lines_stopped`, and the program carries on without being traced.
+
+Goals in a row on one line are one run of it.
+`program/trace_lines.pl` loads before `main.pl`, and its `goal_expansion/4` wraps each goal that isn't a control structure between a goal that sends the line and a goal that sends what it bound.
+It makes the interop layer's expansion of a world call inside the wrapper, so world calls still send their own lines.
+A goal that Prolog only sees as data when the file loads, such as the goal in `G = move, call(G)`, isn't wrapped.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/prolog-test-runner/pull/4, sits on `features-list` and also announces `programs.structured_errors`.
+
+- For a syntax error in `main.pl`, the runner sends `@error_raised` with the kind `syntax`, the line and column, `syntax_error` and Prolog's message.
+- For an error that nothing catches, it sends `@error_raised` with the kind `runtime`, the error's name (such as `evaluation_error`) and Prolog's message, then one `@error_frame_added` for each clause of `main.pl` that was running, with the predicate, such as `boom/1`.
+- The line is that of the goal that raised the error, which `prolog_exception_hook/5` finds from the clause and its place in it.
+
+Prolog loads the rest of a file with a syntax error, so other errors can follow.
+A `main` that fails sends no error, and a frame that last-call optimisation removed isn't sent.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/prolog-test-runner/pull/5, sits on `features-list` and also announces `programs.stdout_per_line`.
+
+- Each print in `main.pl` reaches the engine as `@stdout_written`, with the line of the goal that printed it and the text, in order with the world's calls.
+- The text goes to the pipe in place of the program's output.
+
+`program/stdout_per_line.pl` rewrites each goal of `main.pl` that prints to the current output or to `user_output`, such as `format/2` and `writeln/1`, to run inside `with_output_to/2`.
+A print in another file, and a print to a stream held in a variable, still go to the program's output.
