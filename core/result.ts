@@ -1,7 +1,7 @@
 // The record of a run. The engine writes it, the browser host builds the same
 // thing, and the player plays it.
 
-import type { WorldError, WorldEvent } from "./world";
+import type { Value, WorldEvent } from "./world";
 
 // What a test runner can do when it runs code, in the two groups the test
 // runners use. Only the programs group matters here.
@@ -28,49 +28,55 @@ export interface RunError {
   raw?: string;
 }
 
-// A line of the student's code that ran. With the executed_lines feature there
-// is one for every line.
-export interface LineEvent {
-  type: "line";
-  line: number;
-  // How many of the student's own functions were running.
-  depth: number;
-  // The variables this line changed, each as text.
-  variables?: Record<string, string>;
-}
-
 // A call to one of the world's functions, with what the world did about it.
 export interface CallEvent {
   type: "call";
-  line: number;
   name: string;
-  args?: string[];
-  result?: string;
+  args?: Value[];
+  result?: Value;
+  // What the world's animator draws for the call.
   events?: WorldEvent[];
-  error?: WorldError;
+  // Set when the call completed the scenario, which ends the run.
   done?: boolean;
 }
 
+// The line set a variable. The value is text, written as the language writes it.
+export interface VariableChangedEvent {
+  type: "variable_changed";
+  name: string;
+  value: string;
+}
+
 // Something the code printed. With the stdout_per_line feature there is one for
-// each print, with its line. Without it there is one at the end with everything.
+// each print. Without it there is one at the end with everything.
 export interface StdoutEvent {
   type: "stdout";
-  line?: number;
   text: string;
 }
 
+// The run failed here: a world's rules refused a call, the program raised an
+// error, or it ran for too long.
 export interface ErrorEvent {
   type: "error";
   error: RunError;
 }
 
-// The test runner stopped reporting lines because there were too many.
+// The test runner stopped reporting lines because there were too many. The
+// entries after this one are world calls only.
 export interface LinesStoppedEvent {
   type: "lines_stopped";
-  line: number;
 }
 
-export type RunEvent = LineEvent | CallEvent | StdoutEvent | ErrorEvent | LinesStoppedEvent;
+export type RunEvent = CallEvent | VariableChangedEvent | StdoutEvent | ErrorEvent | LinesStoppedEvent;
+
+// One run of a line, with everything that happened during it, in order. A line
+// that calls a function and then carries on has an entry before the function's
+// lines and another after them.
+export interface LineExecuted {
+  // null when the runner doesn't know which line something came from.
+  line: number | null;
+  events: RunEvent[];
+}
 
 export interface ScenarioResult {
   slug: string;
@@ -80,11 +86,16 @@ export interface ScenarioResult {
   message: string;
   // The line to mark, when the scenario stopped on one.
   line?: number;
+  // The error that stopped the scenario. A syntax or compile error is only
+  // here, because nothing ran. Any other error is also in lines_executed, at
+  // the place where it happened.
   error?: RunError;
   initial: unknown;
-  // Everything that happened, in the order it happened. The record has no
-  // times: core/timeline.ts works those out.
-  events: RunEvent[];
+  // One entry for each run of a line, in order. With the executed_lines
+  // feature there is an entry for every line that ran. Without it there is an
+  // entry for each world call. The record has no times: core/timeline.ts works
+  // those out.
+  lines_executed: LineExecuted[];
   // What the program wrote to its error output, as it came.
   stderr?: string;
   exit_code: number;

@@ -1,5 +1,5 @@
 // Runs JavaScript as the worker does and writes what the record holds, one
-// event to a line. The Go test in this folder runs it, so that the rewriting
+// run of a line to a line. The Go test in this folder runs it, so that the rewriting
 // is checked without a browser.
 
 import { startSession } from "../../core/session";
@@ -14,14 +14,16 @@ const FUNCTIONS: Record<string, string> = { move: "move", turnLeft: "turn_left",
 export function trace(code: string, secondsPerLine: number): string {
   const session = startSession(world, "first-maze", Object.values(FUNCTIONS));
   const globals = globalThis as unknown as Record<string, unknown>;
+  const maze: Record<string, unknown> = {};
   for (const name of Object.keys(FUNCTIONS)) {
-    globals[name] = () => {
+    maze[name] = () => {
       const reply = session.call(FUNCTIONS[name], 0, []);
       if (reply.status !== "ok") throw new RunOver(reply.status === "error" ? 1 : 0);
       return reply.value === "true";
     };
   }
-  globals.console = { log: (value: unknown) => session.record("stdout", null, { text: typeof value === "string" ? value : inspect(value) }) };
+  globals.maze = maze;
+  globals.console = { log: (value: unknown) => session.stdoutWritten(null, typeof value === "string" ? value : inspect(value)) };
   let seconds = 0;
   globals[HOOK] = new Tracer(session, 10, () => (seconds += secondsPerLine) * 1000);
 
@@ -32,26 +34,27 @@ export function trace(code: string, secondsPerLine: number): string {
     (0, eval)(instrumented.code);
   } catch (thrown) {
     if (thrown instanceof RunOver) over = thrown;
-    else session.record("error", null, { kind: "runtime", message: String((thrown as Error).message), start_line: null });
+    else session.errorRaised({ kind: "runtime", message: String((thrown as Error).message), start_line: null });
   }
 
   const result = session.finish({ exitCode: over.exitCode, timedOut: over.timedOut });
-  return result.events
-    .map((event) => {
-      switch (event.type) {
-        case "line": {
-          const variables = Object.entries(event.variables ?? {}).map(([name, value]) => ` ${name}=${value}`);
-          return `${event.line}${"+".repeat(event.depth)}${variables.join("")}`;
+  return result.lines_executed
+    .map((entry) => {
+      const events = entry.events.map((event) => {
+        switch (event.type) {
+          case "variable_changed":
+            return `${event.name}=${event.value}`;
+          case "call":
+            return `call ${event.name}${event.result === undefined ? "" : ` returned ${event.result}`}`;
+          case "stdout":
+            return `print ${event.text}`;
+          case "error":
+            return `error ${event.error.kind}`;
+          default:
+            return event.type;
         }
-        case "call":
-          return `call ${event.name}${event.error ? " failed" : ""}`;
-        case "stdout":
-          return `print ${event.text}`;
-        case "error":
-          return `error ${event.error.kind} ${event.error.start_line ?? ""}`.trim();
-        default:
-          return event.type;
-      }
+      });
+      return `${entry.line ?? "-"}: ${events.join(", ")}`.trim();
     })
     .join("\n");
 }

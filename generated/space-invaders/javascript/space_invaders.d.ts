@@ -1,13 +1,14 @@
-// These functions are ready to use in your code.
+// These functions are ready to use in your code, as spaceInvaders.moveLeft() and so on.
+declare namespace spaceInvaders {
+  // Moves the laser cannon one position to the left.
+  function moveLeft(): void;
 
-// Moves the laser cannon one position to the left.
-declare function moveLeft(): void;
+  // Moves the laser cannon one position to the right.
+  function moveRight(): void;
 
-// Moves the laser cannon one position to the right.
-declare function moveRight(): void;
+  // Fires the laser upwards.
+  function shoot(): void;
 
-// Fires the laser upwards.
-declare function shoot(): void;
-
-// Says whether an alien is above the laser cannon.
-declare function isAlienAbove(): boolean;
+  // Says whether an alien is above the laser cannon.
+  function isAlienAbove(): boolean;
+}

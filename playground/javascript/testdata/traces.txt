@@ -6,27 +6,28 @@ function double(a) {
 const sum = double(2) + double(3);
 let done = true;
 ---
-5 sum=10
-2+ a=2 b=4
-3+
-2+ a=3 b=6
-3+
-6 done=true
+5:
+2: a=2, b=4
+3:
+2: a=3, b=6
+3:
+5: sum=10
+6: done=true
 === for...of and for...in loops
 let total = 0;
 for (const x of [1, 2]) {
   total += x;
 }
 for (const key in {}) {
-  move();
+  maze.move();
 }
 ---
-1 total=0
-2 x=1
-3 total=1
-2 x=2
-3 total=3
-5
+1: total=0
+2: x=1
+3: total=1
+2: x=2
+3: total=3
+5:
 === arrow functions
 const seen = [];
 [1, 2].forEach((n) => seen.push(n));
@@ -35,13 +36,14 @@ const twice = (n) => {
 };
 let four = twice(2);
 ---
-1 seen=[]
-2 seen=[1, 2]
-2+ n=1 seen=[]
-2+ n=2 seen=[1]
-3
-6 four=4
-4+ n=2 seen=[1, 2]
+1: seen=[]
+2:
+2: n=1, seen=[1]
+2: n=2, seen=[1, 2]
+3:
+6:
+4: n=2
+6: four=4
 === if, else if and else
 let a = 1;
 if (a > 1) {
@@ -55,13 +57,13 @@ if (a) a = 8; else a = 9;
 if (!a) a = 1;
 else a = 2;
 ---
-1 a=1
-2
-4
-5 a=6
-9 a=8
-10
-11 a=2
+1: a=1
+2:
+4:
+5: a=6
+9: a=8
+10:
+11: a=2
 === while, do...while and a labelled loop
 let n = 0;
 while (n < 2) n++;
@@ -72,16 +74,16 @@ outer: for (;;) {
   break outer;
 }
 ---
-1 n=0
-2 n=1
-2 n=2
-2
-4 n=1
-5
-4 n=0
-5
-6
-7
+1: n=0
+2: n=1
+2: n=2
+2:
+4: n=1
+5:
+4: n=0
+5:
+6:
+7:
 === a catch can't swallow the end of the run
 let caught = null;
 try {
@@ -90,25 +92,20 @@ try {
   caught = e.name;
 }
 try {
-  while (true) { move(); }
+  while (true) { maze.move(); }
 } catch {
   caught = 'swallowed';
 }
 caught = 'after';
 ---
-1 caught=null
-3 e=TypeError: Cannot read property 'x' of undefined
-5 caught="TypeError"
-8
-call move
-8
-call move
-8
-call move
-8
-call move
-8
-call move failed
+1: caught=null
+3: e=TypeError: Cannot read property 'x' of undefined
+5: caught="TypeError"
+8: call move
+8: call move
+8: call move
+8: call move
+8: call move, error world
 === a class, an object and a switch
 class Counter {
   constructor() {
@@ -127,15 +124,16 @@ switch (c.n) {
     break;
 }
 ---
-1
-9 c=Counter {n: 0}
-3+
-10 c=Counter {n: 1}
-6+ c=Counter {n: 1}
-11 o={a: [1, "x"], f: [Function: f]}
-12
-14 o=null
-15
+1:
+9:
+3:
+9: c=Counter {n: 0}
+10:
+6: c=Counter {n: 1}
+11: o={a: [1, "x"], f: [Function: f]}
+12:
+14: o=null
+15:
 === recursion and a print
 function fact(n) {
   if (n <= 1) return 1;
@@ -143,36 +141,29 @@ function fact(n) {
 }
 console.log(fact(3));
 ---
-5
-2+ n=3
-3+
-2++ n=2
-3++
-2+++ n=1
-print 6
+5:
+2: n=3
+3:
+2: n=2
+3:
+2: n=1, print 6
 === two statements on one line, then an error
 let n = 1;
 n = n + 1; n = n * 2;
 missing();
 ---
-1 n=1
-2 n=4
-3
-error runtime
+1: n=1
+2: n=4
+3: error runtime
 === walking into a wall in strict mode
 "use strict";
-for (var i = 0; i < 9; i++) move();
+for (var i = 0; i < 9; i++) maze.move();
 ---
-2 i=0
-call move
-2 i=1
-call move
-2 i=2
-call move
-2 i=3
-call move
-2 i=4
-call move failed
+2: i=0, call move
+2: i=1, call move
+2: i=2, call move
+2: i=3, call move
+2: i=4, call move, error world
 === a syntax error
 let n = 1;
 if (n {
@@ -185,7 +176,7 @@ while (true) {
   n += 1;
 }
 ---
-1 n=0
-2
-3 n=1
-error timeout 2
+1: n=0
+2:
+3: n=1
+2: error timeout

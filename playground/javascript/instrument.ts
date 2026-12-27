@@ -6,6 +6,7 @@
 // rewritten code match the student's.
 
 import { parse, type Node as AcornNode } from "../vendor/acorn/acorn.mjs";
+import { GLOBAL } from "./tracer";
 
 // The global that the rewritten code calls. tracer.ts has what each call does.
 export const HOOK = "__trace";
@@ -54,16 +55,17 @@ export function instrument(code: string): Instrumented {
   // The variables that code in a scope can see, as functions that read them.
   // Reading one that isn't set yet throws, so each is read on its own.
   function variables(scope: Scope, keep: (name: string) => boolean = () => true): string {
-    const seen = new Set<string>(["__proto__"]);
+    const seen = new Set<string>();
     const found: string[] = [];
     for (let at: Scope | null = scope; at; at = at.parent) {
       for (const name of at.names) {
         if (seen.has(name)) continue;
         seen.add(name);
-        if (keep(name)) found.push(name);
+        // The tracer keeps the program's own variables apart from a function's.
+        if (keep(name)) found.push(`"${at.parent ? "" : GLOBAL}${name}":()=>${name}`);
       }
     }
-    return `{${found.map((name) => `${name}:()=>${name}`).join(",")}}`;
+    return `{${found.join(",")}}`;
   }
 
   // The report of a line. own names the variables that the line itself sets,

@@ -1,5 +1,6 @@
 // Runs the student's JavaScript against one scenario, inside a web worker.
-// The world's functions are globals. Each one asks the world's rules directly.
+// The world's functions are on one global object named after the world, such
+// as maze.move(). Each one asks the world's rules directly.
 //
 // The worker does for JavaScript what a test runner's run-program does for
 // another language: it reports each line that runs, each print and any error.
@@ -57,7 +58,7 @@ function finish(over: RunOver, stderr = ""): void {
 
 function print(...values: unknown[]): void {
   const text = values.map((value) => (typeof value === "string" ? value : inspect(value, PRINT_LIMIT))).join(" ");
-  session.record("stdout", lineIn(new Error().stack) || null, { text: text + "\n" });
+  session.stdoutWritten(lineIn(new Error().stack) || null, text + "\n");
 }
 
 self.onmessage = (event: MessageEvent<Request>) => {
@@ -66,10 +67,10 @@ self.onmessage = (event: MessageEvent<Request>) => {
   session = startSession(world, request.scenario, request.functions);
   timeoutSeconds = request.timeoutSeconds;
 
-  const globals = self as unknown as Record<string, unknown>;
+  const library: Record<string, unknown> = {};
   for (const spec of world.functions) {
     if (request.functions.indexOf(spec.name) === -1) continue;
-    globals[camel(spec.name)] = (...args: unknown[]) => {
+    library[camel(spec.name)] = (...args: unknown[]) => {
       const reply = session.call(spec.name, lineIn(new Error().stack), args.map(String));
       if (reply.status !== "ok") throw new RunOver(reply.status === "error" ? 1 : 0);
       if (spec.returns === "boolean") return reply.value === "true";
@@ -77,11 +78,13 @@ self.onmessage = (event: MessageEvent<Request>) => {
       return spec.returns === "string" ? reply.value : undefined;
     };
   }
+  // The object and its name can't be changed, so a student's own move or maze can't take the world's place without an error.
+  Object.defineProperty(self, camel(world.slug.replace(/-/g, "_")), { value: Object.freeze(library) });
   Object.assign(console, { log: print, info: print, debug: print, warn: print, error: print });
 
   const instrumented = instrument(request.code);
   if ("problem" in instrumented) problem = instrumented.problem;
-  globals[HOOK] = new Tracer(session, timeoutSeconds);
+  (self as unknown as Record<string, unknown>)[HOOK] = new Tracer(session, timeoutSeconds);
 
   const code = "code" in instrumented ? instrumented.code : request.code;
   codeUrl = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
@@ -105,7 +108,7 @@ self.addEventListener("error", (event: ErrorEvent) => {
   const column = syntax && problem ? (eventLine ? event.colno : problem.column) : 0;
   const message = String(thrown?.message ?? event.message).replace(/^Failed to execute 'importScripts' on 'WorkerGlobalScope': /, "");
   const type = thrown?.name ?? "Error";
-  session.record("error", null, {
+  session.errorRaised({
     kind: syntax ? "syntax" : "runtime",
     message,
     type,

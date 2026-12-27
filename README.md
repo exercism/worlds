@@ -45,7 +45,7 @@ go run ./cmd/engine examples python
 | World: rules | A world's functions, state and rules. Plain logic with no access to the page. | TypeScript | `worlds/<world>/rules.ts` |
 | World: scenarios | Starting states for a world, and the checks that decide a pass. | TypeScript | `worlds/<world>/scenarios/` |
 | World: animator | Turns a world's events into what is drawn. It runs only in the browser. | TypeScript and CSS | `worlds/<world>/animator.ts` |
-| Core | What the engine, the browser host and the player share: what a world is, the record of a run, the session that drives a world through one scenario and judges it, and the timeline that gives the record its times. | TypeScript | `core/` |
+| Core | What the engine, the browser host and the player share: what a world is, the record of a run, the session that drives a world through one scenario and judges it, and the timeline that turns the record into frames with times. | TypeScript | `core/` |
 | Project | Instructions, a stub, the functions it offers, and tasks that group scenarios. The same for every language. | Markdown and JSON | `projects/<project>/` |
 | Playground | A page that stands in for the website: the player (timeline, scrubber, highlighted line, variables, output, error tooltips) and the browser host, which runs JavaScript in the page. | TypeScript, served by Go | `playground/`, `cmd/playground/` |
 | Build | Bundles each world for the engine, and writes each world's library in each language. | Go, with esbuild inside | `cmd/build/`, `bundler/` |
@@ -76,6 +76,9 @@ go run ./cmd/engine examples python
 JavaScript runs with no server.
 The browser host starts a web worker for each scenario.
 The worker holds the student's code and the world's rules, so each function is an ordinary call.
+The functions are on one object named after the world, such as `maze.move()` and `spaceInvaders.shoot()`.
+The object and its name can't be changed.
+So a student's own `move` function lives beside the world's, and a student's own `maze` variable is an error on its line.
 The worker drives the world through the same session code as the engine, so the result has the same shape and the same verdicts.
 
 The worker also does what a test runner does for another language, and has all three features.
@@ -83,7 +86,7 @@ JavaScript has no hook that reports each line, so the worker rewrites the studen
 `playground/javascript/instrument.ts` parses the code with Acorn, which is kept in `playground/vendor/acorn/`, and puts a call in front of each statement.
 Each call names its line and gives the tracer a way to read every variable the line can see.
 Every call goes on the line it reports, so an error or a print still has the student's line number.
-`playground/javascript/tracer.ts` turns the calls into the record's lines, each with the variables it changed.
+`playground/javascript/tracer.ts` turns the calls into the record: it tells the session when a line starts, and which line set each variable.
 If the code doesn't parse, the worker runs it as it was written, so the syntax error is the browser's own.
 
 `go test ./playground/javascript/` runs the programs in `testdata/traces.txt` through the rewriting, and compares what each one records.
@@ -117,58 +120,106 @@ That test runs the program with the machine's own Bash, so it needs no image.
 
 ## The record of a run
 
-For each scenario, the result holds one list of everything that happened, in the order it happened.
+For each scenario, the result holds `lines_executed`: one entry for each run of a line, in order.
+Each entry has the line's number and `events`, which is everything that happened during that run of the line, in the order it happened.
 `core/result.ts` describes it.
-An entry is one of these:
 
-| Entry | What it is |
+```json
+"lines_executed": [
+  { "line": 3, "events": [ { "type": "variable_changed", "name": "steps", "value": "2" } ] },
+  { "line": 4, "events": [
+      { "type": "call", "name": "can_move", "result": true },
+      { "type": "call", "name": "move", "events": [ { "type": "moved", "row": 1, "col": 0 } ] },
+      { "type": "stdout", "text": "moved\n" } ] },
+  { "line": 5, "events": [
+      { "type": "call", "name": "move", "events": [ { "type": "bumped", "direction": "down" } ] },
+      { "type": "error", "error": { "kind": "world", "message": "Ouch - you walked into a wall!", "start_line": 5 } } ] }
+]
+```
+
+| Event | What it is |
 |---|---|
-| `line` | A line of the student's code that ran, with the variables it changed |
-| `call` | A call to one of the world's functions, with its reply and the events the world gave |
+| `call` | A call to one of the world's functions, with its arguments, its result, and the world's own events for the animator |
+| `variable_changed` | The line set a variable, with the value as text |
 | `stdout` | Something the code printed |
-| `error` | A syntax error, a compile error, an exception or a timeout, in the test runners' error format |
+| `error` | A world's rules refused a call, the program raised an error, or it ran for too long. The error is in the test runners' error format. |
+| `lines_stopped` | The runner stopped reporting lines because there were too many |
 
-The record has no times.
-`core/timeline.ts` turns the list into times, and it is the only place that does.
-Time moves on by a tick for each line that ran, and by the length of its animation for each call to the world.
-The highlighted line, the animation, the printed output, the variables and the error tooltip all read their times from it.
-A tick is 40 milliseconds, and a project can set its own with `tick` in its `config.json`.
+The session in `core/session.ts` builds the list by these rules:
 
-An error has no time of its own.
-Its place in the list says when it happened, so it is the last thing the player reaches.
-A syntax or compile error has nothing before it, so its tooltip shows straight away.
+- A line that starts gets a new entry.
+- An event that names the line of the current entry joins that entry.
+- An event that names another line starts a new entry for that line, because the line has carried on.
+  So `x = walk(2)` on line 3 records as line 3, then the function's lines, then line 3 again with the change to `x`.
+- An event with no line joins the current entry.
+  If there is no entry yet, it starts one with `"line": null`.
+- A runner with no `executed_lines` feature reports no lines, so each world call gets an entry of its own.
+- A syntax or compile error stops the program before any of it runs, so it stays out of the list.
+  It is in the scenario's `error`, beside the list.
+  The scenario's `error` also holds any other error that stopped the run, so that a summary needs no list.
+
+The record has no depth and no times, and it makes no choice about how a run is shown.
+
+### From the record to frames
+
+`core/timeline.ts` turns the list into frames, which are the steps a student moves between, and it is the only place that does.
+
+- Every call to the world is a frame.
+- A run of a line that makes no call, or one call, is one frame.
+- A run of a line that makes several calls is a frame for the line, then one for each call.
+- An error belongs to the last frame, and shows once that frame has played.
+
+A frame takes as long as its call's animation.
+A frame that draws nothing takes a tick, which is 40 milliseconds, and a project can set its own with `tick` in its `config.json`.
+The highlighted line, the animation, the printed output, the variables and the error tooltip all read their times from the frames.
+
+The Variables panel shows the last value of every variable that has changed so far, as one list for the whole program.
+The record has no depth, so the panel can't keep a list for each function.
 
 ## What a test runner adds
 
 The engine starts the student's program through the language's test runner, when the language has one that can run a program.
 The engine sits inside the test runner's container and calls the runner's `bin/build-program.sh` once, if the runner has it, and then its `bin/run-program.sh` for each scenario.
 The runner writes events to the calls pipe.
-An event is one line of fields with tabs between them, and the first field is `@` and the event's name.
-The events are `@launched`, `@line_started`, `@variable_changed`, `@stdout_written`, `@error_raised`, `@error_frame_added` and `@lines_stopped`.
+
+Everything on the pipe is one line of fields with tabs between them.
 Inside a field, a tab is written `\t`, a new line `\n`, a carriage return `\r` and a backslash `\\`.
 The same goes for a world call's arguments and its reply.
-The engine also reads the earlier form, which is `@` and a type, then a JSON object.
+An event's first field is `@` and the event's name, and an event gets no reply.
 
-A runner starts with `@launched` and its features, which are in two groups, `tests` and `programs`.
-The result passes them on.
+| Event | Fields | Meaning |
+|---|---|---|
+| `@launched` | Each feature as a dotted name, such as `programs.stdout` | The runner has started, and these are its features. |
+| `@line_started` | line | This line of the student's file is about to run. |
+| `@variable_changed` | line, name, value | The named line set this variable to this value. |
+| `@stdout_written` | line, text | The program printed this. The line is empty when the runner doesn't know it. |
+| `@error_raised` | kind, line, type, message, then pairs of a name and a value (`file`, `start_column`, `end_line`, `end_column`, `raw`) | The program failed. The kind is `syntax`, `compile`, `runtime` or `timeout`. The line, type and message may be empty. |
+| `@error_frame_added` | line, file, function | One place in the last error's stack, innermost first. |
+| `@lines_stopped` | line | The runner has stopped reporting lines. |
+
+No event carries a depth.
+A runner sends the changes a line made before it announces the next line, and each change names the line that made it.
+A change made by a function's last line is sent before the function returns.
+
+The result passes the runner's features on, in their two groups, `tests` and `programs`.
 Each feature in the `programs` group adds something to the record:
 
 | Feature | Event | What the page shows |
 |---|---|---|
 | none | | World calls and their animations, and the output as one block at the end |
-| `stdout_per_line` | `@stdout` | Each print at the moment it happened |
-| `structured_errors` | `@error` | An error as a tooltip on its line, at the moment it happened |
-| `executed_lines` | `@line` | Every line as it runs, with the variables it changed |
+| `stdout_per_line` | `@stdout_written` | Each print at the moment it happened |
+| `structured_errors` | `@error_raised`, `@error_frame_added` | An error as a tooltip on its line, at the moment it happened |
+| `executed_lines` | `@line_started`, `@variable_changed` | Every line as it runs, with the variables it changed |
 
-A runner reports a variable's change with the line after the one that made it.
-The session moves each change back onto the line that made it.
-No later line can carry what the last line of a function changed.
-A runner that sees such a change sends it in a `@variables` event, and the session puts it on that last line.
+The engine also reads the earlier form of these events, which is `@` and a type (`line`, `variables`, `stdout` or `error`), then a JSON object.
+In that form a line carries a depth, and a variable's change comes with the line after the one that made it.
+The session turns both forms into the same record.
 
 No deployed test runner can run a program yet.
 Each test runner has the script on a branch, and the language's `languages/<slug>/README.md` says which features that script has.
 
 The browser host does the same job for JavaScript, with all three features.
+It has no pipe, so the worker calls the session directly.
 For a language with none of the features, the output arrives as one block, and a syntax error or an exception goes to the Output panel with the line marked if the engine can find one in the error text.
 An error from a world's rules, such as walking into a wall, has a line in every language, because every call carries its line number.
 
@@ -325,10 +376,12 @@ To add a language, add its folder under `languages/`.
 - The engine runs on macOS and Linux only, because it uses Unix named pipes.
 - A test runner that has no `bin/build-program.sh` yet builds the program again for each scenario.
 - Nothing connects it to the Exercism website or the `exercism` CLI.
-- Arguments and return values are numbers, strings and booleans, and a string can't contain a tab or a new line.
+- Arguments and return values are numbers, strings and booleans.
+  No world has a function that takes or returns a string yet, so no language's interop layer has had to escape one.
 - In the browser, the worker stops a run after 10 seconds, between two lines, and keeps what happened up to then.
   If the code is stuck inside one line, the page stops the worker 3 seconds later, and the record of that run is lost.
-- In JavaScript, a variable stays in the Variables panel after its block ends, because the record has no way to say that a variable has gone.
+- The Variables panel is one list for the whole program.
+  A variable stays in it after its function or block ends, and two variables with one name share a row.
 - The editor has basic highlighting only.
 - A traced run stops reporting lines after 10,000.
 - Each language's own limits are in its `languages/<slug>/README.md`.

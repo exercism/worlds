@@ -53,18 +53,18 @@ type TaskResult struct {
 }
 
 type ScenarioResult struct {
-	Slug        string          `json:"slug"`
-	Name        string          `json:"name"`
-	Description string          `json:"description"`
-	Status      string          `json:"status"`
-	Message     string          `json:"message"`
-	Line        int             `json:"line,omitempty"`
-	Error       json.RawMessage `json:"error,omitempty"`
-	Initial     json.RawMessage `json:"initial"`
-	Events      json.RawMessage `json:"events"`
-	Stderr      string          `json:"stderr,omitempty"`
-	ExitCode    int             `json:"exit_code"`
-	TimedOut    bool            `json:"timed_out,omitempty"`
+	Slug          string          `json:"slug"`
+	Name          string          `json:"name"`
+	Description   string          `json:"description"`
+	Status        string          `json:"status"`
+	Message       string          `json:"message"`
+	Line          int             `json:"line,omitempty"`
+	Error         json.RawMessage `json:"error,omitempty"`
+	Initial       json.RawMessage `json:"initial"`
+	LinesExecuted json.RawMessage `json:"lines_executed"`
+	Stderr        string          `json:"stderr,omitempty"`
+	ExitCode      int             `json:"exit_code"`
+	TimedOut      bool            `json:"timed_out,omitempty"`
 }
 
 // How the student's program ended, as core/result.ts's RunEnd.

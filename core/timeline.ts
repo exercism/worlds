@@ -1,108 +1,126 @@
-// Turns the ordered record of a scenario into times. This is the one place
-// that does it, so the highlighted line, the animation, the printed output and
-// the error tooltip all agree on when each thing happened.
+// Turns the record of a scenario into frames, which are the steps a student
+// moves between, and gives each frame its time. This is the one place that
+// does it, so the highlighted line, the animation, the printed output and the
+// error tooltip all agree on when each thing happened.
 //
-// The rule follows Jiki's clock: time moves on by a tick for each line that
-// ran, and by the length of its animation for each call to the world.
+// The record makes no choice about presentation, so these rules can change
+// without a change to the engine, a test runner or a stored record:
+//
+// - Every call to the world is a frame.
+// - A run of a line that makes no call, or one call, is one frame.
+// - A run of a line that makes several calls is a frame for the line, then one for each call.
+// - An error belongs to the last frame.
+//
+// Time follows Jiki's clock: it moves on by a tick for each frame that is a
+// line, and by the length of its animation for each call to the world.
 
-import type { CallEvent, RunEvent } from "./result";
+import type { CallEvent, LineExecuted, RunError, RunEvent } from "./result";
 
 export const DEFAULT_TICK = 40;
 
-export interface Moment {
+export interface Frame {
   index: number;
-  event: RunEvent;
-  // When the event starts, in milliseconds from the start of the run.
-  time: number;
-  // When the next event starts.
-  end: number;
-  // The line of the student's code that the event belongs to, when it has one.
+  // The line of the student's code to highlight. 0 when the record doesn't say.
   line: number;
+  // When the frame starts, in milliseconds from the start of the run.
+  time: number;
+  // When the next frame starts.
+  end: number;
+  // What happened during the frame, in order.
+  events: RunEvent[];
+  // The frame's call to the world, when it has one.
+  call?: CallEvent;
 }
 
 export interface Timeline {
-  moments: Moment[];
-  // The moments a student can step between: the lines, calls and errors.
-  stops: Moment[];
+  frames: Frame[];
   duration: number;
+  // The error that ended the run, and when the run reaches it.
+  error: { error: RunError; time: number } | null;
 }
 
 export interface TimelineOptions {
-  // How long one executed line takes.
+  // How long a frame takes when it draws nothing.
   tick?: number;
-  // How long a call's animation takes before the next event may start. Zero for a call that draws nothing.
+  // How long a call's animation takes before the next frame may start. Zero for a call that draws nothing.
   lengthOf(call: CallEvent, time: number): number;
 }
 
-export function buildTimeline(events: RunEvent[], options: TimelineOptions): Timeline {
+export function buildTimeline(lines: LineExecuted[], options: TimelineOptions): Timeline {
   const tick = options.tick ?? DEFAULT_TICK;
-  const traced = events.some((event) => event.type === "line");
-  const moments: Moment[] = [];
+  const frames: Frame[] = [];
   let time = 0;
+  let error: Timeline["error"] = null;
 
-  events.forEach((event, index) => {
-    let length = 0;
-    let line = 0;
-    switch (event.type) {
-      case "line":
-        length = tick;
-        line = event.line;
-        break;
-      case "call":
-        // When the lines aren't reported, a call stands for its line, so it takes at least a tick.
-        length = options.lengthOf(event, time) || (traced ? 0 : tick);
-        line = event.line;
-        break;
-      case "stdout":
-        line = event.line ?? 0;
-        break;
-      case "error":
-        line = event.error.start_line ?? 0;
-        break;
-    }
-    moments.push({ index, event, time, end: time + length, line });
+  const add = (line: number | null, events: RunEvent[]): void => {
+    const call = events.find((event): event is CallEvent => event.type === "call");
+    const length = (call && options.lengthOf(call, time)) || tick;
+    frames.push({ index: frames.length, line: line ?? 0, time, end: time + length, events, ...(call ? { call } : {}) });
     time += length;
-  });
+  };
 
-  // With every line reported, a call belongs to the line before it, so it isn't a stop of its own.
-  const stops = moments.filter(({ event }) => event.type === "line" || event.type === "error" || (event.type === "call" && !traced));
-  return { moments, stops, duration: time };
+  for (const { line, events } of lines) {
+    const calls = events.filter((event) => event.type === "call").length;
+    const last = frames[frames.length - 1];
+    if (line === null && calls === 0 && last) {
+      // Something with no line, such as output that arrived as one block, has no frame of its own to go in.
+      last.events = [...last.events, ...events];
+    } else if (calls <= 1) {
+      add(line, events);
+    } else {
+      // Each frame after the line's own starts at a call and runs up to the next one.
+      const starts = events.flatMap((event, index) => (event.type === "call" ? [index] : []));
+      add(line, events.slice(0, starts[0]));
+      starts.forEach((start, index) => add(line, events.slice(start, starts[index + 1])));
+    }
+  }
+
+  for (const frame of frames) {
+    for (const event of frame.events) {
+      // An error shows once its frame has played, so a call that fails is drawn first.
+      if (event.type === "error") error = { error: event.error, time: frame.end };
+    }
+  }
+  return { frames, duration: time, error };
 }
 
-// The last moment in a list that has started by a time.
-export function momentAt(moments: Moment[], time: number): Moment | null {
-  let found: Moment | null = null;
-  for (const moment of moments) {
-    if (moment.time > time) break;
-    found = moment;
+// The last frame that has started by a time.
+export function frameAt(timeline: Timeline, time: number): Frame | null {
+  let found: Frame | null = null;
+  for (const frame of timeline.frames) {
+    if (frame.time > time) break;
+    found = frame;
   }
   return found;
 }
 
-// The variables in the function that is running at a moment, with the ones the
-// moment's own line changed.
-export function variablesAt(timeline: Timeline, moment: Moment | null): { values: Record<string, string>; changed: string[] } {
-  const scopes: Record<string, string>[] = [{}];
-  if (!moment) return { values: {}, changed: [] };
+// The last value of each variable up to and including a frame, with the ones
+// the frame itself changed. The record has no depth, so this is one list for
+// the whole program and not a list for each function.
+export function variablesAt(timeline: Timeline, frame: Frame | null): { values: Record<string, string>; changed: string[] } {
+  const values: Record<string, string> = {};
+  const changed: string[] = [];
+  if (!frame) return { values, changed };
 
-  for (const candidate of timeline.moments) {
-    if (candidate.index > moment.index) break;
-    if (candidate.event.type !== "line") continue;
-    const { depth, variables } = candidate.event;
-    scopes.length = Math.min(scopes.length, depth + 1);
-    while (scopes.length <= depth) scopes.push({});
-    Object.assign(scopes[depth], variables);
+  for (const candidate of timeline.frames) {
+    if (candidate.index > frame.index) break;
+    for (const event of candidate.events) {
+      if (event.type !== "variable_changed") continue;
+      values[event.name] = event.value;
+      if (candidate === frame) changed.push(event.name);
+    }
   }
-  const changed = moment.event.type === "line" ? Object.keys(moment.event.variables ?? {}) : [];
-  return { values: scopes[scopes.length - 1], changed };
+  return { values, changed };
 }
 
 // Everything printed by a time, in order.
 export function outputAt(timeline: Timeline, time: number, finished: boolean): string {
   let output = "";
-  for (const moment of timeline.moments) {
-    if (moment.event.type !== "stdout") continue;
-    if (moment.time <= time || finished) output += moment.event.text;
+  for (const frame of timeline.frames) {
+    if (frame.time > time && !finished) break;
+    for (const event of frame.events) {
+      if (event.type === "stdout") output += event.text;
+    }
   }
   return output;
 }

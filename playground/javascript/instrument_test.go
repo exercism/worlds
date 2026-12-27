@@ -20,11 +20,10 @@ var secondsALine = regexp.MustCompile(`\((\d+) seconds a line\)`)
 
 // The page rewrites a student's JavaScript so that it reports its lines. This
 // runs each program in testdata/traces.txt through that rewriting, inside the
-// engine's JavaScript, and compares the lines, variables, calls, prints and
-// errors with the ones written under the program.
+// engine's JavaScript, and compares the record with the one written under the program.
 //
-// A trace has one event to a line. A line of code is its number, a + for each
-// function that is running, then the variables it changed.
+// A trace has one run of a line to a line: the line's number, then what
+// happened during that run, in order.
 func TestTraces(t *testing.T) {
 	trace := tracer(t)
 
@@ -57,9 +56,9 @@ func TestTraces(t *testing.T) {
 // A run stops reporting lines after ten thousand, and carries on.
 func TestLineLimit(t *testing.T) {
 	trace := tracer(t)
-	events := strings.Split(trace("for (let i = 0; i < 20000; i++) {}\nconsole.log('after');", 0), "\n")
-	if len(events) != 10002 || events[10000] != "lines_stopped" || events[10001] != "print after" {
-		t.Errorf("got %d events, ending %q", len(events), events[len(events)-2:])
+	lines := strings.Split(trace("for (let i = 0; i < 20000; i++) {}\nconsole.log('after');", 0), "\n")
+	if len(lines) != 10000 || !strings.HasSuffix(lines[9999], "lines_stopped, print after") {
+		t.Errorf("got %d runs of a line, ending %q", len(lines), lines[len(lines)-1])
 	}
 }
 

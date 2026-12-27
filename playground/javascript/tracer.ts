@@ -16,12 +16,19 @@ export class RunOver {
   ) {}
 }
 
+// instrument.ts puts this in front of the name of a variable that belongs to the whole program.
+export const GLOBAL = "@";
+
 export class Tracer {
   private depth = 0;
   private lines = 0;
   private stopped = false;
-  // What each variable held when it was last read, for each function that is running.
-  private readonly held: Record<string, string>[] = [];
+  // What each variable held when it was last read. A variable of the whole
+  // program is in one list, and the others are in a list for each function that is running.
+  private readonly global: Record<string, string> = {};
+  private readonly local: Record<string, string>[] = [];
+  // The line that last started in each function that is running.
+  private readonly lastLine: number[] = [];
   // True straight after a for...of or for...in loop reports that it is starting.
   private starting = false;
   private readonly deadline: number;
@@ -40,25 +47,27 @@ export class Tracer {
     this.depth = depth;
     this.starting = false;
     if (this.now() >= this.deadline) {
-      if (!this.stopped && this.held[depth]) this.note(depth, variables);
-      this.session.record("error", line, { kind: "timeout", message: "", file: "main.js", start_line: line });
+      if (!this.stopped) this.note(depth, variables);
+      this.session.errorRaised({ kind: "timeout", message: "", file: "main.js", start_line: line });
       throw new RunOver(1, true);
     }
     if (this.stopped) return;
     this.lines += 1;
     if (this.lines > LINE_LIMIT) {
       this.stopped = true;
-      this.session.record("lines_stopped", line, {});
+      this.session.linesStopped(line);
       return;
     }
 
-    if (this.held[depth]) {
+    if (this.local[depth]) {
       this.note(depth, variables);
-      this.session.record("line", line, { depth });
+      this.start(line, depth);
     } else {
-      // The first line of a function has no line before it, so it shows what the function starts with.
-      this.held[depth] = {};
-      this.session.record("line", line, { depth });
+      // A function starts with what the code that called it can see, so that
+      // only its own variables count as changes on its first line.
+      this.local[depth] = { ...this.local[depth - 1] };
+      this.note(depth, variables, true);
+      this.start(line, depth);
       this.note(depth, variables);
     }
     if (own) this.note(depth, own);
@@ -80,13 +89,14 @@ export class Tracer {
 
   // A function or the program reached its end.
   e(depth: number, variables: Readers): void {
-    if (!this.stopped && this.held[depth]) this.note(depth, variables);
+    if (!this.stopped && this.local[depth]) this.note(depth, variables);
   }
 
   // A function started. Returns its depth.
   i(): number {
     this.depth += 1;
-    this.held.length = Math.min(this.held.length, this.depth);
+    this.local.length = Math.min(this.local.length, this.depth);
+    this.lastLine.length = Math.min(this.lastLine.length, this.depth);
     return this.depth;
   }
 
@@ -100,23 +110,34 @@ export class Tracer {
     if (thrown instanceof RunOver) throw thrown;
   }
 
-  // Adds the variables that have changed to the last line at a depth.
-  private note(depth: number, variables: Readers): void {
-    const held = this.held[depth];
-    const changed: Record<string, string> = {};
-    for (const name of Object.keys(variables)) {
+  private start(line: number, depth: number): void {
+    this.lastLine[depth] = line;
+    this.session.lineStarted(line);
+  }
+
+  // Reports each variable that has changed as set by the line that last
+  // started. Before a function's first line, that is the line that called it,
+  // which can only have changed the program's own variables.
+  private note(depth: number, variables: Readers, globalOnly = false): void {
+    let line: number | undefined;
+    for (let at = depth; at >= 0 && line === undefined; at--) line = this.lastLine[at];
+
+    for (const key of Object.keys(variables)) {
+      const isGlobal = key.startsWith(GLOBAL);
+      if (globalOnly && !isGlobal) continue;
       let value: unknown;
       try {
-        value = variables[name]();
+        value = variables[key]();
       } catch {
         // The variable isn't set yet.
         continue;
       }
       if (typeof value === "function") continue;
+      const name = isGlobal ? key.slice(GLOBAL.length) : key;
+      const held = isGlobal ? this.global : this.local[depth];
       const text = inspect(value);
-      if ((held[name] ?? "undefined") !== text) changed[name] = text;
+      if ((held[name] ?? "undefined") !== text && line !== undefined) this.session.variableChanged(line, name, text);
       held[name] = text;
     }
-    if (Object.keys(changed).length > 0) this.session.changed(depth, changed);
   }
 }

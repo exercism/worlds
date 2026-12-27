@@ -74,7 +74,7 @@ func recordEvent(script *worldScript, fields []string, features *Features) error
 	case "variable_changed":
 		return record("variable_changed", line(0), map[string]any{"name": field(1), "value": field(2)})
 	case "stdout_written":
-		return record("stdout", line(0), map[string]any{"text": field(1)})
+		return record("stdout_written", line(0), map[string]any{"text": field(1)})
 	case "error_raised":
 		data := map[string]any{"kind": field(0), "message": field(3), "start_line": nil}
 		if line(1) > 0 {
@@ -90,7 +90,7 @@ func recordEvent(script *worldScript, fields []string, features *Features) error
 				data[values[index]] = values[index+1]
 			}
 		}
-		return record("error", 0, data)
+		return record("error_raised", 0, data)
 	case "error_frame_added":
 		frame := map[string]any{"line": line(0)}
 		if field(1) != "" {
@@ -99,7 +99,7 @@ func recordEvent(script *worldScript, fields []string, features *Features) error
 		if field(2) != "" {
 			frame["function"] = field(2)
 		}
-		return record("error_frame", 0, frame)
+		return record("error_frame_added", 0, frame)
 	case "lines_stopped":
 		return record("lines_stopped", line(0), map[string]any{})
 	}

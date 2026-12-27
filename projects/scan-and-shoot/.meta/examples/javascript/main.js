@@ -1,6 +1,6 @@
 while (true) {
-  while (isAlienAbove()) {
-    shoot();
+  while (spaceInvaders.isAlienAbove()) {
+    spaceInvaders.shoot();
   }
-  moveRight();
+  spaceInvaders.moveRight();
 }

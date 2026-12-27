@@ -1,14 +1,14 @@
 while (true) {
-  if (canTurnLeft()) {
-    turnLeft();
-  } else if (canMove()) {
+  if (maze.canTurnLeft()) {
+    maze.turnLeft();
+  } else if (maze.canMove()) {
     // Keep going straight.
-  } else if (canTurnRight()) {
-    turnRight();
+  } else if (maze.canTurnRight()) {
+    maze.turnRight();
   } else {
-    turnLeft();
-    turnLeft();
+    maze.turnLeft();
+    maze.turnLeft();
   }
 
-  move();
+  maze.move();
 }

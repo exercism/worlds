@@ -1,12 +1,12 @@
 // Plays one scenario's record on a timeline that can be paused and moved to any time.
 //
-// core/timeline.ts gives every event its time. The world's animator turns each
+// core/timeline.ts turns the record into frames and gives each its time. The world's animator turns each
 // call into animations. Every animation is created paused, and the player sets
 // the same time on all of them, so scrubbing backwards works.
 
 import type { CreateAnimator } from "../core/animator";
-import type { RunEvent } from "../core/result";
-import { buildTimeline, momentAt, type Moment, type Timeline } from "../core/timeline";
+import type { LineExecuted } from "../core/result";
+import { buildTimeline, frameAt, type Frame, type Timeline } from "../core/timeline";
 
 const TAIL = 350;
 
@@ -23,7 +23,7 @@ export class Player {
     stage: HTMLElement,
     createAnimator: CreateAnimator<any>,
     initial: unknown,
-    events: RunEvent[],
+    lines: LineExecuted[],
     tick: number | undefined,
     private readonly onTime: (player: Player) => void
   ) {
@@ -32,7 +32,7 @@ export class Player {
     const animator = createAnimator(stage, initial);
 
     let end = 0;
-    this.timeline = buildTimeline(events, {
+    this.timeline = buildTimeline(lines, {
       tick,
       lengthOf: (call, time) => {
         const drawn = animator.step(call);
@@ -52,13 +52,13 @@ export class Player {
         return drawn?.duration ?? 0;
       }
     });
-    this.duration = this.timeline.stops.length > 0 ? Math.max(this.timeline.duration, end) + TAIL : 0;
+    this.duration = this.timeline.frames.length > 0 ? Math.max(this.timeline.duration, end) + TAIL : 0;
     this.seek(0);
   }
 
-  // The line, call or error that the run has reached.
-  get stop(): Moment | null {
-    return momentAt(this.timeline.stops, this.time);
+  // The frame that the run has reached.
+  get frame(): Frame | null {
+    return frameAt(this.timeline, this.time);
   }
 
   get finished(): boolean {
@@ -102,17 +102,17 @@ export class Player {
     else this.play();
   }
 
-  // Moves to the next or previous line, call or error.
+  // Moves to the next or previous frame.
   stepBy(direction: number): void {
     this.pause();
-    const stops = this.timeline.stops;
-    const current = this.stop;
-    // Stepping back from part way through a stop goes to the start of that stop.
+    const frames = this.timeline.frames;
+    const current = this.frame;
+    // Stepping back from part way through a frame goes to the start of that frame.
     if (direction < 0 && current && this.time > current.time) return this.seek(current.time);
-    const index = (current ? stops.indexOf(current) : -1) + direction;
+    const index = (current ? current.index : -1) + direction;
     if (index < 0) return this.seek(0);
-    if (index >= stops.length) return this.seek(this.duration);
-    this.seek(stops[index].time);
+    if (index >= frames.length) return this.seek(this.duration);
+    this.seek(frames[index].time);
   }
 
   destroy(): void {

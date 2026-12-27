@@ -1,10 +1,12 @@
 package engine
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -136,91 +138,120 @@ func TestAWorldErrorFailsTheScenarioOnItsLine(t *testing.T) {
 	}
 }
 
-// A test runner reports a variable's change with the line after the one that
-// made it, or by itself when no line follows. It may send a line number beside
-// the JSON or leave it out.
-func TestRunnerEventsBecomeOneOrderedRecord(t *testing.T) {
-	catalog := embedded(t)
-	script, err := catalog.script("maze")
+// record runs a test runner's events and world calls through a scenario of
+// the first maze, and returns the lines_executed that the engine writes. A
+// line that starts with "@" is an event, and any other is a call.
+func record(t *testing.T, exitCode int, lines ...string) (string, Features) {
+	script, err := embedded(t).script("maze")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := script.invoke("start", "first-maze", []string{"move"}); err != nil {
+	if _, err := script.invoke("start", "first-maze", []string{"move", "turn_left", "can_move"}); err != nil {
 		t.Fatal(err)
 	}
-
 	features := noFeatures()
-	lines := []string{
-		"@launched\t0\t{\"features\":{\"tests\":[],\"programs\":[\"executed_lines\"]}}",
-		"@line\t3\t{\"depth\":0}",
-		"@line\t{\"line\":4,\"depth\":0,\"variables\":{\"steps\":\"2\"}}",
-		"@variables\t4\t{\"depth\":0,\"variables\":{\"total\":\"5\"}}",
-		"@stdout\t4\t{\"text\":\"hello\\n\"}",
-		"@error\t5\t{\"kind\":\"runtime\",\"message\":\"boom\",\"start_line\":5}",
-	}
 	for _, line := range lines {
-		if err := recordEvent(script, strings.Split(line, "\t"), &features); err != nil {
+		fields := strings.Split(line, "\t")
+		if strings.HasPrefix(line, "@") {
+			err = recordEvent(script, fields, &features)
+		} else {
+			number, _ := strconv.Atoi(fields[1])
+			_, err = script.invoke("call", fields[0], number, fields[2:])
+		}
+		if err != nil {
 			t.Fatal(err)
 		}
 	}
-	if _, err := script.invoke("call", "move", 4, []string{}); err != nil {
+	var finished struct {
+		LinesExecuted json.RawMessage `json:"lines_executed"`
+	}
+	if err := script.invokeInto(&finished, "finish", runEnd{ExitCode: exitCode, Stdout: "everything printed\n"}); err != nil {
 		t.Fatal(err)
 	}
+	return string(finished.LinesExecuted), features
+}
 
-	finished, err := script.invoke("finish", runEnd{ExitCode: 1})
-	if err != nil {
-		t.Fatal(err)
-	}
-	expected := `"events":[{"type":"line","line":3,"depth":0,"variables":{"steps":"2"}},{"type":"line","line":4,"depth":0,"variables":{"total":"5"}},{"type":"stdout","text":"hello\n","line":4},{"type":"error","error":{"kind":"runtime","message":"boom","start_line":5}},{"type":"call","line":4,"name":"move"`
-	if !strings.Contains(finished, expected) {
-		t.Errorf("unexpected record: %s", finished)
-	}
-	if len(features.Programs) != 1 || features.Programs[0] != "executed_lines" {
-		t.Errorf("unexpected features: %+v", features)
+func expectRecord(t *testing.T, got string, entries ...string) {
+	t.Helper()
+	if want := "[" + strings.Join(entries, ",") + "]"; got != want {
+		t.Errorf("unexpected record:\n%s\nwanted:\n%s", got, want)
 	}
 }
 
 // A test runner sends each event as fields with tabs between them, and says
-// which line made each change.
-func TestRunnerEventsAsFields(t *testing.T) {
-	catalog := embedded(t)
-	script, err := catalog.script("maze")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := script.invoke("start", "first-maze", []string{"move"}); err != nil {
-		t.Fatal(err)
-	}
-
-	features := noFeatures()
-	lines := []string{
+// which line made each change. The record has one entry for each run of a line.
+func TestTheRecordOfATracedRun(t *testing.T) {
+	got, features := record(t, 1,
 		"@launched\ttests.results_per_test\tprograms.stdout\tprograms.executed_lines",
 		"@line_started\t3",
 		"@variable_changed\t3\tname\t\"a\\tb\\\\\"",
 		"@line_started\t4",
+		"can_move\t4",
+		"move\t4",
 		"@stdout_written\t4\thello\\n",
 		"@stdout_written\t\tfrom nowhere",
-		"@variable_changed\t3\tsteps\t2",
-		"@error_raised\truntime\t4\tZeroDivisionError\tdivided by 0\tfile\tmain.rb\tstart_column\t7",
-		"@error_frame_added\t4\tmain.rb\twalk",
+		// Line 5 calls a function, whose lines are 1 and 2, and then sets a variable from what it returned.
+		"@line_started\t5",
+		"@line_started\t1",
+		"@variable_changed\t1\ttotal\t5",
+		"@line_started\t2",
+		"@variable_changed\t5\tsteps\t2",
+		"@line_started\t6",
+		"@error_raised\truntime\t6\tZeroDivisionError\tdivided by 0\tfile\tmain.rb\tstart_column\t7",
+		"@error_frame_added\t6\tmain.rb\twalk",
 		"@error_frame_added\t9\tmain.rb\t",
-		"@lines_stopped\t4",
-	}
-	for _, line := range lines {
-		if err := recordEvent(script, strings.Split(line, "\t"), &features); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	finished, err := script.invoke("finish", runEnd{ExitCode: 1})
-	if err != nil {
-		t.Fatal(err)
-	}
-	expected := `"events":[{"type":"line","line":3,"depth":0,"variables":{"name":"\"a\tb\\\"","steps":"2"}},{"type":"line","line":4,"depth":0},{"type":"stdout","text":"hello\n","line":4},{"type":"stdout","text":"from nowhere"},{"type":"error","error":{"file":"main.rb","kind":"runtime","message":"divided by 0","start_column":7,"start_line":4,"type":"ZeroDivisionError","stack":[{"file":"main.rb","function":"walk","line":4},{"file":"main.rb","line":9}]}},{"type":"lines_stopped","line":4}]`
-	if !strings.Contains(finished, expected) {
-		t.Errorf("unexpected record: %s", finished)
-	}
+	)
+	expectRecord(t, got,
+		`{"line":3,"events":[{"type":"variable_changed","name":"name","value":"\"a\tb\\\""}]}`,
+		`{"line":4,"events":[{"type":"call","name":"can_move","result":true},{"type":"call","name":"move","events":[{"type":"moved","row":1,"col":0}]},{"type":"stdout","text":"hello\n"},{"type":"stdout","text":"from nowhere"}]}`,
+		`{"line":5,"events":[]}`,
+		`{"line":1,"events":[{"type":"variable_changed","name":"total","value":"5"}]}`,
+		`{"line":2,"events":[]}`,
+		`{"line":5,"events":[{"type":"variable_changed","name":"steps","value":"2"}]}`,
+		`{"line":6,"events":[{"type":"error","error":{"file":"main.rb","kind":"runtime","message":"divided by 0","start_column":7,"start_line":6,"type":"ZeroDivisionError","stack":[{"file":"main.rb","function":"walk","line":6},{"file":"main.rb","line":9}]}}]}`,
+	)
 	if !slices.Equal(features.Tests, []string{"results_per_test"}) || !slices.Equal(features.Programs, []string{"stdout", "executed_lines"}) {
+		t.Errorf("unexpected features: %+v", features)
+	}
+}
+
+// A runner that doesn't report lines gets an entry for each world call. What
+// it printed arrives as one block at the end, with no line.
+func TestTheRecordOfARunWithNoLines(t *testing.T) {
+	got, _ := record(t, 0, "move\t3", "move\t3", "turn_left\t4")
+	expectRecord(t, got,
+		`{"line":3,"events":[{"type":"call","name":"move","events":[{"type":"moved","row":1,"col":0}]}]}`,
+		`{"line":3,"events":[{"type":"call","name":"move","events":[{"type":"moved","row":2,"col":0}]}]}`,
+		`{"line":4,"events":[{"type":"call","name":"turn_left","events":[{"type":"turned","degrees":-90,"direction":"right"}]},{"type":"stdout","text":"everything printed\n"}]}`,
+	)
+}
+
+// A syntax or compile error stays out of the list, because nothing ran.
+func TestAnErrorBeforeTheRunIsBesideTheList(t *testing.T) {
+	got, _ := record(t, 1, "@launched\tprograms.structured_errors", "@error_raised\tsyntax\t2\tSyntaxError\tunexpected end")
+	expectRecord(t, got, `{"line":null,"events":[{"type":"stdout","text":"everything printed\n"}]}`)
+}
+
+// The runners first sent each event as a JSON object, with each change on the
+// line after the one that made it, or by itself when no line follows. That
+// form gives the same record.
+func TestTheRecordFromTheEarlierEvents(t *testing.T) {
+	got, features := record(t, 1,
+		"@launched\t0\t{\"features\":{\"tests\":[],\"programs\":[\"executed_lines\"]}}",
+		"@line\t5\t{\"depth\":0}",
+		"@line\t{\"line\":1,\"depth\":1,\"variables\":{\"count\":\"2\"}}",
+		"@variables\t1\t{\"depth\":1,\"variables\":{\"total\":\"5\"}}",
+		"@line\t6\t{\"depth\":0,\"variables\":{\"steps\":\"2\"}}",
+		"@stdout\t6\t{\"text\":\"hello\\n\"}",
+		"@error\t6\t{\"kind\":\"runtime\",\"message\":\"boom\",\"start_line\":6}",
+	)
+	expectRecord(t, got,
+		`{"line":5,"events":[]}`,
+		`{"line":1,"events":[{"type":"variable_changed","name":"count","value":"2"},{"type":"variable_changed","name":"total","value":"5"}]}`,
+		`{"line":5,"events":[{"type":"variable_changed","name":"steps","value":"2"}]}`,
+		`{"line":6,"events":[{"type":"stdout","text":"hello\n"},{"type":"error","error":{"kind":"runtime","message":"boom","start_line":6}}]}`,
+	)
+	if !slices.Equal(features.Programs, []string{"executed_lines"}) {
 		t.Errorf("unexpected features: %+v", features)
 	}
 }

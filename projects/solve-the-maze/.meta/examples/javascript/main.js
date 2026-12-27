@@ -1,17 +1,17 @@
 function walk(steps) {
   for (let i = 0; i < steps; i++) {
-    move();
+    maze.move();
   }
 }
 
 walk(2);
-turnLeft();
+maze.turnLeft();
 walk(2);
-turnLeft();
+maze.turnLeft();
 walk(2);
-turnRight();
+maze.turnRight();
 walk(2);
-turnRight();
+maze.turnRight();
 walk(6);
-turnLeft();
+maze.turnLeft();
 walk(2);

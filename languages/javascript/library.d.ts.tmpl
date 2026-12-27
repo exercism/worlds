@@ -1,6 +1,9 @@
-// These functions are ready to use in your code.
+// These functions are ready to use in your code, as {{.World.Camel}}.{{(index .Functions 0).Name.Camel}}() and so on.
 {{define "type"}}{{if eq . "number"}}number{{else if eq . "boolean"}}boolean{{else if eq . "string"}}string{{else}}void{{end}}{{end -}}
-{{range .Functions}}
-// {{.Description}}
-declare function {{.Name.Camel}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name.Camel}}: {{template "type" $arg.Type}}{{end}}): {{template "type" .Returns}};
-{{end}}
+declare namespace {{.World.Camel}} {
+{{- range $index, $function := .Functions}}
+{{if $index}}
+{{end}}  // {{.Description}}
+  function {{.Name.Camel}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name.Camel}}: {{template "type" $arg.Type}}{{end}}): {{template "type" .Returns}};
+{{- end}}
+}

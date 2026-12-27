@@ -9,7 +9,7 @@ import { animators } from "./animators";
 import { runInBrowser } from "./browser-host";
 import { Editor, type EditorLanguage } from "./editor";
 import { renderMarkdown } from "./markdown";
-import { type Moment, outputAt, variablesAt } from "../core/timeline";
+import { type Frame, outputAt, variablesAt } from "../core/timeline";
 import { Player } from "./player";
 
 interface ProjectInfo {
@@ -262,8 +262,8 @@ function showScenario(index: number, autoplay: boolean): void {
   renderScenarios();
   player?.destroy();
   const scenario = shown[index];
-  const events = scenario.result?.events ?? [];
-  player = new Player($("stage"), animators[project.world], scenario.initial, events, project.tick, updateFromPlayer);
+  const lines = scenario.result?.lines_executed ?? [];
+  player = new Player($("stage"), animators[project.world], scenario.initial, lines, project.tick, updateFromPlayer);
   player.speed = Number($<HTMLSelectElement>("speed-select").value);
   if (autoplay) player.play();
 }
@@ -278,34 +278,29 @@ function updateFromPlayer(): void {
   scrubber.value = String(hasRun ? Math.round((player.time / player.duration) * 1000) : 0);
   $("play-button").innerHTML = player.playing ? PAUSE_ICON : player.finished && hasRun ? REPLAY_ICON : PLAY_ICON;
 
-  const stop = player.stop;
+  const frame = player.frame;
   const atEnd = !hasRun || player.finished;
   const onError = Boolean(scenario?.error || scenario?.line) && player.time >= errorTime(scenario!);
 
   if (file === "main") {
     if (result?.line) editor.showLine(result.line, true);
     else if (onError && scenario?.line) editor.showLine(scenario.line, true);
-    else if (stop && !atEnd) editor.showLine(stop.line);
+    else if (frame && !atEnd) editor.showLine(frame.line);
     else editor.showLine(0);
 
     if (!onError && hasRun) tooltipClosed = false;
     if (onError && scenario?.error?.start_line && !tooltipClosed && !running) showErrorTooltip(scenario.error);
     else editor.hideTooltip();
   }
-  renderStatus(stop, atEnd || onError);
-  renderInspector(stop);
+  renderStatus(frame, atEnd || onError);
+  renderInspector(frame);
 }
 
-// When the run reaches the scenario's error. An error has its place in the
-// record, so it gets its time like everything else. A syntax or compile error
-// has nothing before it, so it shows straight away.
+// When the run reaches the scenario's error. An error in the record shows once
+// its frame has played. A syntax or compile error has nothing before it, so it
+// shows straight away.
 function errorTime(scenario: ScenarioResult): number {
-  const moments = player!.timeline.moments;
-  for (let index = moments.length - 1; index >= 0; index--) {
-    const { event, time, end } = moments[index];
-    if (event.type === "error") return time;
-    if (event.type === "call" && event.error) return end;
-  }
+  if (player!.timeline.error) return player!.timeline.error.time;
   return scenario.error ? 0 : player!.duration;
 }
 
@@ -323,22 +318,21 @@ function where(line: number | undefined): string {
   return line ? `Line ${line}: ` : "";
 }
 
-// The calls to the world made at a stop: the stop itself when it is a call, or
-// the calls that follow a line before the next line starts.
-function callsAt(stop: Moment): string {
-  const moments = player!.timeline.moments;
-  const calls: string[] = [];
-  for (let index = stop.index; index < moments.length; index++) {
-    const { event } = moments[index];
-    if (index > stop.index && (stop.event.type === "call" || event.type === "line" || event.type === "error")) break;
-    if (event.type !== "call") continue;
-    const reply = event.result ? ` returned <code>${escapeHtml(event.result)}</code>` : "";
-    calls.push(`<code>${escapeHtml(event.name)}</code>${reply}`);
+// What a frame did, in words: its call to the world and the variables it set.
+function describe(frame: Frame): string {
+  const parts: string[] = [];
+  for (const event of frame.events) {
+    if (event.type === "call") {
+      const reply = event.result === undefined ? "" : ` returned <code>${escapeHtml(event.result)}</code>`;
+      parts.push(`<code>${escapeHtml(event.name)}</code>${reply}`);
+    } else if (event.type === "variable_changed") {
+      parts.push(`<code>${escapeHtml(event.name)}</code> is now <code>${escapeHtml(event.value)}</code>`);
+    }
   }
-  return calls.join(", ");
+  return parts.join(", ");
 }
 
-function renderStatus(stop: Moment | null, showVerdict: boolean): void {
+function renderStatus(frame: Frame | null, showVerdict: boolean): void {
   const status = $("status");
   const scenario = shown[current];
   const ran = scenario.result;
@@ -352,9 +346,10 @@ function renderStatus(stop: Moment | null, showVerdict: boolean): void {
     const label = { pass: "Passed", fail: "Failed", error: "Error" }[ran.status];
     status.className = `status ${ran.status}`;
     status.innerHTML = `<span class="badge">${label}</span><span>${where(ran.line)}${escapeHtml(ran.message)}</span>`;
-  } else if (stop) {
+  } else if (frame) {
     status.className = "status";
-    status.innerHTML = `<span class="badge">Line ${stop.line}</span><span>${callsAt(stop)}</span>`;
+    const badge = frame.line ? `<span class="badge">Line ${frame.line}</span>` : "";
+    status.innerHTML = `${badge}<span>${describe(frame)}</span>`;
   } else {
     status.className = "status";
     status.textContent = ran ? "Press play to watch the run." : scenario.description;
@@ -363,13 +358,13 @@ function renderStatus(stop: Moment | null, showVerdict: boolean): void {
 
 // Under the editor: what the code has printed by now, and, for a language
 // whose test runner reports each line, the variables at this point in the run.
-function renderInspector(stop: Moment | null): void {
+function renderInspector(frame: Frame | null): void {
   const ran = shown[current]?.result;
   const traced = Boolean(result?.features.programs.includes("executed_lines"));
   $("variables-panel").hidden = !traced;
 
   if (traced && player) {
-    const { values, changed } = variablesAt(player.timeline, player.finished ? lastStop() : stop);
+    const { values, changed } = variablesAt(player.timeline, player.finished ? lastFrame() : frame);
     const names = Object.keys(values);
     $("variables").innerHTML = names.length
       ? names.map((name) => `<div class="variable ${changed.includes(name) ? "changed" : ""}"><code>${escapeHtml(name)}</code><code>${escapeHtml(values[name])}</code></div>`).join("")
@@ -390,9 +385,9 @@ function renderInspector(stop: Moment | null): void {
   output.scrollTop = output.scrollHeight;
 }
 
-function lastStop(): Moment | null {
-  const stops = player!.timeline.stops;
-  return stops[stops.length - 1] ?? null;
+function lastFrame(): Frame | null {
+  const frames = player!.timeline.frames;
+  return frames[frames.length - 1] ?? null;
 }
 
 async function runCode(): Promise<RunResult> {

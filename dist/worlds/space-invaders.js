@@ -76,92 +76,104 @@ var Bundle = (() => {
       __publicField(this, "offered", offered);
       __publicField(this, "initial");
       __publicField(this, "rules");
-      __publicField(this, "events", []);
+      __publicField(this, "lines", []);
+      // The run of a line that is going on now.
+      __publicField(this, "current", null);
+      // True while a test runner is reporting each line as it starts.
+      __publicField(this, "traced", false);
       __publicField(this, "calls", 0);
       __publicField(this, "over", false);
-      // The last line seen at each depth, which is the line that made the changes
-      // reported with the next line at that depth.
-      __publicField(this, "lastLines", []);
+      __publicField(this, "printed", false);
+      __publicField(this, "failedCall", null);
+      // Every error a test runner reported, in order.
+      __publicField(this, "errors", []);
+      // For the earlier form of a runner's events: the last line seen at each depth.
+      __publicField(this, "earlierLines", []);
       var _a;
       this.rules = world2.create(scenario.setup, seededHost((_a = scenario.seed) != null ? _a : seedFrom(scenario.slug)));
       this.initial = this.rules.initial();
     }
     call(name, line, rawArgs) {
       if (this.over) return { status: "error", value: "run_over" };
-      const outcome = this.outcome(name, rawArgs);
+      const { outcome, args } = this.outcome(name, rawArgs);
       this.calls += 1;
-      const result = outcome.result === void 0 ? "" : String(outcome.result);
-      const event = { type: "call", line, name };
-      if (rawArgs.length > 0) event.args = rawArgs;
-      if (result !== "") event.result = result;
+      const event = { type: "call", name };
+      if (args.length > 0) event.args = args;
+      if (outcome.result !== void 0) event.result = outcome.result;
       if (outcome.events && outcome.events.length > 0) event.events = outcome.events;
-      if (outcome.error) event.error = outcome.error;
       if (outcome.done) event.done = true;
-      this.events.push(event);
+      const entry = this.traced ? this.entryFor(line || null) : this.startEntry(line || null);
+      entry.events.push(event);
       if (outcome.error) {
         this.over = true;
+        this.failedCall = { kind: "world", message: outcome.error.message, start_line: line || null };
+        entry.events.push({ type: "error", error: this.failedCall });
         return { status: "error", value: outcome.error.code };
       }
       if (outcome.done) {
         this.over = true;
         return { status: "done", value: "" };
       }
-      return { status: "ok", value: result };
+      return { status: "ok", value: outcome.result === void 0 ? "" : String(outcome.result) };
     }
-    // Records something a test runner reported: a line, a print or an error.
-    // line is the position a runner sent beside the data, for one that does.
+    // A line is about to run.
+    lineStarted(line) {
+      this.traced = true;
+      this.startEntry(line);
+    }
+    // A line set a variable. When the line isn't the one running now, it is one
+    // that called a function and has carried on, so it gets a new entry.
+    variableChanged(line, name, value) {
+      this.entryFor(line).events.push({ type: "variable_changed", name, value });
+    }
+    stdoutWritten(line, text) {
+      this.printed = true;
+      this.entryFor(line).events.push({ type: "stdout", text });
+    }
+    // A syntax or compile error stops the program before any of it runs, so it stays out of the list.
+    errorRaised(error) {
+      this.errors.push(error);
+      if (error.kind !== "syntax" && error.kind !== "compile") this.entryFor(error.start_line).events.push({ type: "error", error });
+    }
+    // Adds one place to the stack of the last error, innermost first.
+    errorFrameAdded(frame) {
+      var _a;
+      const error = this.errors[this.errors.length - 1];
+      if (error) error.stack = [...(_a = error.stack) != null ? _a : [], frame];
+    }
+    linesStopped(line) {
+      this.entryFor(line).events.push({ type: "lines_stopped" });
+      this.traced = false;
+    }
+    // Records an event that a test runner sent down the pipe. line is 0 when the event has none.
     record(type, line, data) {
-      var _a, _b, _c, _d;
-      const position = typeof data.line === "number" ? data.line : line;
+      var _a;
       switch (type) {
-        case "line":
-          if (position) this.recordLine(position, Number((_a = data.depth) != null ? _a : 0), data.variables);
-          break;
-        // A runner that sees what a call's last line changed sends it on its own, because no later line of that call can carry it.
-        case "variables":
-          if (data.variables) this.changed(Number((_b = data.depth) != null ? _b : 0), data.variables);
-          break;
-        // The events below come from a runner that sends fields. It says which line made each change, and sends no depth.
         case "line_started":
-          if (position) this.events.push({ type: "line", line: position, depth: 0 });
+          if (line) this.lineStarted(line);
           break;
         case "variable_changed":
-          for (let index = this.events.length - 1; index >= 0; index--) {
-            const event = this.events[index];
-            if (event.type !== "line" || event.line !== position) continue;
-            event.variables = __spreadProps(__spreadValues({}, event.variables), { [String(data.name)]: String(data.value) });
-            break;
-          }
+          if (line) this.variableChanged(line, String(data.name), String(data.value));
           break;
-        case "error_frame": {
-          const last = this.events[this.events.length - 1];
-          if (last && last.type === "error") last.error.stack = [...(_c = last.error.stack) != null ? _c : [], data];
+        case "stdout_written":
+          this.stdoutWritten(line || null, String((_a = data.text) != null ? _a : ""));
           break;
-        }
-        case "stdout":
-          this.events.push(__spreadValues({ type: "stdout", text: String((_d = data.text) != null ? _d : "") }, position ? { line: position } : {}));
+        case "error_raised":
+          this.errorRaised(__spreadProps(__spreadValues({}, data), { start_line: typeof data.start_line === "number" ? data.start_line : null }));
           break;
-        case "error": {
-          const start = typeof data.start_line === "number" ? data.start_line : line;
-          this.events.push({ type: "error", error: __spreadProps(__spreadValues({}, data), { start_line: start || null }) });
+        case "error_frame_added":
+          this.errorFrameAdded(data);
           break;
-        }
         case "lines_stopped":
-          this.events.push({ type: "lines_stopped", line: position != null ? position : 0 });
+          this.linesStopped(line || null);
           break;
+        default:
+          this.recordEarlier(type, typeof data.line === "number" ? data.line : line, data);
       }
-    }
-    // Adds variables to the last line at a depth, for a host that sees a change
-    // before the next line starts.
-    changed(depth, variables) {
-      const maker = this.lastLines[depth];
-      if (maker) maker.variables = __spreadValues(__spreadValues({}, maker.variables), variables);
     }
     finish(end) {
       var _a;
-      if (end.stdout && !this.events.some((event) => event.type === "stdout")) {
-        this.events.push({ type: "stdout", text: end.stdout });
-      }
+      if (end.stdout && !this.printed) this.stdoutWritten(null, end.stdout);
       const result = {
         slug: this.scenario.slug,
         name: this.scenario.name,
@@ -169,16 +181,15 @@ var Bundle = (() => {
         status: "pass",
         message: "",
         initial: this.initial,
-        events: this.events,
+        lines_executed: this.lines,
         exit_code: end.exitCode
       };
       if (end.stderr) result.stderr = end.stderr;
-      const lastCall = this.lastCall();
-      const reported = this.events.find((event) => event.type === "error");
-      if (lastCall && lastCall.error) {
+      const reported = this.errors[0];
+      if (this.failedCall) {
         result.status = "fail";
-        result.message = lastCall.error.message;
-        result.error = { kind: "world", message: lastCall.error.message, start_line: lastCall.line };
+        result.message = this.failedCall.message;
+        result.error = this.failedCall;
       } else if (end.timedOut) {
         result.status = "error";
         result.timed_out = true;
@@ -187,10 +198,10 @@ var Bundle = (() => {
       } else if (end.exitCode !== 0) {
         result.status = "error";
         result.message = "Your code stopped with an error.";
-        if (reported && reported.type === "error") {
-          result.error = reported.error;
-          if (reported.error.kind === "syntax") result.message = "Your code has a syntax error.";
-          if (reported.error.kind === "compile") result.message = "Your code didn't build.";
+        if (reported) {
+          result.error = reported;
+          if (reported.kind === "syntax") result.message = "Your code has a syntax error.";
+          if (reported.kind === "compile") result.message = "Your code didn't build.";
         } else if (end.guessedLine) {
           result.line = end.guessedLine;
         }
@@ -207,45 +218,70 @@ var Bundle = (() => {
       if (result.error && result.error.start_line) result.line = result.error.start_line;
       return result;
     }
-    // A runner reports a variable's change with the line after the one that made
-    // it. The change is moved back, so each line holds what it changed.
-    recordLine(line, depth, variables) {
-      this.lastLines.length = Math.min(this.lastLines.length, depth + 1);
-      const event = { type: "line", line, depth };
-      const maker = this.lastLines[depth];
-      if (variables && maker) maker.variables = __spreadValues(__spreadValues({}, maker.variables), variables);
-      else if (variables) event.variables = variables;
-      this.lastLines[depth] = event;
-      this.events.push(event);
+    // An event joins the entry for the line that is running. An event from
+    // another line starts a new entry for that line.
+    entryFor(line) {
+      if (this.current && (line === null || this.current.line === line)) return this.current;
+      return this.startEntry(line);
     }
+    startEntry(line) {
+      this.current = { line, events: [] };
+      this.lines.push(this.current);
+      return this.current;
+    }
+    // A runner sends a timeout with no message, because the words are the same for every language.
     timeout(message) {
-      for (const event of this.events) {
-        if (event.type === "error" && event.error.kind === "timeout") {
-          event.error.message = message;
-          return event.error;
-        }
+      let error = this.errors.find((candidate) => candidate.kind === "timeout");
+      if (!error) {
+        error = { kind: "timeout", message, start_line: null };
+        this.errorRaised(error);
       }
-      const error = { kind: "timeout", message, start_line: null };
-      this.events.push({ type: "error", error });
+      error.message = message;
       return error;
     }
-    lastCall() {
-      for (let index = this.events.length - 1; index >= 0; index--) {
-        const event = this.events[index];
-        if (event.type === "call") return event;
+    // The runners first sent each event as a JSON object, with a depth on each
+    // line and each change on the line after the one that made it. This turns
+    // that form into the same record.
+    recordEarlier(type, line, data) {
+      var _a, _b, _c;
+      const depth = Number((_a = data.depth) != null ? _a : 0);
+      const variables = Object.entries((_b = data.variables) != null ? _b : {});
+      switch (type) {
+        case "line": {
+          if (!line) break;
+          this.earlierLines.length = Math.min(this.earlierLines.length, depth + 1);
+          const maker = this.earlierLines[depth];
+          if (maker !== void 0) for (const [name, value] of variables) this.variableChanged(maker, name, value);
+          this.lineStarted(line);
+          if (maker === void 0) for (const [name, value] of variables) this.variableChanged(line, name, value);
+          this.earlierLines[depth] = line;
+          break;
+        }
+        case "variables": {
+          const maker = this.earlierLines[depth];
+          if (maker !== void 0) for (const [name, value] of variables) this.variableChanged(maker, name, value);
+          break;
+        }
+        case "stdout":
+          this.stdoutWritten(line || null, String((_c = data.text) != null ? _c : ""));
+          break;
+        case "error": {
+          const start = typeof data.start_line === "number" ? data.start_line : line;
+          this.errorRaised(__spreadProps(__spreadValues({}, data), { start_line: start || null }));
+          break;
+        }
       }
-      return void 0;
     }
     outcome(name, rawArgs) {
       if (this.calls >= MAX_CALLS) {
-        return fail("too_many_calls", `Your code made more than ${MAX_CALLS} calls, so the run was stopped.`);
+        return { outcome: fail("too_many_calls", `Your code made more than ${MAX_CALLS} calls, so the run was stopped.`), args: rawArgs };
       }
       const spec = this.world.functions.find((candidate) => candidate.name === name);
       if (!spec || this.offered.indexOf(name) === -1) {
-        return fail("unknown_function", `This project has no function called ${name}.`);
+        return { outcome: fail("unknown_function", `This project has no function called ${name}.`), args: rawArgs };
       }
       if (rawArgs.length !== spec.args.length) {
-        return fail("wrong_arguments", `${name} takes ${spec.args.length} arguments, and it was given ${rawArgs.length}.`);
+        return { outcome: fail("wrong_arguments", `${name} takes ${spec.args.length} arguments, and it was given ${rawArgs.length}.`), args: rawArgs };
       }
       const args = rawArgs.map((raw, index) => {
         const type = spec.args[index].type;
@@ -253,7 +289,7 @@ var Bundle = (() => {
         if (type === "boolean") return raw === "true";
         return raw;
       });
-      return this.rules.call(name, args);
+      return { outcome: this.rules.call(name, args), args };
     }
   };
   function startSession(world2, scenarioSlug, offered) {
