@@ -29,5 +29,6 @@ The runner's `stdout-per-line` branch, https://github.com/iHiD/bash-test-runner/
 
 `echo` and `printf` are builtins, so a file named in `BASH_ENV` defines functions with those names in their place, and `BASH_LINENO` gives the line.
 Each function checks whether its output is still the program's output, so a print into a pipe, a file or `$(...)` runs the builtin as before.
-When the output and the error output are the same file, as in a terminal, a print redirected to the error output is sent too. The engine gives them separate pipes.
+When the output and the error output are the same file, as in a terminal, a print redirected to the error output is sent too.
+The engine gives them separate pipes.
 The output of other commands, such as `cat`, still goes to the program's output.
