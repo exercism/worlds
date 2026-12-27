@@ -403,9 +403,9 @@ func tidy(output, dir string) string {
 
 // errorLine finds the first line of the student's file named in an error message,
 // in any of the forms main.rb:5, Program.cs(5,2), "main.sh: line 5", "Program.cs:line 5"
-// and OCaml's File "main.ml", line 5.
+// OCaml's File "main.ml", line 5 and abaplint's zcl_main.clas.abap[5, 2].
 func errorLine(language *Language, output string) int {
-	pattern := regexp.MustCompile(regexp.QuoteMeta(language.Main) + `(?::line |: line |", line |:|\()(\d+)`)
+	pattern := regexp.MustCompile(regexp.QuoteMeta(language.Main) + `(?::line |: line |", line |:|\(|\[)(\d+)`)
 	if match := pattern.FindStringSubmatch(output); match != nil {
 		line, _ := strconv.Atoi(match[1])
 		return line

@@ -1,0 +1,14 @@
+{
+  "title": "ABAP",
+  "main": "zcl_main.clas.abap",
+  "test_runner": true,
+  "library": {
+    "template": "library.clas.abap.tmpl",
+    "file": "zcl_{{.World}}.clas.abap"
+  },
+  "starter": "zcl_main.clas.abap.tmpl",
+  "editor": {
+    "keywords": "CLASS ENDCLASS DEFINITION IMPLEMENTATION PUBLIC PRIVATE PROTECTED SECTION FINAL CREATE INTERFACES METHODS METHOD ENDMETHOD IMPORTING RETURNING VALUE TYPE DATA IF ELSEIF ELSE ENDIF WHILE ENDWHILE DO TIMES ENDDO LOOP AT INTO ENDLOOP CASE WHEN ENDCASE EXIT CONTINUE RETURN AND OR NOT IS INITIAL abap_true abap_false",
+    "comment": "\""
+  }
+}

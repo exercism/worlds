@@ -1,0 +1,25 @@
+{{define "type"}}{{if eq . "number"}}i{{else if eq . "boolean"}}abap_bool{{else}}string{{end}}{{end -}}
+{{define "arg"}}{{if eq .Type "boolean"}}{ COND string( WHEN {{.Name}} = abap_true THEN `true` ELSE `false` ) }{{else}}{ {{.Name}} }{{end}}{{end -}}
+{{define "call"}}zcl_interop=>exec( name = `{{.Name}}`{{if .Args}} args = |{{range $i, $arg := .Args}}{{if $i}}\t{{end}}{{template "arg" $arg}}{{end}}|{{end}} ){{end -}}
+CLASS zcl_{{.World}} DEFINITION PUBLIC FINAL CREATE PRIVATE.
+  PUBLIC SECTION.
+{{- range .Functions}}
+    "! {{.Description}}
+    CLASS-METHODS {{.Name}}
+{{- if .Args}}
+      IMPORTING{{range .Args}} {{.Name}} TYPE {{template "type" .Type}}{{end}}
+{{- end}}
+{{- if .Returns}}
+      RETURNING VALUE(result) TYPE {{template "type" .Returns}}
+{{- end}}.
+{{- end}}
+ENDCLASS.
+
+CLASS zcl_{{.World}} IMPLEMENTATION.
+{{- range $i, $function := .Functions}}
+{{if $i}}
+{{end}}  METHOD {{.Name}}.
+    {{if eq .Returns "boolean"}}result = xsdbool( {{template "call" .}} = `true` ).{{else if .Returns}}result = {{template "call" .}}.{{else}}{{template "call" .}}.{{end}}
+  ENDMETHOD.
+{{- end}}
+ENDCLASS.
