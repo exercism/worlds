@@ -1,0 +1,35 @@
+{{define "type"}}{{if eq . "string"}}const char *{{else if .}}int{{else}}void{{end}}{{end -}}
+{{define "space"}}{{if ne . "string"}} {{end}}{{end -}}
+// Each function follows the standard calling convention, so call one with bl.
+// Arguments go in x0 to x7, and a result comes back in x0.
+// A number uses the 32-bit half of its register, such as w0.
+// A boolean is 1 for true and 0 for false.
+// A call may change x0 to x18 and x30. It keeps x19 to x29 and sp.
+
+#include <stdlib.h>
+#include <string.h>
+
+#include "interop.h"
+
+// The return address is in the code that made the call, and interop.c finds its line.
+#define CALLER __builtin_return_address(0)
+{{range .Functions}}
+// bl {{.Name}}
+{{- range $i, $arg := .Args}}
+// {{if eq $arg.Type "string"}}x{{else}}w{{end}}{{$i}}: {{$arg.Name}}, a {{$arg.Type}}{{if eq $arg.Type "string"}} that ends with a zero byte{{end}}
+{{- end}}
+{{- if .Returns}}
+// Returns a {{.Returns}} in {{if eq .Returns "string"}}x0, which lasts until the next call{{else}}w0{{end}}.
+{{- end}}
+__attribute__((noinline)) {{template "type" .Returns}}{{template "space" .Returns}}{{.Name}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{template "type" $arg.Type}}{{template "space" $arg.Type}}{{$arg.Name}}{{end}}{{if not .Args}}void{{end}})
+{
+   {{if .Returns}}const char *reply = {{end}}exec_interop("{{.Name}}", CALLER, "{{range .Args}}\t{{if eq .Type "number"}}%d{{else}}%s{{end}}{{end}}"{{range .Args}}, {{if eq .Type "boolean"}}{{.Name}} ? "true" : "false"{{else}}{{.Name}}{{end}}{{end}});
+{{- if eq .Returns "number"}}
+   return atoi(reply);
+{{- else if eq .Returns "boolean"}}
+   return strcmp(reply, "true") == 0;
+{{- else if .Returns}}
+   return reply;
+{{- end}}
+}
+{{end -}}

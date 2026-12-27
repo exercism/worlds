@@ -1,0 +1,15 @@
+{
+  "title": "Arm64 Assembly",
+  "main": "main.s",
+  "test_runner": true,
+  "library": {
+    "template": "library.c.tmpl",
+    "file": "{{.World}}.c"
+  },
+  "starter": "main.s.tmpl",
+  "editor": {
+    "keywords": "mov movz movk mvn add adds sub subs mul madd msub udiv sdiv neg and ands orr eor lsl lsr asr cmp cmn tst b bl br blr ret cbz cbnz tbz tbnz beq bne blt ble bgt bge blo bls bhi bhs bcc bcs bmi bpl eq ne lt le gt ge lo ls hi hs cc cs mi pl ldr ldrb ldrh ldrsw ldrsb str strb strh ldp stp adr adrp csel cset csinc cinc svc nop text data rodata bss section globl global macro endm string asciz ascii byte hword word quad align equ",
+    "comment": "//",
+    "indent": "        "
+  }
+}
