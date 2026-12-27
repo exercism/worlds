@@ -1,0 +1,16 @@
+{
+  "title": "Harbour",
+  "main": "main.prg",
+  "test_runner": true,
+  "library": {
+    "template": "library.prg.tmpl",
+    "file": "{{.World}}.prg"
+  },
+  "starter": "main.prg.tmpl",
+  "error_line": "Called from \\w+\\(([1-9]\\d*)\\)",
+  "editor": {
+    "keywords": "procedure function return local static private public memvar field if elseif else endif iif do while enddo for to step next each in descend exit loop switch case otherwise endswitch endcase begin sequence recover using always end break with object endwith request announce init nil and or not",
+    "comment": "//",
+    "indent": "   "
+  }
+}

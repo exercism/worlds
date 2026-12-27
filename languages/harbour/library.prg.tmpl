@@ -1,0 +1,16 @@
+{{define "call"}}ExecInterop("{{.Name}}", ProcLine(1){{if .Args}}, { {{- range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name.Camel}}{{end -}} }{{end}}){{end -}}
+// Each function passes ProcLine(1), which is the line of the code that called it.
+{{range .Functions}}
+// {{.Description}}
+function {{.Name.Pascal}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name.Camel}}{{end}})
+{{- if eq .Returns "number"}}
+return Val({{template "call" .}})
+{{- else if eq .Returns "boolean"}}
+return {{template "call" .}} == "true"
+{{- else if .Returns}}
+return {{template "call" .}}
+{{- else}}
+   {{template "call" .}}
+return nil
+{{- end}}
+{{end -}}
