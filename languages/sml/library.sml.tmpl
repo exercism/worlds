@@ -1,0 +1,14 @@
+{{define "type"}}{{if eq . "number"}}int{{else if eq . "boolean"}}bool{{else}}string{{end}}{{end -}}
+{{define "arg"}}{{if eq .Type "number"}}Interop.fromInt {{.Name.Camel}}{{else if eq .Type "boolean"}}Bool.toString {{.Name.Camel}}{{else}}{{.Name.Camel}}{{end}}{{end -}}
+use "interop.sml";
+
+structure {{.World.Pascal}} = struct
+{{- range $i, $function := .Functions}}{{if $i}}
+{{end}}
+  (* {{.Description}} *)
+  fun {{.Name.Camel}} {{if .Args}}{{range .Args}}({{.Name.Camel}} : {{template "type" .Type}}) {{end}}{{else}}() {{end -}}
+  = {{if eq .Returns "number"}}valOf (Int.fromString ({{else if not .Returns}}ignore ({{end -}}
+  Interop.exec "{{.Name}}" [{{range $j, $arg := .Args}}{{if $j}}, {{end}}{{template "arg" $arg}}{{end}}]
+  {{- if eq .Returns "boolean"}} = "true"{{else if eq .Returns "string"}}{{else if eq .Returns "number"}})){{else}}){{end}}
+{{- end}}
+end

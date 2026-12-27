@@ -1,0 +1,14 @@
+{
+  "title": "Standard ML",
+  "main": "main.sml",
+  "test_runner": true,
+  "library": {
+    "template": "library.sml.tmpl",
+    "file": "{{.World}}.sml"
+  },
+  "starter": "main.sml.tmpl",
+  "editor": {
+    "keywords": "val fun fn let local in end if then else andalso orelse case of while do open structure struct signature sig functor datatype type exception raise handle rec and as op infix infixr nonfix true false not",
+    "comment": "(*"
+  }
+}

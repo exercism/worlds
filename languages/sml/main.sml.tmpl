@@ -1,0 +1,10 @@
+open {{.World.Pascal}}
+
+(* Write your solution here. *)
+val () = (
+{{- range $i, $function := .Stub}}{{if $i}};{{end}}
+  {{.Name.Camel}} ()
+{{- else}}
+  ()
+{{- end}}
+)
