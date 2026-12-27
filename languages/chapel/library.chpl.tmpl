@@ -1,0 +1,15 @@
+{{define "type"}}{{if eq . "number"}}int{{else if eq . "boolean"}}bool{{else}}string{{end}}{{end -}}
+{{define "call"}}Interop.exec("{{.Name}}", __primitive("_get_user_line"){{range .Args}}, {{.Name.Camel}}:string{{end}}){{end -}}
+module {{.World.Pascal}} {
+  import Interop;
+
+  // The pragma gives each function a hidden argument with the line of the code that calls it.
+  // The compiler obeys the pragma in a user's module only on an inline function.
+{{range .Functions}}
+  // {{.Description}}
+  pragma "insert line file info"
+  inline proc {{.Name.Camel}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name.Camel}}: {{template "type" $arg.Type}}{{end}}){{if .Returns}}: {{template "type" .Returns}}{{end}} {
+    {{if eq .Returns "number"}}return {{template "call" .}}:int;{{else if eq .Returns "boolean"}}return {{template "call" .}} == "true";{{else if .Returns}}return {{template "call" .}};{{else}}{{template "call" .}};{{end}}
+  }
+{{end -}}
+}

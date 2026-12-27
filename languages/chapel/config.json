@@ -1,0 +1,14 @@
+{
+  "title": "Chapel",
+  "main": "main.chpl",
+  "test_runner": true,
+  "library": {
+    "template": "library.chpl.tmpl",
+    "file": "{{.World.Pascal}}.chpl"
+  },
+  "starter": "main.chpl.tmpl",
+  "editor": {
+    "keywords": "use import module proc iter var const param config type record class new for forall coforall in while do if then else select when otherwise return yield break continue true false nil try catch throw throws begin cobegin on int bool string real writeln",
+    "comment": "//"
+  }
+}
