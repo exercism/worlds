@@ -1,0 +1,15 @@
+# Import this file to call the world's functions.
+# Each function has a twin that ends in "At" and takes the line of the call.
+# The build writes the twin in place of each call in your code, so every call carries its line.
+Interop ~ "interop.ua"
+{{define "arg"}}{{if eq .Type "number"}}°⋕{{else if eq .Type "boolean"}}°□⊏⊙{"false" "true"}{{else}}∘{{end}}{{end -}}
+{{define "args"}}{{if eq (len .Args) 0}}[]{{else if eq (len .Args) 1}}{ {{- template "arg" (index .Args 0) -}} }{{else}}{⊃({{range $i, $arg := .Args}}{{if $i}}|{{end}}{{range $j, $skip := $.Args}}{{if lt $j $i}}⋅{{end}}{{end}}{{template "arg" $arg}}{{end}})}{{end}}{{end -}}
+{{define "call"}}Interop~Exec "{{.Name}}" ⊙{{template "args" .}}{{end -}}
+{{range .Functions}}
+# {{.Description}}
+{{- if .Args}}
+# It takes{{range $i, $arg := .Args}}{{if $i}},{{end}} {{$arg.Name}}{{end}}.
+{{- end}}
+{{.Name.Pascal}}At ← {{if eq .Returns "number"}}⋕{{else if eq .Returns "boolean"}}≍"true" {{else if .Returns}}{{else}}◌{{end}}{{template "call" .}}
+{{.Name.Pascal}} ← ({{.Name.Pascal}}At 0)
+{{end -}}

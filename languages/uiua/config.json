@@ -1,0 +1,15 @@
+{
+  "title": "Uiua",
+  "main": "main.ua",
+  "test_runner": true,
+  "library": {
+    "template": "library.ua.tmpl",
+    "file": "{{.World}}.ua"
+  },
+  "starter": "main.ua.tmpl",
+  "error_line": "(?s)Error: .*?\\bmain\\.ua:(\\d+):",
+  "editor": {
+    "keywords": "repeat do switch try each rows table fold reduce scan dip gap both fork bracket on by pop dup flip not",
+    "comment": "#"
+  }
+}
