@@ -1,0 +1,8 @@
+advance : Nat ->{SpaceInvaders} ()
+advance steps =
+  repeat steps do moveRight
+  shoot
+
+main : '{IO, Exception} ()
+main = do SpaceInvaders.run do
+  List.foreach advance [1, 2, 3, 3]

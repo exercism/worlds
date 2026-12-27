@@ -1,0 +1,16 @@
+walk : Nat ->{Maze} ()
+walk steps = repeat steps do move
+
+main : '{IO, Exception} ()
+main = do Maze.run do
+  walk 2
+  turnLeft
+  walk 2
+  turnLeft
+  walk 2
+  turnRight
+  walk 2
+  turnRight
+  walk 6
+  turnLeft
+  walk 2

@@ -1,0 +1,35 @@
+-- Each of the world's functions is a request of this ability, so a program names it with no brackets, as in `move`.
+-- `atLine` gives the next request the line of the program that makes it.
+-- The build writes it in front of each request in main.u, so every call carries its line.
+ability SpaceInvaders where
+  moveLeft : ()
+  moveRight : ()
+  shoot : ()
+  isAlienAbove : Boolean
+  atLine : Nat -> ()
+
+-- Runs a program in the world: it passes each request to the engine and gives the program the reply.
+-- When the scenario is complete, or a request fails, the rest of the program is dropped.
+SpaceInvaders.run : '{g, SpaceInvaders} a ->{g, IO, Exception} ()
+SpaceInvaders.run program =
+  interopPipes = Interop.connect()
+  go interopLine = cases
+    { _ } -> ()
+    { SpaceInvaders.atLine next -> resume } -> handle resume() with go next
+    { SpaceInvaders.moveLeft -> resume } ->
+      match Interop.exec interopPipes "move_left" interopLine [] with
+        Some _ -> handle resume () with go 0
+        None -> ()
+    { SpaceInvaders.moveRight -> resume } ->
+      match Interop.exec interopPipes "move_right" interopLine [] with
+        Some _ -> handle resume () with go 0
+        None -> ()
+    { SpaceInvaders.shoot -> resume } ->
+      match Interop.exec interopPipes "shoot" interopLine [] with
+        Some _ -> handle resume () with go 0
+        None -> ()
+    { SpaceInvaders.isAlienAbove -> resume } ->
+      match Interop.exec interopPipes "is_alien_above" interopLine [] with
+        Some value -> handle resume (value == "true") with go 0
+        None -> ()
+  handle program() with go 0

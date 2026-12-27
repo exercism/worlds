@@ -1,0 +1,11 @@
+shootColumn : '{SpaceInvaders} ()
+shootColumn = do
+  when isAlienAbove do
+    shoot
+    shootColumn()
+
+main : '{IO, Exception} ()
+main = do SpaceInvaders.run do
+  forever do
+    shootColumn()
+    moveRight

@@ -1,0 +1,15 @@
+{
+  "title": "Unison",
+  "main": "main.u",
+  "test_runner": true,
+  "library": {
+    "template": "Library.u.tmpl",
+    "file": "{{.World.Camel}}.u"
+  },
+  "starter": "main.u.tmpl",
+  "error_line": "(?m)^ +(\\d+) \\| ",
+  "editor": {
+    "keywords": "ability structural unique type where handle with cases match if then else do let use namespace forall true false",
+    "comment": "--"
+  }
+}

@@ -1,0 +1,8 @@
+main : '{IO, Exception} ()
+main = do {{.World.Pascal}}.run do
+  -- Write your solution here.
+{{- range .Stub}}
+  {{.Name.Camel}}
+{{- else}}
+  ()
+{{- end}}

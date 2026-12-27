@@ -1,0 +1,14 @@
+turn : '{Maze} ()
+turn = do
+  if canTurnLeft then turnLeft
+  else if canMove then () -- Keep going straight.
+  else if canTurnRight then turnRight
+  else
+    turnLeft
+    turnLeft
+
+main : '{IO, Exception} ()
+main = do Maze.run do
+  forever do
+    turn()
+    move

@@ -1,0 +1,27 @@
+{{define "type"}}{{if eq . "number"}}Int{{else if eq . "boolean"}}Boolean{{else if .}}Text{{else}}(){{end}}{{end -}}
+{{define "arg"}}{{if eq .Type "number"}}Int.toText {{.Name.Camel}}{{else if eq .Type "boolean"}}if {{.Name.Camel}} then "true" else "false"{{else}}{{.Name.Camel}}{{end}}{{end -}}
+{{$world := .World.Pascal -}}
+-- Each of the world's functions is a request of this ability, so a program names it with no brackets, as in `move`.
+-- `atLine` gives the next request the line of the program that makes it.
+-- The build writes it in front of each request in main.u, so every call carries its line.
+ability {{$world}} where
+{{- range .Functions}}
+  {{.Name.Camel}} : {{range .Args}}{{template "type" .Type}} -> {{end}}{{template "type" .Returns}}
+{{- end}}
+  atLine : Nat -> ()
+
+-- Runs a program in the world: it passes each request to the engine and gives the program the reply.
+-- When the scenario is complete, or a request fails, the rest of the program is dropped.
+{{$world}}.run : '{g, {{$world}}} a ->{g, IO, Exception} ()
+{{$world}}.run program =
+  interopPipes = Interop.connect()
+  go interopLine = cases
+    { _ } -> ()
+    { {{$world}}.atLine next -> resume } -> handle resume() with go next
+{{- range .Functions}}
+    { {{$world}}.{{.Name.Camel}}{{range .Args}} {{.Name.Camel}}{{end}} -> resume } ->
+      match Interop.exec interopPipes "{{.Name}}" interopLine [{{range $i, $arg := .Args}}{{if $i}}, {{end}}{{template "arg" $arg}}{{end}}] with
+        Some {{if .Returns}}value{{else}}_{{end}} -> handle resume {{if eq .Returns "number"}}(Optional.getOrElse +0 (Int.fromText value)){{else if eq .Returns "boolean"}}(value == "true"){{else if .Returns}}value{{else}}(){{end}} with go 0
+        None -> ()
+{{- end}}
+  handle program() with go 0
