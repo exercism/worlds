@@ -1,0 +1,10 @@
+import {{.World}}
+
+pub fn main() {
+  // Write your solution here.
+{{- range .Stub}}
+  {{$.World}}.{{.Name}}()
+{{- else}}
+  Nil
+{{- end}}
+}

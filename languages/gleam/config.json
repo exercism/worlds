@@ -1,0 +1,14 @@
+{
+  "title": "Gleam",
+  "main": "main.gleam",
+  "test_runner": true,
+  "library": {
+    "template": "library.gleam.tmpl",
+    "file": "{{.World}}.gleam"
+  },
+  "starter": "main.gleam.tmpl",
+  "editor": {
+    "keywords": "import pub fn let assert case if use as type opaque const todo panic echo True False Nil",
+    "comment": "//"
+  }
+}

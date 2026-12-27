@@ -1,0 +1,23 @@
+{{define "name"}}{{.}}{{if eq . "as" "assert" "auto" "case" "const" "delegate" "derive" "echo" "else" "fn" "if" "implement" "import" "let" "macro" "opaque" "panic" "pub" "test" "todo" "type" "use"}}_{{end}}{{end -}}
+{{define "type"}}{{if eq . "number"}}Int{{else if eq . "boolean"}}Bool{{else if .}}String{{else}}Nil{{end}}{{end -}}
+{{define "params"}}{{range $i, $arg := .Args}}{{if $i}}, {{end}}{{template "name" $arg.Name}}: {{template "type" $arg.Type}}{{end}}{{end -}}
+{{define "arg"}}{{if eq .Type "number"}}interop.from_int({{template "name" .Name}}){{else if eq .Type "boolean"}}interop.from_bool({{template "name" .Name}}){{else}}{{template "name" .Name}}{{end}}{{end -}}
+{{define "call"}}interop.exec("{{.Name}}", line, [{{range $i, $arg := .Args}}{{if $i}}, {{end}}{{template "arg" $arg}}{{end}}]){{end -}}
+//// Import this module to call the world's functions.
+//// Each function has a twin that ends in `_at` and takes the line of the call.
+//// The build writes the twin in place of each call in your code, so every call carries its line.
+
+import interop
+{{range .Functions}}
+/// {{.Description}}
+pub fn {{template "name" .Name}}({{template "params" .}}) -> {{template "type" .Returns}} {
+  {{template "name" .Name}}_at(0)({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{template "name" $arg.Name}}{{end}})
+}
+
+pub fn {{template "name" .Name}}_at(line: Int) -> fn({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{template "type" $arg.Type}}{{end}}) -> {{template "type" .Returns}} {
+  fn({{template "params" .}}) {
+    {{if eq .Returns "number"}}interop.to_int({{template "call" .}}){{else if eq .Returns "boolean"}}interop.to_bool({{template "call" .}}){{else if .Returns}}{{template "call" .}}{{else}}let _ = {{template "call" .}}
+    Nil{{end}}
+  }
+}
+{{end -}}

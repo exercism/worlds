@@ -67,7 +67,9 @@ func (c *Catalog) runInImage(project *Project, language *Language, dir string) (
 		return nil, err
 	}
 
-	created, err := docker(nil, "create", "--network", "none", "--entrypoint", containerEngine, language.Image(),
+	// Erlang 27 looks up the container's own name when it starts, unless the name has a dot in it.
+	// With no network that lookup takes five seconds on Docker Desktop.
+	created, err := docker(nil, "create", "--network", "none", "--hostname", "worlds.invalid", "--entrypoint", containerEngine, language.Image(),
 		"run", "-files", containerFiles, "-runner", testRunnerDir, project.Slug, language.Slug, containerInput)
 	if err != nil {
 		return nil, fmt.Errorf("Docker didn't create a container from %s: %w", language.Image(), err)
