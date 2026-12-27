@@ -1,0 +1,16 @@
+{
+  "title": "Elm",
+  "main": "Main.elm",
+  "test_runner": true,
+  "library": {
+    "template": "Library.elm.tmpl",
+    "file": "{{.World.Pascal}}.elm"
+  },
+  "starter": "Main.elm.tmpl",
+  "editor": {
+    "keywords": "module import exposing as port type alias if then else case of let in True False",
+    "comment": "--",
+    "indent": "    "
+  },
+  "error_line": "(?s)(?:Main\\.elm\\n.*?\\n *|module `Main` on lines? )(\\d+)\\b"
+}

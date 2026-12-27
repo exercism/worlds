@@ -1,0 +1,22 @@
+module Main exposing (main)
+
+import {{.World.Pascal}} exposing (..)
+
+
+main : Solution ()
+main =
+    program solution
+
+
+solution : Action ()
+solution =
+    -- Write your solution here.
+{{- if .Stub}}
+    sequence
+{{- range $i, $call := .Stub}}
+        {{if $i}},{{else}}[{{end}} {{$call.Name.Camel}}
+{{- end}}
+        ]
+{{- else}}
+    succeed ()
+{{- end}}

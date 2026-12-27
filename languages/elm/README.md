@@ -1,0 +1,125 @@
+# Elm
+
+Elm runs inside its test runner's image, `worlds/elm-test-runner`.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/elm-test-runner, and they have none of the `programs` features.
+`bin/build-program.sh` builds the folder once with `elm make`, in about 1.1 seconds, and leaves the JavaScript in the folder as `build/main.js`.
+`bin/run-program.sh` runs it with Node for each scenario, in about 0.6 seconds.
+The image is amd64 only, so both times are from an emulated run on an Apple Silicon Mac, and 0.4 seconds of each scenario is Node starting.
+
+The folder holds `Main.elm`, the world's module, `Interop.elm`, `ports.js` and `preprocess.js`, with no Elm project around them.
+The build script makes a project in the folder's `build` folder, with a copy of the Elm files as its `src`.
+A program can use the packages in the test runner's cache, which are the ones an exercise on the Elm track can use, such as `elm/core`, `elm/parser` and `elm/random`.
+
+## What a program looks like
+
+An Elm function can't do anything to the world outside it, so calling `move` can't move the character.
+In Elm, a program describes what it wants done as a value, and the runtime does it.
+`Cmd` and `Task` are the values Elm's own packages use for that.
+A world's functions are values of the same kind, named `Action`:
+
+```elm
+move : Action ()
+canMove : Action Bool
+```
+
+A program starts with `import Maze exposing (..)`, with the world's name in place of `Maze`.
+Its `main` is `program` and the action to run.
+Function names are camelCase, and a function that returns a boolean keeps its name.
+
+```elm
+main : Solution ()
+main =
+    program solution
+
+
+solution : Action ()
+solution =
+    sequence
+        [ move
+        , move
+        , turnLeft
+        ]
+```
+
+The world's module has six ways to build an action from others.
+`Task` has functions with the first four names, and its `sequence` gives a list of the values.
+
+| Function | What the action it gives does |
+|---|---|
+| `sequence : List (Action ()) -> Action ()` | Runs each action in the list, in order. |
+| `andThen : (a -> Action b) -> Action a -> Action b` | Runs an action, then the action made from its value. |
+| `succeed : a -> Action a` | Calls nothing and gives the value. |
+| `map : (a -> b) -> Action a -> Action b` | Runs an action and changes its value. |
+| `repeat : Int -> Action a -> Action ()` | Runs an action a number of times. |
+| `forever : Action a -> Action b` | Runs an action again and again, until the world stops the program. |
+
+A program that asks the world a question uses `andThen` to act on the answer:
+
+```elm
+step : Action ()
+step =
+    canMove
+        |> andThen
+            (\free ->
+                if free then
+                    move
+
+                else
+                    turnLeft
+            )
+```
+
+This costs the student more than the same program in a language with statements.
+Elm has no `do` notation, so each answer the program reads adds an `andThen` and a function.
+A student needs to be comfortable with `andThen` before they can solve a project with a question in it.
+A project with no questions needs only `sequence` and `repeat`.
+
+An action can refer to itself inside a function, as `walk` does in `move |> andThen (\_ -> walk)`.
+A definition such as `loop = sequence [ move, loop ]` refers to itself outside any function, and Elm's compiler refuses it.
+`forever` is the way to write that loop.
+
+## How a call reaches the engine
+
+`Interop.elm` is a port module.
+`program` makes a `Platform.worker` program, which holds the action that is waiting for a reply.
+For each call it sends the name, the line and the arguments through the `interopCall` port, and the reply comes back through the `interopReply` port.
+`ports.js` is the JavaScript side of the two ports.
+It opens the pipes, writes each call and reads its reply with Node's `fs` module.
+The test runner's `bin/run-program.js` starts the Elm program and passes it to `ports.js`.
+
+Elm drops a command sent from `init`, because no JavaScript is listening yet.
+So `ports.js` sends `program_started` itself, and the first action runs when that reply arrives.
+
+`ports.js` stops the program with Node's `process.exit`, which Elm code can't catch.
+
+## How a call finds its line
+
+Elm gives a function no way to learn the line it was named on.
+So each of a world's functions has a twin that takes the line, such as `moveAt : Int -> Action ()`.
+The build script first builds the code as the student wrote it, so every error shows the student's own text.
+Then it runs `preprocess.js` over its copy of the code and builds again.
+The script rewrites `move` on line 7 into `(Maze.moveAt 7)`.
+
+The line is where the function is named, and that isn't always where it runs.
+In `walk steps = repeat steps move`, every move reports the line of that definition.
+
+The script follows a file's imports, so it also rewrites `M.move` after `import Maze as M`, and `move` after `import Maze exposing (move)`.
+It leaves a name alone if the file defines it at the top level, because that name is the student's own.
+
+It reads the code as text and not as Elm, which has two costs:
+
+- After `import Maze exposing (..)`, a function's argument or a `let` variable named `move` is rewritten too, and the second build can fail with an error that shows the rewritten text.
+- The plain `move` still exists, and reports line 0.
+  A student who builds the folder by hand, without the script, gets that one.
+
+## Printing and errors
+
+`Debug.log` is the only way an Elm program can print, and it works, because the build doesn't use `--optimize`.
+Elm builds an action before the runtime runs it, so a `Debug.log` around an action prints when the action is built.
+A `Debug.log` inside a function given to `andThen` prints when that step runs.
+
+A compile error names its line as `27|` under a heading that ends in `Main.elm`, and `error_line` in `config.json` reads that form.
+If an error covers several lines, the engine marks the first.
+Elm programs have few errors at run time.
+`Debug.todo` prints its module and line, as in "TODO in module Main on line 27", and the engine marks that line.
+The message has Node's stack trace of the built JavaScript after it.

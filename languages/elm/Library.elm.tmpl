@@ -1,0 +1,92 @@
+{{define "type"}}{{if eq . "number"}}Int{{else if eq . "boolean"}}Bool{{else if .}}String{{else}}(){{end}}{{end -}}
+{{define "arg"}}{{if eq .Type "number"}}String.fromInt {{.Name.Camel}}{{else if eq .Type "boolean"}}fromBool {{.Name.Camel}}{{else}}{{.Name.Camel}}{{end}}{{end -}}
+module {{.World.Pascal}} exposing (..)
+
+{-| Import this module to call the world's functions.
+
+Each function is an `Action`: a value that describes one call to the world.
+`program` runs the action it is given, and `andThen`, `sequence`, `repeat` and `forever` join actions together.
+
+Each function has a twin that ends in `At` and takes the line of the call.
+The build writes the twin in place of each function your code names, so every call carries its line.
+
+-}
+
+import Interop
+
+
+type alias Action a =
+    Interop.Action a
+
+
+type alias Solution a =
+    Interop.Solution a
+
+
+{-| Runs an action. A solution's `main` is `program` and the action to run.
+-}
+program : Action a -> Solution a
+program =
+    Interop.program
+
+
+{-| An action that calls nothing and gives a value.
+-}
+succeed : a -> Action a
+succeed =
+    Interop.succeed
+
+
+{-| Runs an action, then the action the function makes from its value.
+-}
+andThen : (a -> Action b) -> Action a -> Action b
+andThen =
+    Interop.andThen
+
+
+map : (a -> b) -> Action a -> Action b
+map =
+    Interop.map
+
+
+{-| Runs each action in the list, in order.
+-}
+sequence : List (Action ()) -> Action ()
+sequence =
+    Interop.sequence
+
+
+repeat : Int -> Action a -> Action ()
+repeat =
+    Interop.repeat
+
+
+{-| Runs an action again and again, until the world stops the program.
+-}
+forever : Action a -> Action b
+forever =
+    Interop.forever
+{{range .Functions}}
+
+{-| {{.Description}}
+-}
+{{.Name.Camel}} : {{range .Args}}{{template "type" .Type}} -> {{end}}Action {{template "type" .Returns}}
+{{.Name.Camel}} =
+    {{.Name.Camel}}At 0
+
+
+{{.Name.Camel}}At : Int -> {{range .Args}}{{template "type" .Type}} -> {{end}}Action {{template "type" .Returns}}
+{{.Name.Camel}}At line{{range .Args}} {{.Name.Camel}}{{end}} =
+    Interop.exec "{{.Name}}" line [{{range $i, $arg := .Args}}{{if $i}},{{end}} {{template "arg" $arg}}{{end}}{{if .Args}} {{end}}]
+        |> Interop.map {{if eq .Returns "number"}}(String.toInt >> Maybe.withDefault 0){{else if eq .Returns "boolean"}}((==) "true"){{else if .Returns}}identity{{else}}(always ()){{end}}
+{{end}}
+{{- $bool := false}}{{range .Functions}}{{range .Args}}{{if eq .Type "boolean"}}{{$bool = true}}{{end}}{{end}}{{end}}{{if $bool}}
+
+fromBool : Bool -> String
+fromBool value =
+    if value then
+        "true"
+
+    else
+        "false"
+{{end -}}
