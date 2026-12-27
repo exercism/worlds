@@ -299,3 +299,4 @@ On a Mac, use **Run via Docker**.
 
 ## More
 
+[How Exercism Worlds works](docs/how-it-works.md) covers running from the terminal, how a run works, what a test runner adds, and how to add a language, a project or a world.
