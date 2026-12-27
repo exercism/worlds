@@ -1,0 +1,15 @@
+{
+  "title": "Prolog",
+  "main": "main.pl",
+  "test_runner": true,
+  "library": {
+    "template": "library.pl.tmpl",
+    "file": "{{.World}}.pl"
+  },
+  "starter": "main.pl.tmpl",
+  "editor": {
+    "keywords": "is mod rem div true false fail halt not forall between member findall repeat call catch throw module use_module dynamic discontiguous initialization",
+    "comment": "%",
+    "indent": "    "
+  }
+}

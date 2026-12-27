@@ -1,0 +1,30 @@
+{{- /* A function that returns a number or a string gets one more argument, which holds the result. */ -}}
+{{define "arity"}}{{if and .Returns (ne .Returns "boolean")}}{{len (printf "%*s." (len .Args) "")}}{{else}}{{len .Args}}{{end}}{{end -}}
+{{define "head"}}{{.Name}}{{if or .Args (and .Returns (ne .Returns "boolean"))}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name.Pascal}}{{end}}{{if and .Returns (ne .Returns "boolean")}}{{if .Args}}, {{end}}Result{{end}}){{end}}{{end -}}
+{{define "args"}}[{{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name.Pascal}}{{end}}]{{end -}}
+:- module({{.World}}, [
+{{- range $i, $function := .Functions}}{{if $i}},{{end}}
+    {{.Name}}/{{template "arity" .}}
+{{- end}}
+]).
+:- use_module(interop).
+
+interop:world({{.World}}).
+{{range .Functions}}
+% {{.Description}}
+{{- if eq .Returns "boolean"}}
+% It succeeds if the answer is yes and fails if the answer is no.
+{{template "head" .}} :-
+    interop:exec({{.Name}}, {{template "args" .}}, "true").
+{{- else if eq .Returns "number"}}
+{{template "head" .}} :-
+    interop:exec({{.Name}}, {{template "args" .}}, Reply),
+    number_string(Result, Reply).
+{{- else if .Returns}}
+{{template "head" .}} :-
+    interop:exec({{.Name}}, {{template "args" .}}, Result).
+{{- else}}
+{{template "head" .}} :-
+    interop:exec({{.Name}}, {{template "args" .}}, _).
+{{- end}}
+{{end}}

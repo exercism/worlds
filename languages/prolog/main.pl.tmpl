@@ -1,0 +1,9 @@
+:- use_module({{.World}}).
+
+% Write your solution here.
+main :-
+{{- range $i, $call := .Stub}}{{if $i}},{{end}}
+    {{.Name}}
+{{- else}}
+    true
+{{- end}}.
