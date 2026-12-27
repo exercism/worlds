@@ -39,3 +39,12 @@ Several commands on one line, such as `set two [double 1]`, are one run of the l
 A proc's parameters are sent with the changes from its first line.
 If the program stops with an error, the runner prints the same stack as `tclsh main.tcl`.
 A 10,000-line trace takes about 0.6 seconds.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/tcl-test-runner/pull/4, sits on `features-list` and also announces `programs.stdout_per_line`.
+
+- Each print reaches the engine as `@stdout_written`, with the line of `main.tcl` that printed it and the text, in order with the world's calls.
+- A print inside a function names the line in the function, and a print from another file names the line in `main.tcl` that led there.
+- The text goes to the pipe in place of the program's output.
+
+The runner puts its own `puts` in place before it sources `main.tcl`, for `chan puts` too, and `info frame` gives the line.
+A subprocess's output, such as from `exec ... >@ stdout`, still goes to the program's output.

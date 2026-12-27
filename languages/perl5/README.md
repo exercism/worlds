@@ -44,3 +44,12 @@ Each statement is a run of its line, so two statements on one line show the line
 A `foreach` loop's new value is sent on the line of the loop body's last statement, because the loop sets it without a statement of its own.
 A variable declared by the program's very last statement isn't sent.
 A 10,000-line trace takes about 0.1 seconds.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/perl5-test-runner/pull/5, sits on `features-list` and also announces `programs.stdout_per_line`.
+
+- Each print reaches the engine as `@stdout_written`, with the line of `main.pl` that printed it and the text, in order with the world's calls.
+- A print inside a function names the line in the function, and a print from another file names the line in `main.pl` that led there.
+- The text goes to the pipe in place of the program's output.
+
+A module loaded with `perl -MWorldsStdout` ties `STDOUT`, so each `print`, `printf`, `say` and `syswrite` reaches it whole, and `caller` gives the line.
+A subprocess's output, such as from `system`, still goes to the program's output.

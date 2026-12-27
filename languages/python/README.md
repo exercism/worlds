@@ -29,3 +29,12 @@ A value is shown as `repr` shows it, and imported modules, functions and classes
 A function's parameters are sent on its `def` line.
 A loop written on one line, and a generator expression, count as one run of their line.
 A 10,000-line trace takes about 0.1 seconds.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/python-test-runner/pull/5, sits on `features-list` and also announces `programs.stdout_per_line`.
+
+- Each print reaches the engine as `@stdout_written`, with the line of `main.py` that printed it and the text, in order with the world's calls.
+- A print inside a function names the line in the function, and a print from another file names the line in `main.py` that led there.
+- The text goes to the pipe in place of the program's output.
+
+A `sitecustomize.py` on `PYTHONPATH` puts the runner's own object in place of `sys.stdout`, and its own `print`, so a `print` with several arguments is one event.
+A print to another file, a write to `sys.stdout.buffer` or to file descriptor 1, and a subprocess's output still go to the program's output.

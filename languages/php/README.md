@@ -38,3 +38,13 @@ It runs that copy from `main.php`'s own path, so `__DIR__`, `__FILE__` and the e
 An uncaught exception's stack trace has one more frame, for the runner's `program/trace.php`.
 A function's parameters are sent on its `function` line.
 A 10,000-line trace takes about 0.05 seconds.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/php-test-runner/pull/5, sits on `features-list` and also announces `programs.stdout_per_line`.
+
+- Each print reaches the engine as `@stdout_written`, with the line of `main.php` that printed it and the text, in order with the world's calls.
+- A print inside a function names the line in the function, and a print from another file names the line in `main.php` that led there.
+- The text goes to the pipe in place of the program's output.
+
+An output buffer with a chunk size of 1, started by an `auto_prepend_file`, hands the runner each `echo`, `print` and `printf` as it happens, and `debug_backtrace` gives the line.
+An `echo` with several arguments sends one event for each, and so does each piece that `var_dump` prints.
+A write to `STDOUT`, and the output of a subprocess started with `proc_open`, still go to the program's output.

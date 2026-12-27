@@ -41,3 +41,12 @@ The variables are the running function's locals and the globals the program adds
 A function's parameters are sent on its `function` line, and a function's closing `end` is left out.
 A coroutine runs without the hook, so its lines aren't sent.
 A 10,000-line trace takes about 0.13 seconds.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/lua-test-runner/pull/5, sits on `features-list` and also announces `programs.stdout_per_line`.
+
+- Each print reaches the engine as `@stdout_written`, with the line of `main.lua` that printed it and the text, in order with the world's calls.
+- A print inside a function names the line in the function, and a print from another file names the line in `main.lua` that led there.
+- The text goes to the pipe in place of the program's output.
+
+A file loaded with `lua -l stdout_per_line` puts its own `print`, `io.write` and file `write` method in place, and `debug.getinfo` gives the line.
+A subprocess's output, such as from `os.execute`, still goes to the program's output.

@@ -20,3 +20,14 @@ The variables are the words in `main.sh` that name a variable, and the values a 
 A function called inside `$(...)` runs in a subshell, and its lines are sent from there.
 Several commands on one line are one run of it.
 A 10,000-line trace takes about 1.5 seconds.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/bash-test-runner/pull/5, sits on `features-list` and also announces `programs.stdout_per_line`.
+
+- Each print reaches the engine as `@stdout_written`, with the line of `main.sh` that printed it and the text, in order with the world's calls.
+- A print inside a function names the line in the function, and a print from another file names the line in `main.sh` that led there.
+- The text goes to the pipe in place of the program's output.
+
+`echo` and `printf` are builtins, so a file named in `BASH_ENV` defines functions with those names in their place, and `BASH_LINENO` gives the line.
+Each function checks whether its output is still the program's output, so a print into a pipe, a file or `$(...)` runs the builtin as before.
+When the output and the error output are the same file, as in a terminal, a print redirected to the error output is sent too. The engine gives them separate pipes.
+The output of other commands, such as `cat`, still goes to the program's output.
