@@ -1,0 +1,15 @@
+{
+  "title": "Pyret",
+  "main": "main.arr",
+  "test_runner": true,
+  "error_line": "main\\.arr(?::|, |: line )(\\d+)",
+  "library": {
+    "template": "library.arr.tmpl",
+    "file": "{{.World.Kebab}}.arr"
+  },
+  "starter": "main.arr.tmpl",
+  "editor": {
+    "keywords": "fun lam end if else when block for from ask then otherwise cases data check where is raises import include provide as type var rec shadow and or not true false nothing",
+    "comment": "#"
+  }
+}

@@ -1,0 +1,9 @@
+provide *
+import js-file("interop") as Interop
+
+# Each function is made by the interop layer, so that a call carries the line of the code that makes it.
+{{- range .Functions}}
+
+# {{.Description}}
+{{.Name.Kebab}} = Interop.world-function("{{.Name}}", {{len .Args}}, "{{.Returns}}")
+{{- end}}
