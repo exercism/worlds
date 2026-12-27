@@ -1,0 +1,15 @@
+{
+  "title": "RISC-V Assembly",
+  "main": "main.S",
+  "test_runner": true,
+  "library": {
+    "template": "library.c.tmpl",
+    "file": "{{.World}}.c"
+  },
+  "starter": "main.S.tmpl",
+  "editor": {
+    "keywords": "add addi sub neg mul mulh mulhu div divu rem remu and andi or ori xor xori not sll slli srl srli sra srai slt slti sltu sltiu seqz snez sltz sgtz lui auipc li la mv lw sw lb lbu sb lh lhu sh beq bne blt bge bltu bgeu bgt ble bgtu bleu beqz bnez bltz bgez blez bgtz j jal jalr jr call tail ret nop ecall text data rodata bss section globl global macro endm string asciz ascii byte half word align equ",
+    "comment": "/*",
+    "indent": "        "
+  }
+}
