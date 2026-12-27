@@ -1,0 +1,14 @@
+{
+  "title": "Common Lisp",
+  "main": "main.lisp",
+  "test_runner": true,
+  "library": {
+    "template": "library.lisp.tmpl",
+    "file": "{{.World.Kebab}}.lisp"
+  },
+  "starter": "main.lisp.tmpl",
+  "editor": {
+    "keywords": "defpackage defun defmacro defvar defparameter defconstant lambda let flet labels setf setq if when unless cond case progn loop while do dotimes dolist return and or not t nil",
+    "comment": ";"
+  }
+}

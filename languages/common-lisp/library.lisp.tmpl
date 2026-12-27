@@ -1,0 +1,13 @@
+(defpackage :{{.World.Kebab}}
+  (:use :cl)
+  (:export{{range .Functions}}
+   :{{template "name" .}}{{end}}))
+
+(in-package :{{.World.Kebab}})
+{{define "name"}}{{if eq .Returns "boolean"}}{{.Name.Predicate.Kebab}}-p{{else}}{{.Name.Kebab}}{{end}}{{end}}
+{{- range .Functions}}
+(interop:define-call {{template "name" .}} "{{.Name}}" ({{range $i, $arg := .Args}}{{if $i}} {{end}}{{$arg.Name.Kebab}}{{end}}){{if .Returns}} :{{.Returns}}{{end}})
+{{- end}}
+
+;; A program that defines its own function with one of these names gets an error.
+(sb-ext:lock-package :{{.World.Kebab}})
