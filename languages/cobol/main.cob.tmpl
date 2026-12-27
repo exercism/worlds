@@ -1,0 +1,8 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       PROCEDURE DIVISION.
+      *> Write your solution here.
+{{- range .Stub}}
+           CALL "{{.Name.UpperKebab}}"
+{{- end}}
+           STOP RUN.

@@ -30,6 +30,9 @@ func (n Name) Pascal() string { return capitalise(n.Camel()) }
 
 func (n Name) Kebab() string { return strings.ReplaceAll(string(n), "_", "-") }
 
+// UpperKebab is for languages that write names as COBOL does, such as TURN-LEFT.
+func (n Name) UpperKebab() string { return strings.ToUpper(n.Kebab()) }
+
 // Predicate drops a leading "is_", for languages that mark a boolean function another way.
 func (n Name) Predicate() Name { return Name(strings.TrimPrefix(string(n), "is_")) }
 

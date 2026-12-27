@@ -1,0 +1,15 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 WS-ALIEN PIC 9.
+       PROCEDURE DIVISION.
+           PERFORM FOREVER
+               CALL "IS-ALIEN-ABOVE" RETURNING WS-ALIEN
+               PERFORM UNTIL WS-ALIEN = 0
+                   CALL "SHOOT"
+                   CALL "IS-ALIEN-ABOVE" RETURNING WS-ALIEN
+               END-PERFORM
+               CALL "MOVE-RIGHT"
+           END-PERFORM
+           STOP RUN.

@@ -1,0 +1,82 @@
+      *> Each of the world's functions is a program.
+      *> CALL one by its name, such as CALL "{{(index .Functions 0).Name.UpperKebab}}".
+      *> A number or a yes or no comes back through RETURNING, into an
+      *> item such as 01 WS-ANSWER PIC 9. Yes is 1 and no is 0.
+      *> A number or a yes or no goes in as a BINARY-LONG item, or as
+      *> a literal BY CONTENT. A string goes in as a PIC X item.
+      *> A string comes back in the last item after USING.
+{{range .Functions}}
+      *> {{.Description}}
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. {{.Name.UpperKebab}}.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 REPLY PIC X(4096).
+{{- if .Args}}
+       01 ARGUMENTS PIC X(4096).
+{{- end}}
+{{- range .Args}}{{if eq .Type "number"}}
+       01 {{.Name.UpperKebab}}-TEXT PIC -(9)9.
+{{- else if eq .Type "boolean"}}
+       01 {{.Name.UpperKebab}}-TEXT PIC X(5).
+{{- end}}{{end}}
+{{- if or .Args (eq .Returns "string")}}
+       LINKAGE SECTION.
+{{- range .Args}}
+       01 {{template "argument" .}} {{if eq .Type "string"}}PIC X ANY LENGTH{{else}}BINARY-LONG{{end}}.
+{{- end}}
+{{- if eq .Returns "string"}}
+       01 RESULT PIC X ANY LENGTH.
+{{- end}}
+       PROCEDURE DIVISION USING
+{{- range .Args}}
+           {{template "argument" .}}
+{{- end}}
+{{- if eq .Returns "string"}}
+           RESULT
+{{- end}}.
+{{- else}}
+       PROCEDURE DIVISION.
+{{- end}}
+{{- range .Args}}{{if eq .Type "number"}}
+           MOVE {{template "argument" .}} TO {{.Name.UpperKebab}}-TEXT
+{{- else if eq .Type "boolean"}}
+           IF {{template "argument" .}} = 0
+               MOVE "false" TO {{.Name.UpperKebab}}-TEXT
+           ELSE
+               MOVE "true" TO {{.Name.UpperKebab}}-TEXT
+           END-IF
+{{- end}}{{end}}
+{{- if .Args}}
+           STRING
+{{- range .Args}}
+               X"09"
+{{- if eq .Type "string"}}
+               FUNCTION TRIM({{template "argument" .}} TRAILING)
+{{- else}}
+               FUNCTION TRIM({{.Name.UpperKebab}}-TEXT)
+{{- end}}
+{{- end}}
+               X"00"
+               DELIMITED BY SIZE INTO ARGUMENTS
+           CALL "EXEC-INTEROP" USING Z"{{.Name}}" ARGUMENTS REPLY
+               BY VALUE LENGTH OF REPLY
+{{- else}}
+           CALL "EXEC-INTEROP" USING Z"{{.Name}}" X"00" REPLY
+               BY VALUE LENGTH OF REPLY
+{{- end}}
+{{- if eq .Returns "number"}}
+           MOVE FUNCTION NUMVAL(REPLY) TO RETURN-CODE
+{{- else if eq .Returns "boolean"}}
+           IF REPLY = "true"
+               MOVE 1 TO RETURN-CODE
+           ELSE
+               MOVE 0 TO RETURN-CODE
+           END-IF
+{{- else if .Returns}}
+           MOVE REPLY TO RESULT
+{{- end}}
+           GOBACK.
+       END PROGRAM {{.Name.UpperKebab}}.
+{{end -}}
+{{define "argument"}}{{.Name.UpperKebab}}-ARGUMENT{{end}}
