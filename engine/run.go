@@ -159,7 +159,7 @@ func (c *Catalog) command(language *Language, dir, script string) ([]string, err
 	if !language.TestRunner {
 		return language.Run, nil
 	}
-	input, err := filepath.Abs(dir)
+	input, err := realPath(dir)
 	if err != nil {
 		return nil, err
 	}
@@ -338,8 +338,28 @@ func (b *cappedBuffer) Write(data []byte) (int, error) {
 // Each process has its own work folders. Two processes that shared one wrote
 // their code to the same file, so a project could run another project's code.
 var workRoot = sync.OnceValues(func() (string, error) {
-	return os.MkdirTemp("", "exercism-worlds-work-")
+	root, err := os.MkdirTemp("", "exercism-worlds-work-")
+	if err != nil {
+		return "", err
+	}
+	return realPath(root)
 })
+
+// realPath is a folder's full path with no symbolic link in it. A language
+// names the student's file by that path when it reports where an error came
+// from, and a runner looks for the folder it was given in those names. On a
+// Mac the temporary folder is behind a link, so a runner that was given the
+// link's path found no line for an error.
+func realPath(dir string) (string, error) {
+	absolute, err := filepath.Abs(dir)
+	if err != nil {
+		return "", err
+	}
+	if resolved, err := filepath.EvalSymlinks(absolute); err == nil {
+		return resolved, nil
+	}
+	return absolute, nil
+}
 
 // WorkDir is a folder this process keeps for a language's builds of a world, so compilers can reuse their work.
 //
@@ -369,6 +389,9 @@ func RemoveWorkDirs() {
 func tidy(output, dir string) string {
 	if absolute, err := filepath.Abs(dir); err == nil {
 		output = strings.ReplaceAll(output, absolute+string(filepath.Separator), "")
+	}
+	if resolved, err := realPath(dir); err == nil {
+		output = strings.ReplaceAll(output, resolved+string(filepath.Separator), "")
 	}
 	return output
 }

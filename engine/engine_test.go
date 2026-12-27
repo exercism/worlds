@@ -453,3 +453,16 @@ func TestALanguageThatOnlyRunsViaDockerHasNoLocalRun(t *testing.T) {
 		}
 	}
 }
+
+// A runner finds an error's line by looking for the folder it was given in the
+// names a language reports, and a language reports a file by its real path.
+func TestAWorkFolderHasNoLinkInItsPath(t *testing.T) {
+	catalog := embedded(t)
+	dir, err := WorkDir(catalog.Projects[0], catalog.Language("ruby"), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resolved, err := filepath.EvalSymlinks(dir); err != nil || resolved != dir {
+		t.Errorf("%s is really %s", dir, resolved)
+	}
+}

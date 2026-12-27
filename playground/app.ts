@@ -409,6 +409,11 @@ function renderInspector(frame: Frame | null): void {
   const reason = Boolean(result?.output) && couldntStart;
   if (result?.output) blocks.push(`${reason ? "" : "<h3>Build output</h3>"}<pre class="errors">${escapeHtml(result.output)}</pre>`);
   const atEnd = !player || player.duration === 0 || player.finished;
+  // An error that names a line shows on that line. One that names no line shows here.
+  if (ran?.error && !ran.error.start_line && atEnd && ran.error.message !== ran.message) {
+    const type = ran.error.type ? `${ran.error.type}: ` : "";
+    blocks.push(`<h3>Error</h3><pre class="errors">${escapeHtml(type + ran.error.message)}</pre>`);
+  }
   // The raw error output is for a language whose errors don't come as data.
   if (ran?.stderr && atEnd && !ran.error) blocks.push(`<h3>Error output</h3><pre class="errors">${escapeHtml(ran.stderr.trimEnd())}</pre>`);
 
