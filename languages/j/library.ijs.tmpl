@@ -1,0 +1,26 @@
+NB. The verbs of the world. A program reaches them by name once it has run: coinsert '{{.World.Camel}}'
+cocurrent '{{.World.Camel}}'
+{{define "arg"}}{{if eq .Type "number"}}number_interop_{{else if eq .Type "boolean"}}boolean_interop_{{else}},{{end}}{{end -}}
+{{define "args"}}{{if eq (len .Args) 0}}''{{else if eq (len .Args) 1}}< {{template "arg" (index .Args 0)}} y{{else}}{{range $i, $arg := .Args}}{{if $i}} , {{end}}(< {{template "arg" $arg}} {{$i}} {:: y){{end}}{{end}}{{end -}}
+{{define "call"}}'{{.Name}}' exec_interop_ {{template "args" .}}{{end -}}
+{{range .Functions}}
+NB. {{.Description}}
+{{- if eq (len .Args) 1}}
+NB. y is {{(index .Args 0).Name}}.
+{{- else if .Args}}
+NB. y is a list of boxes:{{range $i, $arg := .Args}}{{if $i}},{{end}} {{$arg.Name}}{{end}}.
+{{- end}}
+{{.Name}} =: 3 : 0
+{{- if eq .Returns "number"}}
+  to_number_interop_ {{template "call" .}}
+{{- else if eq .Returns "boolean"}}
+  'true' -: {{template "call" .}}
+{{- else if .Returns}}
+  {{template "call" .}}
+{{- else}}
+  {{template "call" .}}
+  i. 0 0
+{{- end}}
+)
+{{end}}
+cocurrent 'base'

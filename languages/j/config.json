@@ -1,0 +1,15 @@
+{
+  "title": "J",
+  "main": "main.ijs",
+  "test_runner": true,
+  "library": {
+    "template": "library.ijs.tmpl",
+    "file": "{{.World.Camel}}.ijs"
+  },
+  "starter": "main.ijs.tmpl",
+  "error_line": "\\[-(\\d+)\\] main\\.ijs",
+  "editor": {
+    "keywords": "if do else elseif end while whilst for select case fcase try catch catchd catcht throw return break continue assert",
+    "comment": "NB."
+  }
+}
