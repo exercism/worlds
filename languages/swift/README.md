@@ -26,3 +26,11 @@ A crash such as an array index out of range stops the program with Swift's "Fata
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/swift-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/swift-test-runner/pull/3, also announces `programs.structured_errors`.
+
+- If the code doesn't compile, the build sends one `@error_raised` with the kind `compile` for each error swiftc prints, with the line, and `file`, `start_column` and `raw`.
+- If a fatal error stops the program, the runner sends `@error_raised` with the kind `runtime` and the type `Fatal error`, then one `@error_frame_added` for each place in `main.swift` on the stack.
+  The build keeps line tables, and the runner looks each address on the stack up with `addr2line`.
+
+The line and the frames cover `main.swift` only.
