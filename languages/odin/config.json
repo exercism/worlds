@@ -1,0 +1,21 @@
+{
+  "title": "Odin",
+  "main": "main.odin",
+  "test_runner": true,
+  "library": {
+    "template": "library.odin.tmpl",
+    "file": "{{.World}}/{{.World}}.odin"
+  },
+  "starter": "main.odin.tmpl",
+  "extra": [
+    {
+      "template": "interop.odin.tmpl",
+      "file": "interop/interop.odin"
+    }
+  ],
+  "editor": {
+    "keywords": "package import proc struct enum union map bit_set distinct using defer return if else when for in not_in do switch case break continue fallthrough or_else or_return or_break or_continue cast transmute auto_cast foreign dynamic context true false nil int uint f32 f64 bool string rune",
+    "comment": "//",
+    "indent": "\t"
+  }
+}

@@ -1,0 +1,22 @@
+{{define "name"}}{{.}}{{if eq . "asm" "auto_cast" "bit_field" "bit_set" "break" "case" "cast" "context" "continue" "defer" "distinct" "do" "dynamic" "else" "enum" "fallthrough" "for" "foreign" "if" "import" "in" "map" "matrix" "not_in" "or_break" "or_continue" "or_else" "or_return" "package" "proc" "return" "struct" "switch" "transmute" "typeid" "union" "using" "when" "where" "loc" "interop" "int" "bool" "string" "true" "false" "nil"}}_{{end}}{{end -}}
+{{define "type"}}{{if eq . "number"}}int{{else if eq . "boolean"}}bool{{else}}string{{end}}{{end -}}
+{{define "call"}}interop.exec("{{.Name}}", loc{{range .Args}}, {{template "name" .Name}}{{end}}){{end -}}
+package {{.World}}
+
+import "../interop"
+
+// Each procedure's last parameter fills itself in with the place in the code that calls it.
+{{range .Functions}}
+// {{.Description}}
+{{template "name" .Name}} :: proc({{range .Args}}{{template "name" .Name}}: {{template "type" .Type}}, {{end}}loc := #caller_location){{if .Returns}} -> {{template "type" .Returns}}{{end}} {
+{{- if eq .Returns "number"}}
+	return interop.number({{template "call" .}})
+{{- else if eq .Returns "boolean"}}
+	return {{template "call" .}} == "true"
+{{- else if .Returns}}
+	return interop.keep({{template "call" .}})
+{{- else}}
+	{{template "call" .}}
+{{- end}}
+}
+{{end -}}

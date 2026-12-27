@@ -1,0 +1,11 @@
+{{define "name"}}{{.}}{{if eq . "asm" "auto_cast" "bit_field" "bit_set" "break" "case" "cast" "context" "continue" "defer" "distinct" "do" "dynamic" "else" "enum" "fallthrough" "for" "foreign" "if" "import" "in" "map" "matrix" "not_in" "or_break" "or_continue" "or_else" "or_return" "package" "proc" "return" "struct" "switch" "transmute" "typeid" "union" "using" "when" "where" "loc" "interop" "int" "bool" "string" "true" "false" "nil"}}_{{end}}{{end -}}
+package main
+
+import "{{.World}}"
+
+main :: proc() {
+	// Write your solution here.
+{{- range .Stub}}
+	{{$.World}}.{{template "name" .Name}}()
+{{- end}}
+}
