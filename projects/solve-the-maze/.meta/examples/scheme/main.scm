@@ -1,0 +1,17 @@
+(import (maze))
+
+(define (walk steps)
+  (do ((i 0 (+ i 1))) ((= i steps))
+    (move)))
+
+(walk 2)
+(turn-left)
+(walk 2)
+(turn-left)
+(walk 2)
+(turn-right)
+(walk 2)
+(turn-right)
+(walk 6)
+(turn-left)
+(walk 2)

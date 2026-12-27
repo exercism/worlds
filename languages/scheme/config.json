@@ -1,0 +1,15 @@
+{
+  "title": "Scheme",
+  "main": "main.scm",
+  "test_runner": true,
+  "library": {
+    "template": "library.scm.tmpl",
+    "file": "{{.World.Kebab}}.scm"
+  },
+  "starter": "main.scm.tmpl",
+  "error_line": "(?s:.*)In main\\.scm:\\n(?:\\s+\\d+:\\d+\\s+\\d+ [^\\n]*\\n)*\\s+(\\d+):\\d+\\s+\\d+ ",
+  "editor": {
+    "keywords": "import define lambda let let* letrec if when unless cond case else do begin set! and or not define-syntax syntax-rules quote",
+    "comment": ";"
+  }
+}

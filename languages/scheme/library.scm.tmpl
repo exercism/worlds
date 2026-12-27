@@ -1,0 +1,24 @@
+{{define "name"}}{{if eq .Returns "boolean"}}{{.Name.Predicate.Kebab}}?{{else}}{{.Name.Kebab}}{{end}}{{end -}}
+(define-module ({{.World.Kebab}})
+  #:use-module (interop)
+  #:export ({{range $i, $f := .Functions}}{{if $i}} {{end}}{{template "name" $f}}{{end}}))
+
+;; Each function is a macro, so that a call carries the line of the code that makes it.
+;; The name on its own is a function, so it can be passed as a value.
+(define-syntax define-world-function
+  (syntax-rules ()
+    ((_ name (arg ...) call convert)
+     (define-syntax name
+       (lambda (stx)
+         (with-syntax ((line (source-line stx)))
+           (syntax-case stx ()
+             ((_ arg ...) #'(convert (exec-interop call line arg ...)))
+             (id (identifier? #'id) #'(lambda (arg ...) (convert (exec-interop call line arg ...)))))))))))
+
+(define (true? reply) (string=? reply "true"))
+(define (nothing reply) (if #f #f))
+{{- range .Functions}}
+
+;; {{.Description}}
+(define-world-function {{template "name" .}} ({{range $i, $arg := .Args}}{{if $i}} {{end}}{{$arg.Name.Kebab}}{{end}}) "{{.Name}}" {{if eq .Returns "number"}}string->number{{else if eq .Returns "boolean"}}true?{{else if .Returns}}identity{{else}}nothing{{end}})
+{{- end}}
