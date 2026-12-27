@@ -1,0 +1,31 @@
+(module
+  (import "maze" "move" (func $move))
+  (import "maze" "turn_left" (func $turn_left))
+  (import "maze" "turn_right" (func $turn_right))
+
+  (func $walk (param $steps i32)
+    (loop $step
+      (if (local.get $steps)
+        (then
+          (call $move)
+          (local.set $steps (i32.sub (local.get $steps) (i32.const 1)))
+          (br $step)
+        )
+      )
+    )
+  )
+
+  (func (export "main")
+    (call $walk (i32.const 2))
+    (call $turn_left)
+    (call $walk (i32.const 2))
+    (call $turn_left)
+    (call $walk (i32.const 2))
+    (call $turn_right)
+    (call $walk (i32.const 2))
+    (call $turn_right)
+    (call $walk (i32.const 6))
+    (call $turn_left)
+    (call $walk (i32.const 2))
+  )
+)

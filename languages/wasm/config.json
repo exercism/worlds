@@ -1,0 +1,14 @@
+{
+  "title": "WebAssembly",
+  "main": "main.wat",
+  "test_runner": true,
+  "library": {
+    "template": "library.mjs.tmpl",
+    "file": "{{.World}}.mjs"
+  },
+  "starter": "main.wat.tmpl",
+  "editor": {
+    "keywords": "module func param result local global import export memory data table elem type start mut block loop if then else end br br_if br_table return call call_indirect drop select unreachable nop i32 i64 f32 f64 funcref externref get set tee const load store load8_u load8_s store8 add sub mul div_s div_u rem_s rem_u and or xor shl shr_s shr_u eq ne eqz lt_s lt_u gt_s gt_u le_s le_u ge_s ge_u size grow copy fill",
+    "comment": ";;"
+  }
+}

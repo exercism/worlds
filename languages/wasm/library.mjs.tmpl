@@ -1,0 +1,27 @@
+{{define "signature"}}(func ${{.Name}}{{range .Args}}{{if eq .Type "string"}} (param ${{.Name}}_offset i32) (param ${{.Name}}_length i32){{else}} (param ${{.Name}} i32){{end}}{{end}}{{if eq .Returns "string"}} (param $result_offset i32) (param $result_capacity i32){{end}}{{if .Returns}} (result i32){{end}}){{end -}}
+{{define "params"}}{{range $i, $arg := .Args}}{{if $i}}, {{end}}{{if eq .Type "string"}}{{.Name.Camel}}Offset, {{.Name.Camel}}Length{{else}}{{.Name.Camel}}{{end}}{{end}}{{if eq .Returns "string"}}{{if .Args}}, {{end}}resultOffset, resultCapacity{{end}}{{end -}}
+{{define "call"}}Interop.exec("{{.Name}}"{{range .Args}}, {{if eq .Type "string"}}runner.get_mem_as_utf8({{.Name.Camel}}Offset, {{.Name.Camel}}Length){{else if eq .Type "boolean"}}{{.Name.Camel}} !== 0{{else}}{{.Name.Camel}}{{end}}{{end}}){{end -}}
+// The functions a program can import from "{{.World}}".
+// Every number is an i32, and a boolean is an i32 that is 1 for true and 0 for false.
+// A string a program passes is two numbers: where its bytes start in the memory exported as "mem", and how many there are.
+// A function that returns a string takes where to write it and how many bytes fit, and returns how many it wrote.
+import * as Interop from "./interop.mjs";
+
+// The test runner calls this with the track's WasmRunner, which reads the program's memory.
+export default (runner) => ({
+{{- range .Functions}}
+  // {{.Description}}
+  // (import "{{$.World}}" "{{.Name}}" {{template "signature" .}})
+  {{.Name}}({{template "params" .}}) {
+{{- if eq .Returns "number"}}
+    return Number({{template "call" .}});
+{{- else if eq .Returns "boolean"}}
+    return {{template "call" .}} === "true" ? 1 : 0;
+{{- else if .Returns}}
+    return Interop.writeString(runner, resultOffset, resultCapacity, {{template "call" .}});
+{{- else}}
+    {{template "call" .}};
+{{- end}}
+  },
+{{end -}}
+});

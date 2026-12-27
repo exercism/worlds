@@ -1,0 +1,13 @@
+{{define "signature"}}(func ${{.Name}}{{range .Args}}{{if eq .Type "string"}} (param ${{.Name}}_offset i32) (param ${{.Name}}_length i32){{else}} (param ${{.Name}} i32){{end}}{{end}}{{if eq .Returns "string"}} (param $result_offset i32) (param $result_capacity i32){{end}}{{if .Returns}} (result i32){{end}}){{end -}}
+(module
+{{- range .Functions}}
+  (import "{{$.World}}" "{{.Name}}" {{template "signature" .}})
+{{- end}}
+
+  (func (export "main")
+    ;; Write your solution here.
+{{- range .Stub}}
+    (call ${{.Name}})
+{{- end}}
+  )
+)
