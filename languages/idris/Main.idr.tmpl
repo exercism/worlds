@@ -1,0 +1,14 @@
+module Main
+
+import {{.World.Pascal}}
+
+%language ElabReflection
+
+main : IO ()
+main = do
+    -- Write your solution here.
+{{- range .Stub}}
+    {{.Name.Camel}}
+{{- else}}
+    pure ()
+{{- end}}

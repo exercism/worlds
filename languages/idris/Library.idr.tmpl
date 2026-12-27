@@ -1,0 +1,20 @@
+{{define "type"}}{{if eq . "number"}}Int{{else if eq . "boolean"}}Bool{{else if .}}String{{else}}(){{end}}{{end -}}
+{{define "arg"}}{{if eq .Type "number"}}show {{.Name.Camel}}{{else if eq .Type "boolean"}}if {{.Name.Camel}} then "true" else "false"{{else}}{{.Name.Camel}}{{end}}{{end -}}
+module {{.World.Pascal}}
+
+import public Interop
+
+%language ElabReflection
+
+-- Each function is a macro, which gives its call the line of the code that names it.
+-- A macro becomes a call to the function next to it, which takes that line first.
+{{range .Functions}}
+export
+{{.Name.Camel}}At : Int -> {{range .Args}}{{template "type" .Type}} -> {{end}}IO {{template "type" .Returns}}
+{{.Name.Camel}}At line{{range .Args}} {{.Name.Camel}}{{end}} = {{if eq .Returns "number"}}cast <$> {{else if eq .Returns "boolean"}}(== "true") <$> {{else if not .Returns}}ignore $ {{end -}}
+Interop.exec "{{.Name}}" line [{{range $i, $arg := .Args}}{{if $i}}, {{end}}{{template "arg" $arg}}{{end}}]
+
+public export %macro
+{{.Name.Camel}} : Elab a
+{{.Name.Camel}} = atLine `{ {{- $.World.Pascal}}.{{.Name.Camel}}At}
+{{end -}}

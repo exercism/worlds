@@ -1,0 +1,16 @@
+{
+  "title": "Idris",
+  "main": "Main.idr",
+  "test_runner": true,
+  "library": {
+    "template": "Library.idr.tmpl",
+    "file": "{{.World.Pascal}}.idr"
+  },
+  "starter": "Main.idr.tmpl",
+  "error_line": "\\bMain:(\\d+):\\d+--",
+  "editor": {
+    "keywords": "module import public export private namespace open where let in do if then else case of data record interface implementation mutual total partial covering forall rewrite with impossible auto default using parameters infix infixl infixr prefix True False",
+    "comment": "--",
+    "indent": "    "
+  }
+}
