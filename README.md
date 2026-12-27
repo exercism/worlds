@@ -284,7 +284,7 @@ The engine runs both scripts the same way:
 - It exits with 0 if the program built, and with the compiler's exit code if it didn't.
 - If the build fails, the engine starts no program.
   It gives every scenario the build's output and exit code, so the student sees the compile error in each scenario, as they did when each scenario built the program.
-- A runner with the `structured_errors` feature sends `@launched` and the compile error as an `@error` event on `INTEROP_CALLS`, as it would from `run-program.sh`.
+- A runner with the `structured_errors` feature sends `@launched` and the compile error as an `@error_raised` event on `INTEROP_CALLS`, as it would from `run-program.sh`.
   A runner with no features sends nothing, and the engine looks for the line in the compiler's output.
 - If the build works, the engine puts what it printed at the start of each scenario's output, so a compiler's warnings still reach the student.
   A build that works should print nothing to stdout.
