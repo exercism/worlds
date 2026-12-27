@@ -1,0 +1,21 @@
+{{define "type"}}{{if eq . "number"}}INT{{else if eq . "boolean"}}BOOL{{else}}STR{{end}}{{end -}}
+{{define "call"}}INTEROP::exec("{{.Name}}", {{if .Args}}{{range $i, $arg := .Args}}{{if $i}} + {{end}}INTEROP::arg({{$arg.Name}}){{end}}{{else}}""{{end}}){{end -}}
+-- Each of the world's functions is a routine of this class.
+-- Call one with the class in front, such as {{.World.UpperSnake}}::{{(index .Functions 0).Name}}.
+-- Or write "include {{.World.UpperSnake}};" at the top of your class, and call it as {{(index .Functions 0).Name}}.
+class {{.World.UpperSnake}} is
+{{range .Functions}}
+   -- {{.Description}}
+   {{.Name}}{{if .Args}}({{range $i, $arg := .Args}}{{if $i}}; {{end}}{{$arg.Name}}:{{template "type" $arg.Type}}{{end}}){{end}}{{if .Returns}}:{{template "type" .Returns}}{{end}} is
+{{- if eq .Returns "number"}}
+      return #INT({{template "call" .}});
+{{- else if eq .Returns "boolean"}}
+      return {{template "call" .}} = "true";
+{{- else if .Returns}}
+      return {{template "call" .}};
+{{- else}}
+      reply ::= {{template "call" .}};
+{{- end}}
+   end;
+{{end}}
+end; -- class {{.World.UpperSnake}}

@@ -1,0 +1,36 @@
+-- Each of the world's functions is a routine of this class.
+-- Call one with the class in front, such as MAZE::move.
+-- Or write "include MAZE;" at the top of your class, and call it as move.
+class MAZE is
+
+   -- Moves the character one cell forward.
+   move is
+      reply ::= INTEROP::exec("move", "");
+   end;
+
+   -- Turns the character 90 degrees to its left.
+   turn_left is
+      reply ::= INTEROP::exec("turn_left", "");
+   end;
+
+   -- Turns the character 90 degrees to its right.
+   turn_right is
+      reply ::= INTEROP::exec("turn_right", "");
+   end;
+
+   -- Says whether the cell ahead of the character is free.
+   can_move:BOOL is
+      return INTEROP::exec("can_move", "") = "true";
+   end;
+
+   -- Says whether the cell to the character's left is free.
+   can_turn_left:BOOL is
+      return INTEROP::exec("can_turn_left", "") = "true";
+   end;
+
+   -- Says whether the cell to the character's right is free.
+   can_turn_right:BOOL is
+      return INTEROP::exec("can_turn_right", "") = "true";
+   end;
+
+end; -- class MAZE

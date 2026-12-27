@@ -1,0 +1,64 @@
+# Sather
+
+Sather runs inside its test runner's image, `worlds/sather-test-runner`, which has GNU Sather 1.2.2 and compiles the C it generates with `tcc`.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/sather-test-runner, and they have none of the `programs` features.
+`bin/build-program.sh` builds the folder once, in about 0.6 seconds, and leaves the program in the folder as `program`.
+It compiles `interop.c` with `tcc -g`, then every `.sa` file with `sacomp -chk -debug_source -main MAIN`.
+`bin/run-program.sh` runs that program for each scenario, in about 0.08 seconds.
+Both times were measured with the image emulated on an ARM Mac, because the image is x86-64 only.
+
+## What the student writes
+
+A program is the class `MAIN` in `main.sa`, and it starts in the routine `main`.
+Each of a world's functions is a routine of the world's class, which is `MAZE` or `SPACE_INVADERS`.
+A program calls one with the class in front, as in `MAZE::move;`.
+A class that has `include MAZE;` at its top calls it as `move;`.
+A routine that gives nothing back is a statement, and one that answers is an expression, as in `if can_move then`.
+A yes or no is a `BOOL`, a number is an `INT`, and a string is a `STR`.
+
+If a class has `include MAZE;` and its own routine named `move`, its own routine silently replaces the world's.
+`MAZE::move` still reaches the world's.
+
+## How a call finds its line
+
+Sather gives a program no way to learn the line it was called from.
+With `-debug_source`, `sacomp` writes C in which each Sather statement sits on the C line with the statement's own number, and it compiles that C with `-g`.
+`tcc -g` records the line of each address in the program's `.stab` section.
+`interop.c` reads that section from the program's own file on the first call.
+For each call it walks three frames up the stack, past `INTEROP::exec` and the library's routine, to the student's code, and looks up the line of the address it finds there.
+
+This rests on three things that hold for the runner's image and no further:
+
+- `tcc` keeps a frame pointer in every function and writes its debug information as stabs.
+  The image's `tcc` is the snapshot of 0.9.27 that Ubuntu 24.04 ships.
+- The build has no `-O`, so `sacomp` inlines nothing.
+- The image is x86-64.
+
+A statement that is written over several lines reports its first line.
+A call made through a bound routine, as in `step ::= bind(MAZE::move); step.call;`, reports line 0, because `sacomp` puts the call in a C file of its own.
+If the program has no `.stab` section, every call still works and reports line 0.
+
+## The interop layer
+
+The interop layer has two files.
+`interop.sa` is the class `INTEROP`.
+Its `exec(name, arguments)` returns the reply's value as a string, and its `arg` routines turn an argument into text.
+`interop.c` opens the pipes, sends each call and finds its line.
+Sather could open the pipes with its own `FILE` class.
+The pipes are in C because the line can only be found from C, and one file then holds everything that touches the pipes.
+
+`sacomp` accepts a `.c` file and then writes a Makefile rule that never compiles it, so the build script compiles `interop.c` itself and gives `sacomp` the object file.
+`tcc` runs no code before `main`, so the interop layer opens the pipes and sends `program_started` on the first call.
+
+`interop.c` stops the program with C's `exit`, which writes out everything the program printed.
+A Sather program can't catch that, because `protect` only catches a `raise`.
+
+## Errors
+
+A compile error has the form `main.sa:5:12:`, and the engine marks its line.
+A failed run-time check, such as an array index out of bounds, a void access or a failed `assert`, has the form `main.sa:9: Runtime error - Out of bounds`, and the engine marks that line too.
+An uncaught `raise` prints `Uncaught STR exception:` and its text with no line.
+
+A run-time error ends a Sather program with `abort`, which writes out nothing that is still in the output buffer.
+On the first call `interop.c` gives the program's output a buffer of one line, so what the program printed before the error is kept.
+A program that prints and fails before its first call to the world loses what it printed.

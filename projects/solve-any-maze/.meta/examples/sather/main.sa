@@ -1,0 +1,21 @@
+class MAIN is
+   include MAZE;
+
+   main is
+      loop
+         if can_turn_left then
+            turn_left;
+         elsif can_move then
+            -- Keep going straight.
+         elsif can_turn_right then
+            turn_right;
+         else
+            turn_left;
+            turn_left;
+         end;
+
+         move;
+      end;
+   end;
+
+end; -- class MAIN

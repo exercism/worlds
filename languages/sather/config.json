@@ -1,0 +1,15 @@
+{
+  "title": "Sather",
+  "main": "main.sa",
+  "test_runner": true,
+  "library": {
+    "template": "library.sa.tmpl",
+    "file": "{{.World}}.sa"
+  },
+  "starter": "main.sa.tmpl",
+  "editor": {
+    "keywords": "class abstract external include is end private readonly attr shared const main new self SAME void if then elsif else case when typecase loop while until break yield return raise protect assert pre post invariant and or not true false bind out inout once builtin INT BOOL STR CHAR FLT FLTD ARRAY",
+    "comment": "--",
+    "indent": "   "
+  }
+}

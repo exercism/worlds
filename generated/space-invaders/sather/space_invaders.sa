@@ -1,0 +1,26 @@
+-- Each of the world's functions is a routine of this class.
+-- Call one with the class in front, such as SPACE_INVADERS::move_left.
+-- Or write "include SPACE_INVADERS;" at the top of your class, and call it as move_left.
+class SPACE_INVADERS is
+
+   -- Moves the laser cannon one position to the left.
+   move_left is
+      reply ::= INTEROP::exec("move_left", "");
+   end;
+
+   -- Moves the laser cannon one position to the right.
+   move_right is
+      reply ::= INTEROP::exec("move_right", "");
+   end;
+
+   -- Fires the laser upwards.
+   shoot is
+      reply ::= INTEROP::exec("shoot", "");
+   end;
+
+   -- Says whether an alien is above the laser cannon.
+   is_alien_above:BOOL is
+      return INTEROP::exec("is_alien_above", "") = "true";
+   end;
+
+end; -- class SPACE_INVADERS

@@ -1,0 +1,11 @@
+class MAIN is
+   include {{.World.UpperSnake}};
+
+   main is
+      -- Write your solution here.
+{{- range .Stub}}
+      {{.Name}};
+{{- end}}
+   end;
+
+end; -- class MAIN

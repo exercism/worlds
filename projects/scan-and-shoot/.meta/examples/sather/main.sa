@@ -1,0 +1,13 @@
+class MAIN is
+   include SPACE_INVADERS;
+
+   main is
+      loop
+         loop while!(is_alien_above);
+            shoot;
+         end;
+         move_right;
+      end;
+   end;
+
+end; -- class MAIN

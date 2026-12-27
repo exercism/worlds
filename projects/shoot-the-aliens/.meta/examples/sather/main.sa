@@ -1,0 +1,14 @@
+class MAIN is
+
+   main is
+      steps:ARRAY{INT} := |1, 2, 3, 3|;
+      loop
+         count ::= steps.elt!;
+         loop count.times!;
+            SPACE_INVADERS::move_right;
+         end;
+         SPACE_INVADERS::shoot;
+      end;
+   end;
+
+end; -- class MAIN
