@@ -1,0 +1,25 @@
+{{define "type"}}{{if eq . "number"}}I64{{else if eq . "boolean"}}Bool{{else if .}}Str{{else}}{}{{end}}{{end -}}
+{{define "arg"}}{{if eq .Type "number"}}{{.Name}}.to_str(){{else if eq .Type "boolean"}}if ({{.Name}}) "true" else "false"{{else}}{{.Name}}{{end}}{{end -}}
+{{define "call"}}Interop.exec!("{{.Name}}", line, [{{range $i, $arg := .Args}}{{if $i}}, {{end}}{{template "arg" $arg}}{{end}}]){{end -}}
+import Interop
+
+# Each function has a twin that ends in `_at!` and takes the line of the call.
+# The build writes the twin in place of each call in main.roc, so every call carries its line.
+{{.World.Pascal}} :: [].{
+{{- range .Functions}}
+
+	## {{.Description}}
+	{{.Name}}! : {{range $i, $arg := .Args}}{{if $i}}, {{end}}{{template "type" $arg.Type}}{{else}}(){{end}} => {{template "type" .Returns}}
+	{{.Name}}! = |{{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name}}{{end}}| {{.Name}}_at!(0{{range .Args}}, {{.Name}}{{end}})
+
+	{{.Name}}_at! : U64{{range .Args}}, {{template "type" .Type}}{{end}} => {{template "type" .Returns}}
+	{{.Name}}_at! = |line{{range .Args}}, {{.Name}}{{end}}|
+		{{- if eq .Returns "number"}} I64.from_str({{template "call" .}}) ?? 0
+		{{- else if eq .Returns "boolean"}} {{template "call" .}} == "true"
+		{{- else if .Returns}} {{template "call" .}}
+		{{- else}} {
+		_ = {{template "call" .}}
+		{}
+	}{{end}}
+{{- end}}
+}

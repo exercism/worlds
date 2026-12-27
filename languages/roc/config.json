@@ -1,0 +1,16 @@
+{
+  "title": "Roc",
+  "main": "main.roc",
+  "test_runner": true,
+  "library": {
+    "template": "Library.roc.tmpl",
+    "file": "{{.World.Pascal}}.roc"
+  },
+  "starter": "main.roc.tmpl",
+  "error_line": "✗[^\\n]*main\\.roc:(\\d+)|\\[ROC CRASHED\\]|Program exited with error",
+  "editor": {
+    "keywords": "app platform package import as exposing if else match for in while var return break crash expect dbg and or True False Ok Err",
+    "comment": "#",
+    "indent": "\t"
+  }
+}
