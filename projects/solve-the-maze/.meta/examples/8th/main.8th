@@ -1,0 +1,16 @@
+"maze.8th" f:include
+
+: walk  \ n --
+  ' move swap times ;
+
+2 walk
+turn-left
+2 walk
+turn-left
+2 walk
+turn-right
+2 walk
+turn-right
+6 walk
+turn-left
+2 walk

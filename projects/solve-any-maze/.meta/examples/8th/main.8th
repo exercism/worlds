@@ -1,0 +1,17 @@
+"maze.8th" f:include
+
+: choose-direction  \ --
+  can-turn-left? if turn-left ;then
+  \ Keep going straight.
+  can-move? if ;then
+  can-turn-right? if turn-right ;then
+  turn-left
+  turn-left ;
+
+: solve  \ --
+  repeat
+    choose-direction
+    move
+  again ;
+
+solve

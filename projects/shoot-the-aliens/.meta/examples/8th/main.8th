@@ -1,0 +1,7 @@
+"space-invaders.8th" f:include
+
+: advance  \ n --
+  ( move-right ) swap times
+  shoot ;
+
+[1, 2, 3, 3] ' advance a:each! drop

@@ -1,0 +1,80 @@
+ns: interop
+
+"INTEROP_CALLS" getenv f:open var, calls
+"INTEROP_REPLIES" getenv f:open-ro var, replies
+scriptfile 0 a:@ nip f:fname var, main
+var line-number
+var functions
+var library
+var included
+var prefix
+var program
+
+: stop  \ n --
+  f:stdout f:flush drop die ;
+
+\ f:getline waits for more than one line on a pipe, so this reads a byte at a time.
+: read-reply  \ -- s
+  ""
+  repeat
+    replies @ 1 b:new 1 f:read
+    1 n:= !if 1 stop then
+    0 b:@ nip nip
+    dup 10 n:= if drop ;then
+    s:+
+  again ;
+
+: exec  \ a s -- s
+  line-number @ >s 2 a:close swap a:+
+  ( >s ) a:map "\t" a:join "\n" s:+
+  calls @ swap f:write drop f:flush drop
+  0 line-number !
+  read-reply "\t" s:/
+  0 a:@ "done" s:= if 0 stop then
+  0 a:@ "ok" s:= !if 1 stop then
+  1 a:@ nip null? if drop "" then ;
+
+: line  \ n --
+  line-number ! ;
+
+\ On line 4, "move" becomes "4 interop:line move" and "' move" becomes "( 4 interop:line move )".
+\ A name inside a string, or after :, is left as it is.
+: add-line  \ s s -- s
+  >r
+  "\"(?:\\\\.|[^\"\\\\])*\"(*SKIP)(*F)|(?<!\\S)[:']\\s+\\S+(*SKIP)(*F)|(?<!\\S)\\Q" r@ s:+ "\\E(?!\\S)" s:+ r:new
+  prefix @ r@ s:+ s:replace!
+  "\"(?:\\\\.|[^\"\\\\])*\"(*SKIP)(*F)|(?<!\\S)'\\s+\\Q" r@ s:+ "\\E(?!\\S)" s:+ r:new
+  "( " prefix @ s:+ r> s:+ " )" s:+ s:replace! ;
+
+: prepare  \ s -- s
+  line-number @ n:1+ dup line-number !
+  >s " interop:line " s:+ prefix !
+  included @ if functions @ ' add-line a:each! drop ;then
+  library @ s:search nip null? nip !if true included ! then
+  "" ;
+
+: on-error  \ x -- T
+  >s /^(.*?) at line \d+ byte (\d+) in / r:match
+  if
+    1 r:@ swap 2 r:@ nip >n n:1-
+    program @ b:new 0 rot b:slice >s "\n" s:count-match nip n:1+
+    main @ swap 3 a:close "Exception: %s at %s:%d\n"
+  else
+    r:str nip 1 a:close "Exception: %s\n"
+  then
+  s:strfmt f:stderr swap f:write 2drop
+  1 stop ;
+
+\ Runs the rest of the file that included the library, with the line number in front of each call.
+: run  \ a s --
+  library ! functions !
+  scriptfile 0 a:@ nip f:slurp >s "\n" s:/ ' prepare a:map "\n" a:join program !
+  0 line-number !
+  ' on-error w:is G:handler
+  program @ eval
+  compiling? if "A word that starts with : has no ; to end it" on-error then
+  0 stop ;
+
+a:new "program_started" exec drop
+
+ns: user

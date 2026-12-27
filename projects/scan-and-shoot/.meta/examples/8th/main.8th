@@ -1,0 +1,15 @@
+"space-invaders.8th" f:include
+
+: clear-column  \ --
+  repeat
+    alien-above? !if ;then
+    shoot
+  again ;
+
+: sweep  \ --
+  repeat
+    clear-column
+    move-right
+  again ;
+
+sweep

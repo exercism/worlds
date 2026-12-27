@@ -1,0 +1,27 @@
+"interop.8th" f:include
+
+\ Moves the character one cell forward.
+: move  \ --
+  a:new "move" interop:exec drop ;
+
+\ Turns the character 90 degrees to its left.
+: turn-left  \ --
+  a:new "turn_left" interop:exec drop ;
+
+\ Turns the character 90 degrees to its right.
+: turn-right  \ --
+  a:new "turn_right" interop:exec drop ;
+
+\ Says whether the cell ahead of the character is free.
+: can-move?  \ -- T
+  a:new "can_move" interop:exec "true" s:= ;
+
+\ Says whether the cell to the character's left is free.
+: can-turn-left?  \ -- T
+  a:new "can_turn_left" interop:exec "true" s:= ;
+
+\ Says whether the cell to the character's right is free.
+: can-turn-right?  \ -- T
+  a:new "can_turn_right" interop:exec "true" s:= ;
+
+["move", "turn-left", "turn-right", "can-move?", "can-turn-left?", "can-turn-right?"] "maze.8th" interop:run

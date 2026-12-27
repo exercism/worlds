@@ -1,0 +1,9 @@
+{{define "word"}}{{if eq .Returns "boolean"}}{{.Name.Predicate.Kebab}}?{{else}}{{.Name.Kebab}}{{end}}{{end -}}
+"interop.8th" f:include
+{{range .Functions}}
+\ {{.Description}}
+: {{template "word" .}}  \ {{range .Args}}{{.Name.Kebab}} {{end}}--{{if eq .Returns "boolean"}} T{{else if eq .Returns "number"}} n{{else if .Returns}} s{{end}}
+  {{if .Args}}{{len .Args}} a:close{{else}}a:new{{end}} "{{.Name}}" interop:exec
+{{- if eq .Returns "boolean"}} "true" s:={{else if eq .Returns "number"}} >n{{else if not .Returns}} drop{{end}} ;
+{{end}}
+[{{range $i, $function := .Functions}}{{if $i}}, {{end}}"{{template "word" $function}}"{{end}}] "{{.World.Kebab}}.8th" interop:run

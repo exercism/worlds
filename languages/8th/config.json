@@ -1,0 +1,14 @@
+{
+  "title": "8th",
+  "main": "main.8th",
+  "test_runner": true,
+  "library": {
+    "template": "library.8th.tmpl",
+    "file": "{{.World.Kebab}}.8th"
+  },
+  "starter": "main.8th.tmpl",
+  "editor": {
+    "keywords": "if else then repeat again while until break loop times var true false null dup drop swap over rot nip tuck not",
+    "comment": "\\"
+  }
+}

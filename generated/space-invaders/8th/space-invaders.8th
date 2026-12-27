@@ -1,0 +1,19 @@
+"interop.8th" f:include
+
+\ Moves the laser cannon one position to the left.
+: move-left  \ --
+  a:new "move_left" interop:exec drop ;
+
+\ Moves the laser cannon one position to the right.
+: move-right  \ --
+  a:new "move_right" interop:exec drop ;
+
+\ Fires the laser upwards.
+: shoot  \ --
+  a:new "shoot" interop:exec drop ;
+
+\ Says whether an alien is above the laser cannon.
+: alien-above?  \ -- T
+  a:new "is_alien_above" interop:exec "true" s:= ;
+
+["move-left", "move-right", "shoot", "alien-above?"] "space-invaders.8th" interop:run
