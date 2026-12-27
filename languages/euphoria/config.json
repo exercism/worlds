@@ -1,0 +1,15 @@
+{
+  "title": "Euphoria",
+  "main": "main.ex",
+  "test_runner": true,
+  "library": {
+    "template": "library.e.tmpl",
+    "file": "{{.World}}.e"
+  },
+  "starter": "main.ex.tmpl",
+  "editor": {
+    "keywords": "and as break by case constant continue do else elsedef elsif elsifdef end entry enum exit export fallthru for function global goto if ifdef include label loop namespace not or override procedure public retry return routine switch then to type until while with without xor atom integer object sequence",
+    "comment": "--",
+    "indent": "    "
+  }
+}

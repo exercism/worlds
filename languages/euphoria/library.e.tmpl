@@ -1,0 +1,18 @@
+include interop.e
+{{define "call"}}interop:exec("{{.Name}}"{{if .Args}}, { {{- range $i, $arg := .Args}}{{if $i}}, {{end}}{{if eq $arg.Type "number"}}interop:from_number({{$arg.Name}}){{else if eq $arg.Type "boolean"}}interop:from_boolean({{$arg.Name}}){{else}}{{$arg.Name}}{{end}}{{end -}} }{{end}}){{end -}}
+{{define "type"}}{{if eq . "string"}}sequence{{else}}atom{{end}}{{end -}}
+{{range .Functions}}
+-- {{.Description}}
+public function {{.Name}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{template "type" $arg.Type}} {{$arg.Name}}{{end}})
+{{- if eq .Returns "number"}}
+    return interop:as_number({{template "call" .}})
+{{- else if eq .Returns "boolean"}}
+    return equal({{template "call" .}}, "true")
+{{- else if .Returns}}
+    return {{template "call" .}}
+{{- else}}
+    {{template "call" .}}
+    return 0
+{{- end}}
+end function
+{{end -}}
