@@ -2,7 +2,6 @@
 
 Tcl runs inside its test runner's image, `worlds/tcl-test-runner`.
 The runner's `bin/run-program.sh` is on the `run-program` branch of https://github.com/iHiD/tcl-test-runner (https://github.com/iHiD/tcl-test-runner/pull/1).
-It has none of the `programs` features.
 It runs `tclsh main.tcl` and nothing more.
 The image has Tcl 9.1 and Tcllib 2.0.
 Nothing is built, so the runner has no `bin/build-program.sh`, and a scenario takes about 0.01 seconds.
@@ -23,3 +22,7 @@ The engine marks an error on the line Tcl prints as `(file "main.tcl" line 5)`, 
 Tcl gives a line inside a proc relative to the proc, so the engine marks an error inside a proc on the top-level line that called the proc.
 A missing brace is marked on the line where the unfinished command starts.
 Tcl has no compile step, so a syntax error appears only when its command runs, and the calls before it still happen.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/tcl-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

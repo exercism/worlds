@@ -1,7 +1,7 @@
 # Zig
 
 Zig runs inside its test runner's image, `worlds/zig-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/zig-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/zig-test-runner.
 `bin/build-program.sh` builds `main.zig` once with `zig build-exe`, in about a second, and leaves the program in the folder as `program`.
 `bin/run-program.sh` runs that program for each scenario, in about 0.1 seconds.
 Both times were measured on a Mac, where the image is emulated.
@@ -42,3 +42,7 @@ The interop layer makes one call at a time and has no lock, so a program calls t
 A string returned by one of a world's functions lasts until the program ends.
 
 A compile error has the form `main.zig:5:9: error:`, and a panic's first frame has the same form, so the engine marks the line for both.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/zig-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

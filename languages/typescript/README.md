@@ -10,3 +10,7 @@ The types are not checked, so a type error never stops a run.
 An enum, a namespace or a constructor parameter property stops the program with a syntax error, because Node can only remove types.
 An import names its file with the extension, as in `import { move } from "./maze.ts"`.
 The interop layer stops the program with `process.exit`, which the student's code can't catch.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/typescript-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

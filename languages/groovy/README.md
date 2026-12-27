@@ -1,7 +1,7 @@
 # Groovy
 
 Groovy runs inside its test runner's image, `worlds/groovy-test-runner`, which has Groovy 4 on Java 21.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/groovy-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/groovy-test-runner.
 `bin/build-program.sh` compiles every `.groovy` file in the folder once, and leaves the classes in the folder's `classes` folder.
 `bin/run-program.sh` runs the `Main` class for each scenario.
 In the image, the build takes about 0.7 seconds and a scenario about 0.25 seconds, most of it the JVM loading Groovy.
@@ -35,3 +35,7 @@ For some syntax errors, such as a missing `)`, Groovy reports the line where the
 A script is compiled without type checks.
 A misspelt function name or a wrong type compiles, and stops the program with an exception when its line runs.
 The exception's stack trace has `Main.groovy:4` in it, and the engine marks that line.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/groovy-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.

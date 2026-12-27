@@ -1,7 +1,7 @@
 # Julia
 
 Julia runs inside its test runner's image, `worlds/julia-test-runner`.
-The runner's `bin/run-program.sh` is on the `run-program` branch of https://github.com/iHiD/julia-test-runner, and has none of the `programs` features.
+The runner's `bin/run-program.sh` is on the `run-program` branch of https://github.com/iHiD/julia-test-runner.
 It runs `julia main.jl` with the image's own system image, and nothing more.
 The image has Julia 1.13 and is built for amd64 only.
 
@@ -19,3 +19,7 @@ The interop layer finds the caller's line by reading the stack for the nearest f
 
 The interop layer stops the program with `exit`, which `try` and `catch` can't catch, and a `finally` block doesn't run.
 A function that the program registered with `atexit` still runs after the stop.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/julia-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

@@ -1,7 +1,7 @@
 # Nim
 
 Nim runs inside its test runner's image, `worlds/nim-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/nim-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/nim-test-runner.
 `bin/build-program.sh` builds `main.nim` once with `nim c --cc:tcc`, as the runner builds its tests, and leaves the program in the folder as `program`.
 The build takes about 1.2 seconds in the image emulated on a Mac, because the image is `linux/amd64` only.
 `bin/run-program.sh` runs that program for each scenario, in about 0.03 seconds.
@@ -25,3 +25,7 @@ Importing the world's module opens the pipes and sends `program_started`, before
 Nothing in the student's code can catch that: no `except` or `finally` block runs, and no exit proc.
 
 A compile error has the form `main.nim(4, 14) Error:`, and an unhandled exception prints a stack trace with `main.nim(7)`, so the engine marks the line of both.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/nim-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.

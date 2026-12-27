@@ -1,7 +1,6 @@
 # R
 
 R runs inside its test runner's image, `worlds/r-test-runner`.
-The runner's `bin/run-program.sh` has none of the `programs` features.
 It runs `Rscript -e 'source("main.R", keep.source = TRUE, print.eval = TRUE)'` and nothing more.
 The image has R 4.6.
 Nothing is built, and a scenario takes about 0.3 seconds, most of it R starting up.
@@ -23,3 +22,7 @@ The student's code has to stay in `main.R` for its lines to be reported.
 The interop layer stops the program with `quit(runLast = FALSE)`.
 `tryCatch` can't catch it, and an `on.exit` or `finally` handler doesn't run after the stop.
 A finalizer registered with `reg.finalizer(onexit = TRUE)` still runs.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/r-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

@@ -1,7 +1,7 @@
 # C
 
 C runs inside its test runner's image, `worlds/c-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/c-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/c-test-runner.
 `bin/build-program.sh` builds every `.c` file in the folder once with `gcc -std=c99 -Wall -Wextra -pedantic`, in about 0.07 seconds, and leaves the program in the folder as `program`.
 `bin/run-program.sh` runs that program for each scenario, in a few milliseconds.
 The compiler's warnings come back at the start of each scenario's error output.
@@ -12,3 +12,7 @@ A program can call `move()`, and can't take the address of `move`.
 A program that defines its own function named `move` will not compile.
 
 `exec_interop` stops the program with `_exit`, after flushing its output, so an `atexit` handler in the student's code can't keep the program alive.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/c-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.

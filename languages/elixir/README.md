@@ -1,7 +1,6 @@
 # Elixir
 
 Elixir runs inside its test runner's image, `worlds/elixir-test-runner`.
-The runner's `bin/run-program.sh` has none of the `programs` features.
 It runs `elixir -r "*.ex" main.exs`, which loads the interop layer and the world's library and then runs the program, in about 0.35 seconds for each scenario.
 A student who runs the program by hand needs the same `-r "*.ex"`, because `import Maze` only works once `maze.ex` is loaded.
 
@@ -14,3 +13,7 @@ A function that returns a boolean ends in `?` and loses a leading `is_`, so `is_
 Elixir's line readers wait for 256 bytes or the end of the file, so the interop layer reads each reply a byte at a time.
 One process holds both pipes and makes one call at a time, so calls from a `Task` or another process work.
 The interop layer stops the program with `System.halt`, which the student's code can't catch.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/elixir-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

@@ -19,3 +19,7 @@ If a program defines its own `Move()` in `Module Program`, Visual Basic uses the
 Each function takes the caller's line from `<CallerLineNumber>`.
 `Interop.Exec` stops the program with `Environment.Exit`.
 The student's code can't catch that, and no `Finally` block runs.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/vbnet-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

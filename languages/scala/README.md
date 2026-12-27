@@ -1,7 +1,6 @@
 # Scala
 
 Scala runs inside its test runner's image, `worlds/scala-test-runner`.
-The runner's `bin/run-program.sh` has none of the `programs` features.
 It compiles every `.scala` file in the folder with Scala 3, then runs the `@main def main()` from `Main.scala` in a new JVM.
 The compile starts from the warm JVM saved in the image for test runs, so a scenario takes about 0.8 seconds.
 A cold `scalac` takes about 5 seconds for the same program.
@@ -18,3 +17,7 @@ It makes one call at a time, so calls from another thread work.
 The test runner's Dockerfile builds only for x86-64, because it saves the warm JVM with CPU features that the JVM offers only there.
 On an Apple Silicon Mac, build the image with `-XX:CPUFeatures=generic` taken out of `bin/checkpoint.sh`.
 The Dockerfile also uses `ADD --unpack`, which needs a newer Docker than 20.10.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/scala-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.

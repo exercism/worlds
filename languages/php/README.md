@@ -15,6 +15,8 @@ A function registered with `register_shutdown_function` and an object's `__destr
 
 ## Features
 
+The runner's `features-list` branch, https://github.com/iHiD/php-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
+
 The runner's `structured-errors` branch, https://github.com/iHiD/php-test-runner/pull/3, announces `programs.stdout` and `programs.structured_errors`.
 
 - If the code has a syntax error, the runner sends `@error_raised` with the kind `syntax`, the line, and `file` and `raw`.

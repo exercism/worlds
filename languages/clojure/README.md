@@ -1,7 +1,6 @@
 # Clojure
 
 Clojure runs inside its test runner's image, `worlds/clojure-test-runner`.
-The runner's `bin/run-program.sh` has none of the `programs` features.
 It runs `bb --classpath . main.clj`, so the program runs in Babashka, as the track's tests do, with no build.
 A scenario takes about 0.2 seconds on a Mac, where the image is emulated because Babashka's Alpine image is built for amd64 only.
 A student who runs the program by hand needs the same `--classpath .`, so that `main.clj` can require `maze` and `interop`.
@@ -18,3 +17,7 @@ It makes one call at a time, so calls from a `future` or another thread work.
 
 The playground's editor reads a `'` as the start of a string, so a quoted form such as `'[maze :refer :all]` is coloured as one up to the next `'` on its line.
 It also colours a keyword inside a hyphenated name, such as the `when` in `when-not`.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/clojure-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

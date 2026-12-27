@@ -17,3 +17,7 @@ The trace has these limits:
 - A function that calls itself as its last step shows as a loop, with its parameters as changed variables.
 - A method that changes a field of its own object shows no change on that line.
 - A top-level value that the program never uses shows no change, because the compiler doesn't keep it.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/fsharp-test-runner/pull/3, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

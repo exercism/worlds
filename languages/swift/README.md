@@ -1,7 +1,7 @@
 # Swift
 
 Swift runs inside its test runner's image, `worlds/swift-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/swift-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/swift-test-runner.
 `bin/build-program.sh` builds every `.swift` file in the folder once with `swiftc -wmo`, and leaves the program in the folder as `program`.
 `bin/run-program.sh` runs that program for each scenario.
 The image is built for x86-64 only, so on an Apple Silicon Mac it runs under emulation, where the build takes about 2.2 seconds and a scenario about 0.16 seconds.
@@ -22,3 +22,7 @@ The interop layer makes one call at a time and has no lock, so calls from severa
 Nothing in the student's code can stop that: no `catch` block, `defer` block or `atexit` handler runs.
 
 A crash such as an array index out of range stops the program with Swift's "Fatal error" message and a stack trace with no line numbers, because the build has no debug information.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/swift-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

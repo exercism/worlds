@@ -22,3 +22,7 @@ The trace has these limits:
 - Several statements on one line make one `@line_started`.
 - In an iterator or an async method, a change made by the last line before the method returns or pauses is dropped.
 - A variable with a name that starts with `_` is left out.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/csharp-test-runner/pull/3, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

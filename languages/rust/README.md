@@ -1,7 +1,7 @@
 # Rust
 
 Rust runs inside its test runner's image, `worlds/rust-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/rust-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/rust-test-runner.
 `bin/build-program.sh` builds `main.rs` once with `rustc --edition 2024`, and leaves the program in the folder as `program`.
 `bin/run-program.sh` runs that program for each scenario.
 The build doesn't use Cargo, so a program can use the standard library and no crates.
@@ -20,3 +20,7 @@ Rust has no code that runs before `main`, so the interop layer opens the pipes a
 
 `interop::exec` stops the program with `std::process::exit`, after flushing its output.
 Nothing in the student's code can catch that, and no destructors run.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/rust-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.
