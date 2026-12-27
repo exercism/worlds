@@ -1,0 +1,15 @@
+{
+  "title": "Arturo",
+  "main": "main.art",
+  "test_runner": true,
+  "library": {
+    "template": "library.art.tmpl",
+    "file": "{{.World.Kebab}}.art"
+  },
+  "starter": "main.art.tmpl",
+  "editor": {
+    "keywords": "function if unless else switch case when loop while until return break continue do try throw import export let var ensure true false null maybe and? or? not? print",
+    "comment": ";",
+    "indent": "    "
+  }
+}

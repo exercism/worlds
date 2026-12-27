@@ -1,0 +1,23 @@
+import ./"interop"!
+
+; The body of each function is a string, so that a call reports the line of the code that made it.
+; interop.art says why.
+
+; Moves the character one cell forward.
+move: function [] to :block { execInterop "move" @[] null }
+
+; Turns the character 90 degrees to its left.
+turnLeft: function [] to :block { execInterop "turn_left" @[] null }
+
+; Turns the character 90 degrees to its right.
+turnRight: function [] to :block { execInterop "turn_right" @[] null }
+
+; Says whether the cell ahead of the character is free.
+canMove?: function [] to :block { "true" = execInterop "can_move" @[] }
+
+; Says whether the cell to the character's left is free.
+canTurnLeft?: function [] to :block { "true" = execInterop "can_turn_left" @[] }
+
+; Says whether the cell to the character's right is free.
+canTurnRight?: function [] to :block { "true" = execInterop "can_turn_right" @[] }
+

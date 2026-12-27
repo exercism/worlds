@@ -1,0 +1,19 @@
+import.force ./"maze"!
+
+while [true] [
+    switch canTurnLeft? [
+        turnLeft
+    ][
+        ; If the way ahead is free, keep going straight.
+        unless canMove? [
+            switch canTurnRight? [
+                turnRight
+            ][
+                turnLeft
+                turnLeft
+            ]
+        ]
+    ]
+
+    move
+]

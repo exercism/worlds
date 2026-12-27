@@ -1,0 +1,19 @@
+import.force ./"maze"!
+
+walk: function [steps][
+    loop 1..steps 'step [
+        move
+    ]
+]
+
+walk 2
+turnLeft
+walk 2
+turnLeft
+walk 2
+turnRight
+walk 2
+turnRight
+walk 6
+turnLeft
+walk 2

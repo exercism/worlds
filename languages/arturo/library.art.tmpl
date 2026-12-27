@@ -1,0 +1,14 @@
+import ./"interop"!
+
+; The body of each function is a string, so that a call reports the line of the code that made it.
+; interop.art says why.
+{{define "call"}}execInterop "{{.Name}}" @[{{range $i, $arg := .Args}}{{if $i}} {{end}}{{$arg.Name.Camel}}{{end}}]{{end -}}
+{{range .Functions}}
+; {{.Description}}
+{{if eq .Returns "boolean"}}{{.Name.Predicate.Camel}}?{{else}}{{.Name.Camel}}{{end}}: function [{{range $i, $arg := .Args}}{{if $i}} {{end}}{{$arg.Name.Camel}}{{end}}] to :block {
+{{- if eq .Returns "number"}} to :integer {{template "call" .}}
+{{- else if eq .Returns "boolean"}} "true" = {{template "call" .}}
+{{- else if .Returns}} {{template "call" .}}
+{{- else}} {{template "call" .}} null
+{{- end}} }
+{{end}}

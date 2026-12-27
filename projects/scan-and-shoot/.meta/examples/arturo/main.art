@@ -1,0 +1,8 @@
+import.force ./"space-invaders"!
+
+while [true] [
+    while [alienAbove?] [
+        shoot
+    ]
+    moveRight
+]

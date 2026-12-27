@@ -1,0 +1,8 @@
+import.force ./"space-invaders"!
+
+loop [1 2 3 3] 'steps [
+    loop 1..steps 'step [
+        moveRight
+    ]
+    shoot
+]
