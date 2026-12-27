@@ -1,0 +1,20 @@
+Interop = require "interop"
+{{define "call"}}Interop.exec "{{.Name}}"{{range .Args}}, {{.Name}}{{end}}{{end -}}
+{{range .Functions}}
+-- {{.Description}}
+{{.Name}} = {{if .Args}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name}}{{end}}) {{end}}->
+{{- if eq .Returns "number"}}
+  reply = {{template "call" .}}
+  math.tointeger(reply) or tonumber reply
+{{- else if eq .Returns "boolean"}}
+  reply = {{template "call" .}}
+  reply == "true"
+{{- else if .Returns}}
+  reply = {{template "call" .}}
+  reply
+{{- else}}
+  {{template "call" .}}
+  return
+{{- end}}
+{{end}}
+{ {{range $i, $function := .Functions}}{{if $i}}, {{end}}:{{.Name}}{{end}} }

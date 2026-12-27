@@ -1,0 +1,15 @@
+{
+  "title": "MoonScript",
+  "main": "main.moon",
+  "test_runner": true,
+  "error_line": "main\\.moon(?:\\tfailed to [^\\n]* at line |:)(\\d+)",
+  "library": {
+    "template": "library.moon.tmpl",
+    "file": "{{.World}}.moon"
+  },
+  "starter": "main.moon.tmpl",
+  "editor": {
+    "keywords": "import from require export local class extends new super with if else elseif unless then switch when for in while do return break continue using and or not true false nil",
+    "comment": "--"
+  }
+}

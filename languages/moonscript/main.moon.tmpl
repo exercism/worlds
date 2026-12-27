@@ -1,0 +1,5 @@
+import {{range $i, $function := .Functions}}{{if $i}}, {{end}}{{.Name}}{{end}} from require "{{.World}}"
+
+-- Write your solution here.
+{{range .Stub}}{{.Name}}!
+{{end}}
