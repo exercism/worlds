@@ -1,0 +1,20 @@
+# Include this file to call the world's functions.
+# A function that does something gives back its input, so calls join with a pipe: move | turn_left.
+# A function that asks a question gives true or false.
+# Each function has a twin that ends in "_at" and takes the line of the call.
+# The build writes the twin in place of each call in your code, so every call carries its line.
+
+import "interop" as Interop;
+{{define "params"}}{{range .Args}}; ${{.Name}}{{end}}{{end -}}
+{{define "call"}}Interop::exec("{{.Name}}"; $line; [{{range $i, $arg := .Args}}{{if $i}}, {{end}}${{$arg.Name}}{{end}}]){{end -}}
+{{range .Functions}}
+def {{.Name}}_at($line{{template "params" .}}):
+{{- if eq .Returns "number"}} {{template "call" .}} | tonumber;
+{{- else if eq .Returns "boolean"}} {{template "call" .}} == "true";
+{{- else if .Returns}} {{template "call" .}};
+{{- else}} {{template "call" .}} as $reply | .;
+{{- end}}
+
+# {{.Description}}
+def {{.Name}}{{if .Args}}({{range $i, $arg := .Args}}{{if $i}}; {{end}}${{$arg.Name}}{{end}}){{end}}: {{.Name}}_at(0{{template "params" .}});
+{{end -}}

@@ -1,0 +1,9 @@
+include "{{.World}}";
+
+# Write your solution here.
+{{- if .Stub}}
+{{range $i, $call := .Stub}}{{if $i}}
+| {{end}}{{$call.Name}}{{end}}
+{{- else}}
+.
+{{- end}}

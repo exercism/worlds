@@ -1,0 +1,15 @@
+{
+  "title": "jq",
+  "main": "main.jq",
+  "test_runner": true,
+  "library": {
+    "template": "library.jq.tmpl",
+    "file": "{{.World}}.jq"
+  },
+  "starter": "main.jq.tmpl",
+  "editor": {
+    "keywords": "def if then elif else end as reduce foreach try catch label import include and or not empty error input inputs limit first last range recurse while until repeat select map null true false",
+    "comment": "#"
+  },
+  "error_line": "at <top-level>, line (\\d+)"
+}
