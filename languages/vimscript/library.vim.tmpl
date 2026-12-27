@@ -1,0 +1,17 @@
+execute 'source' fnameescape(expand('<sfile>:p:h') . '/interop.vim')
+{{define "call"}}interop#exec('{{.Name}}'{{range .Args}}, a:{{.Name}}{{end}}){{end -}}
+{{range .Functions}}
+" {{.Description}}
+function! {{.Name.Pascal}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name}}{{end}}) abort
+{{- if eq .Returns "boolean"}}
+  return {{template "call" .}} ==# 'true'
+{{- else if eq .Returns "number"}}
+  let l:reply = {{template "call" .}}
+  return l:reply =~# '[.eE]' ? str2float(l:reply) : str2nr(l:reply)
+{{- else if .Returns}}
+  return {{template "call" .}}
+{{- else}}
+  call {{template "call" .}}
+{{- end}}
+endfunction
+{{end}}

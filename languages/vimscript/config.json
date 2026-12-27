@@ -1,0 +1,15 @@
+{
+  "title": "Vim script",
+  "main": "main.vim",
+  "test_runner": true,
+  "error_line": "main\\.vim(?:, line |\\[)(\\d+)",
+  "library": {
+    "template": "library.vim.tmpl",
+    "file": "{{.World}}.vim"
+  },
+  "starter": "main.vim.tmpl",
+  "editor": {
+    "keywords": "function endfunction abort return call let unlet const if elseif else endif while endwhile for in endfor break continue try catch finally endtry throw echo echon echomsg execute source range dict v:true v:false v:null",
+    "comment": "\""
+  }
+}
