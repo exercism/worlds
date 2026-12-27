@@ -1,0 +1,12 @@
+-- The functions your program can call.
+-- Call one wherever SQL takes an expression, as in SELECT {{(index .Functions 0).Name}}();
+-- A function that does something gives NULL.
+-- A function that says yes or no gives 1 or 0.
+--
+-- SQL has no statement that defines a function, so this file only describes them.
+-- Before your program runs, the build reads the "function" lines below and writes each
+-- call in your code as a call out of SQLite, with the line it is on.
+{{range .Functions}}
+-- function {{.Name}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name}} {{$arg.Type}}{{end}}){{if .Returns}} returns {{.Returns}}{{end}}
+--   {{.Description}}
+{{end -}}

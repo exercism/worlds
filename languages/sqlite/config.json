@@ -1,0 +1,16 @@
+{
+  "title": "SQLite",
+  "main": "main.sql",
+  "test_runner": true,
+  "library": {
+    "template": "library.sql.tmpl",
+    "file": "{{.World}}.sql"
+  },
+  "starter": "main.sql.tmpl",
+  "editor": {
+    "keywords": "SELECT FROM WHERE WITH RECURSIVE AS UNION ALL CASE WHEN THEN ELSE END AND OR NOT NULL IS IN EXISTS BETWEEN LIKE VALUES INSERT INTO UPDATE SET DELETE CREATE TABLE TEMP VIEW DROP IF GROUP ORDER BY HAVING LIMIT OFFSET JOIN ON LEFT DISTINCT TRUE FALSE select from where with recursive as union all case when then else end and or not null is in exists between like values insert into update set delete create table temp view drop if group order by having limit offset join on left distinct true false",
+    "comment": "--",
+    "indent": "    "
+  },
+  "error_line": "rror near line (\\d+)"
+}
