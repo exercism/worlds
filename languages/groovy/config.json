@@ -1,0 +1,16 @@
+{
+  "title": "Groovy",
+  "main": "Main.groovy",
+  "test_runner": true,
+  "error_line": "Main\\.groovy: (\\d+):",
+  "library": {
+    "template": "Library.groovy.tmpl",
+    "file": "{{.World.Pascal}}.groovy"
+  },
+  "starter": "Main.groovy.tmpl",
+  "editor": {
+    "keywords": "import static def var class interface trait enum extends implements void int long double boolean String for while do if else switch case default in as instanceof return true false null new break continue try catch finally throw final private public",
+    "comment": "//",
+    "indent": "    "
+  }
+}

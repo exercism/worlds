@@ -1,0 +1,14 @@
+{{define "type"}}{{if eq . "number"}}int{{else if eq . "boolean"}}boolean{{else if eq . "string"}}String{{else}}void{{end}}{{end -}}
+{{define "call"}}Interop.exec('{{.Name}}'{{range .Args}}, {{.Name.Camel}}{{end}}){{end -}}
+import groovy.transform.CompileStatic
+
+@CompileStatic
+final class {{.World.Pascal}} {
+{{- range .Functions}}
+
+    // {{.Description}}
+    static {{template "type" .Returns}} {{.Name.Camel}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{template "type" $arg.Type}} {{$arg.Name.Camel}}{{end}}) {
+        {{if eq .Returns "number"}}Integer.parseInt({{template "call" .}}){{else if eq .Returns "boolean"}}{{template "call" .}} == 'true'{{else}}{{template "call" .}}{{end}}
+    }
+{{- end}}
+}
