@@ -2,7 +2,7 @@
 
 Arturo runs inside its test runner's image, `worlds/arturo-test-runner`, which has Arturo 0.11.0.
 The image is built for x86-64 only, so on an Apple silicon Mac it runs emulated.
-The runner's `bin/run-program.sh` is on the `run-program` branch of https://github.com/iHiD/arturo-test-runner, and it has none of the `programs` features.
+The runner's `bin/run-program.sh` is on the `run-program` branch of https://github.com/iHiD/arturo-test-runner.
 It runs `arturo main.art`, with the replies pipe as the program's standard input.
 Nothing is built, and a scenario takes about 0.14 seconds emulated.
 
@@ -51,3 +51,7 @@ It can't install a package, because the container has no network.
 The image also holds the `unitt` and `artcism` packages that the test runner uses.
 
 The playground's editor colours `function`, `if`, `loop` and the other words in `config.json` as keywords.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/arturo-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

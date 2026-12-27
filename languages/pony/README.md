@@ -1,7 +1,7 @@
 # Pony
 
 Pony runs inside its test runner's image, `worlds/pony-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/pony-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/pony-test-runner.
 `bin/build-program.sh` builds the folder's package once with `ponyc`, along with the packages in the folder that it uses, and leaves the program in the folder as `program`.
 The build takes about 1.5 seconds.
 `bin/run-program.sh` runs that program for each scenario, in about 0.02 seconds.
@@ -74,3 +74,7 @@ On a machine or container with one core, nothing a program prints appears if a w
 A compile error has the form `main.pony:8:9: can't find declaration of 'jump'`, so the engine marks its line.
 Pony has no uncaught exceptions: the compiler makes a program handle every `error`, and dividing a whole number by zero gives 0.
 A crash from a signal, such as one caused by a C call, has no line.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/pony-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.

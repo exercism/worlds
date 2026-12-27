@@ -2,7 +2,7 @@
 
 Factor runs inside its test runner's image, `worlds/factor-test-runner`, which has Factor 0.102.
 The image is built for x86-64 only, so on an Apple silicon Mac it runs emulated.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/factor-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/factor-test-runner.
 
 `bin/build-program.sh` runs once.
 It compiles `main.factor`, the world's vocabulary and the interop layer, and saves Factor's whole image with them inside as `program.image` in the student's folder.
@@ -69,3 +69,7 @@ It opens the pipes and sends `program_started` on the first call, because the bu
 The playground's editor colours everything from a `!` followed by a space to the end of the line as a comment.
 So after a word that ends in `!`, such as `push!`, the rest of the line is coloured as a comment.
 The editor splits a name at each hyphen, so it colours the `if` in `if-empty`.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/factor-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

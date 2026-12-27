@@ -1,7 +1,7 @@
 # WebAssembly
 
 WebAssembly runs inside its test runner's image, `worlds/wasm-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/wasm-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/wasm-test-runner.
 `bin/build-program.sh` compiles `main.wat` to `main.wasm` once, in about 0.06 seconds, with the `compileWat` function that the track's test files use.
 `bin/run-program.sh` instantiates `main.wasm` with Node for each scenario and calls its `main`, in about 0.05 seconds, of which 0.03 is Node starting.
 
@@ -90,3 +90,7 @@ Three mistakes stop a run with a message and no line:
 - A module with no export named `main` says so.
 
 A module's start function runs before `main`, and it can call the world too.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/wasm-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

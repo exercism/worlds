@@ -1,7 +1,7 @@
 # Harbour
 
 Harbour runs inside its test runner's image, `worlds/harbour-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/harbour-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/harbour-test-runner.
 `bin/build-program.sh` compiles `main.prg`, the interop layer and the world's library into one portable object, `program.hrb`, with `harbour -gh`.
 `bin/run-program.sh` runs it with `hbrun`.
 Neither script needs a C compiler.
@@ -79,3 +79,7 @@ The build of Harbour takes about two minutes, and the image is about 20 MB.
 `HB_BUILD_CONTRIB_DYN=no` links `hbrun`'s extensions into it.
 Without it, `hbrun` looks for them as shared libraries on every run and prints a warning for each one.
 The source is the head of Harbour's default branch, with no version pinned.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/harbour-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.

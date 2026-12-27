@@ -1,7 +1,7 @@
 # Erlang
 
 Erlang runs inside its test runner's image, `worlds/erlang-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/erlang-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/erlang-test-runner.
 `bin/build-program.sh` compiles the folder once with `erl -make`, in about 0.3 seconds, and leaves a `.beam` file next to each module.
 `bin/run-program.sh` runs `main:main/0` for each scenario, in about 0.17 seconds, nearly all of which is Erlang starting.
 The compiler's warnings come back at the start of each scenario's error output.
@@ -28,3 +28,7 @@ Erlang runs no code before `main:main/0`, so the interop layer opens the pipes a
 `interop:exec` stops the program with `halt`, which the student's code can't catch.
 If a program crashes, Erlang prints the error as a term such as `{badmatch,true},[{main,main,0,[{file,"main.erl"},{line,8}]}`, and the engine doesn't find the line in that form.
 A compile error has the form `main.erl:7:12:`, and the engine marks its line.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/erlang-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.

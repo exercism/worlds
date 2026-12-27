@@ -1,7 +1,7 @@
 # ABAP
 
 ABAP runs inside its test runner's image, `worlds/abap-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/abap-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/abap-test-runner.
 Exercism's ABAP track has no ABAP system.
 Its runner checks the code with abaplint, turns it into JavaScript with the open-abap transpiler, and runs that with Node.
 `bin/build-program.sh` does the check and the transpiling once, in about 1.5 seconds, and leaves the JavaScript in the folder's `build` folder.
@@ -34,3 +34,7 @@ Things a student would trip over:
 - There is no database, so `SELECT` fails when the program runs.
 - A compile error is in abaplint's form, `zcl_main.clas.abap[8, 10] - ...`, and the engine marks its line.
 - If a program crashes, the error output is the JavaScript stack, with `zcl_main.clas.abap:11` in place of the JavaScript file and line, and the engine marks that line. An uncaught ABAP exception shows its class, such as `cx_sy_zerodivide`, and no message.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/abap-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.

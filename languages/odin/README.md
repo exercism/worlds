@@ -1,7 +1,7 @@
 # Odin
 
 Odin runs inside its test runner's image, `worlds/odin-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/odin-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/odin-test-runner.
 `bin/build-program.sh` builds the folder's `main` package once with `odin build`, along with the packages in the folder that it imports, and leaves the program in the folder as `program`.
 The build takes about 0.45 seconds.
 `bin/run-program.sh` runs that program for each scenario, in about 0.015 seconds.
@@ -42,3 +42,7 @@ A string returned by one of a world's procedures lasts until the program ends.
 
 A compile error has the form `main.odin(5:9) Error:`, and a failed bounds check or assertion has the form `main.odin(5:9) Index 5 is out of range`, so the engine marks the line for both.
 A crash from a signal, such as writing through a `nil` pointer, has no line.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/odin-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

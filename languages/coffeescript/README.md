@@ -1,7 +1,7 @@
 # CoffeeScript
 
 CoffeeScript runs inside its test runner's image, `worlds/coffeescript-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/coffeescript-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/coffeescript-test-runner.
 `bin/build-program.sh` compiles every `.coffee` file in the folder to JavaScript once, in about 0.1 seconds, and writes each `.js` file and its source map next to it.
 `bin/run-program.sh` runs `node --enable-source-maps main.js` for each scenario, in about 0.04 seconds.
 The image has CoffeeScript 2.7 and Node 26.
@@ -23,3 +23,7 @@ Things a student would trip over:
 - CoffeeScript's source maps have no entry for the `return` it adds to the last line of a function.
   If that line starts with a name that doesn't exist, as in `nothing.here()`, the error is reported on the line above it.
   A call to one of the world's functions on such a line reports its own line.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/coffeescript-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

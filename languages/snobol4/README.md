@@ -1,7 +1,7 @@
 # SNOBOL4
 
 SNOBOL4 runs inside its test runner's image, `worlds/snobol4-test-runner`, which has CSNOBOL4 2.3.5+ on Alpine Linux.
-The runner's script is on the `run-program` branch of https://github.com/iHiD/snobol4-test-runner, and it has none of the `programs` features.
+The runner's script is on the `run-program` branch of https://github.com/iHiD/snobol4-test-runner.
 CSNOBOL4 compiles a program in memory each time it starts, so the runner has no build script.
 `bin/run-program.sh` runs `snobol4 -b main.sno` for each scenario, in about 0.02 seconds.
 The image is 10 MB, and it was built here for arm64 from the fork's own Dockerfile.
@@ -50,3 +50,7 @@ The engine reads the line from both.
 A program with a compile error doesn't run, so it makes no calls.
 CSNOBOL4 reads the next line before it ends a statement, to see whether that line continues it.
 So it reports a mistake at the end of a statement, such as a missing `)`, on the line after it.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/snobol4-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.

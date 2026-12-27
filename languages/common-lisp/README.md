@@ -1,7 +1,7 @@
 # Common Lisp
 
 Common Lisp runs inside its test runner's image, `worlds/common-lisp-test-runner`, which has SBCL.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/common-lisp-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/common-lisp-test-runner.
 `bin/build-program.sh` compiles each `.lisp` file in the folder once with `compile-file`, in about 0.06 seconds, and leaves a `.fasl` file next to it.
 `bin/run-program.sh` loads those `.fasl` files for each scenario, in about 0.03 seconds.
 The compiler's warnings come back at the start of each scenario's error output, each as `main.lisp:7:` and the message.
@@ -44,3 +44,7 @@ It can't use Quicklisp to fetch others, because the container has no network.
 
 The playground's editor reads a `'` as the start of a string, so a quoted form such as `'(1 2 3)` is coloured as one up to the next `'` on its line.
 It splits a name at each hyphen, so it colours the `if` in `remove-if` and leaves `in-package` plain.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/common-lisp-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.

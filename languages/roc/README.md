@@ -1,7 +1,7 @@
 # Roc
 
 Roc runs inside its test runner's image, `worlds/roc-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/roc-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/roc-test-runner.
 `bin/build-program.sh` builds `main.roc` once with Roc 0.1.0's `dev` backend, in about 0.7 seconds, and leaves the program in the folder as `program`.
 `bin/run-program.sh` runs that program for each scenario, in about 0.03 seconds.
 The compiler's warnings come back at the start of each scenario's error output.
@@ -70,3 +70,7 @@ The image here is a native ARM image, built in two steps from a copy of the Dock
 2. Save that container as `worlds/roc-test-runner-base` with `docker commit`, and build `worlds/roc-test-runner` from a Dockerfile with `FROM worlds/roc-test-runner-base`, `COPY . .` and the same `ENTRYPOINT`.
 
 The x86-64 image has not been built with the scripts.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/roc-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.

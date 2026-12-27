@@ -1,7 +1,7 @@
 # YAMLScript
 
 YAMLScript runs inside its test runner's image, `worlds/yamlscript-test-runner`, which runs programs with `ys` 0.1.96.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/yamlscript-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/yamlscript-test-runner.
 `bin/build-program.sh` compiles `main.ys` once with `ys --compile`, which runs none of it, and leaves the files to run in `.build` inside the folder.
 It takes about 0.15 seconds.
 `bin/run-program.sh` runs `.build/main.ys` for each scenario, in about 0.05 seconds.
@@ -71,3 +71,7 @@ A misspelt name is found when its line runs.
 An error from a world's rules, such as walking into a wall, has its line.
 
 The playground's editor colours a keyword inside a hyphenated name, such as the `when` in `when-not`.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/yamlscript-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.

@@ -2,7 +2,7 @@
 
 Pharo runs inside its test runner's image, `worlds/pharo-smalltalk-test-runner`, which has Pharo 11.
 The image is built for x86-64 only, so on an Apple silicon Mac it runs emulated.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/pharo-smalltalk-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/pharo-smalltalk-test-runner.
 
 Pharo keeps its code in an image, which is a file that holds every class and object, and its VM starts from that file.
 `bin/build-program.sh` runs once.
@@ -63,3 +63,7 @@ If the engine stops a program after 10 seconds, what the program printed is lost
 A Smalltalk comment sits between two double quotes and can end in the middle of a line.
 The playground's editor colours everything from a `"` to the end of the line as a comment, so code after a comment on the same line is coloured as a comment.
 The Tab key types a tab.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/pharo-smalltalk-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.

@@ -1,7 +1,7 @@
 # Batch
 
 Batch runs inside its test runner's image, `worlds/batch-test-runner`.
-The runner's script is on the `run-program` branch of https://github.com/iHiD/batch-test-runner, and it has none of the `programs` features.
+The runner's script is on the `run-program` branch of https://github.com/iHiD/batch-test-runner.
 The image is Alpine Linux with Wine 11, and `bin/run-program.sh` runs `wine cmd /c main.bat`.
 Nothing is built, and the runner has no `bin/build-program.sh`.
 A scenario takes about 0.3 seconds, plus about 14 milliseconds for each call, because Wine's `cmd` reads the library and the interop layer again for every call.
@@ -62,3 +62,7 @@ Wine looks up the container's own name when it starts.
 With no network that lookup takes five seconds, so `bin/run-program.sh` adds the name to `/etc/hosts`.
 Wine's server stays for three seconds after the last program ends, and `bin/run-program.sh` stops it, so each scenario starts Wine again.
 That start is about 0.2 seconds of each scenario.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/batch-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.

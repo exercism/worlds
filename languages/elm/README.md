@@ -1,7 +1,7 @@
 # Elm
 
 Elm runs inside its test runner's image, `worlds/elm-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/elm-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/elm-test-runner.
 `bin/build-program.sh` builds the folder once with `elm make`, in about 1.1 seconds, and leaves the JavaScript in the folder as `build/main.js`.
 `bin/run-program.sh` runs it with Node for each scenario, in about 0.6 seconds.
 The image is amd64 only, so both times are from an emulated run on an Apple Silicon Mac, and 0.4 seconds of each scenario is Node starting.
@@ -123,3 +123,7 @@ If an error covers several lines, the engine marks the first.
 Elm programs have few errors at run time.
 `Debug.todo` prints its module and line, as in "TODO in module Main on line 27", and the engine marks that line.
 The message has Node's stack trace of the built JavaScript after it.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/elm-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

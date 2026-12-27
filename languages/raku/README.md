@@ -1,7 +1,7 @@
 # Raku
 
 Raku runs inside its test runner's image, `worlds/raku-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/raku-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/raku-test-runner.
 `bin/build-program.sh` runs `raku -I. -c main.raku` once, which checks `main.raku` and precompiles the modules it uses into a `.precomp` folder next to them.
 `bin/run-program.sh` runs `raku -I. main.raku` for each scenario, which loads the precompiled modules.
 The image has Rakudo Star 2026.09 on MoarVM.
@@ -45,3 +45,7 @@ For a missing `)` or `}`, Raku reports the line where it gave up, which is often
 A warning, such as "Useless use of constant integer 42 in sink context", has the same form as a compile error.
 The build script prints nothing when the build works, and each scenario prints the warning, because each one compiles `main.raku`.
 If the program then stops with a run-time error, the engine marks the warning's line, because it comes first in the output.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/raku-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

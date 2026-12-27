@@ -1,7 +1,7 @@
 # Sather
 
 Sather runs inside its test runner's image, `worlds/sather-test-runner`, which has GNU Sather 1.2.2 and compiles the C it generates with `tcc`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/sather-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/sather-test-runner.
 `bin/build-program.sh` builds the folder once, in about 0.6 seconds, and leaves the program in the folder as `program`.
 It compiles `interop.c` with `tcc -g`, then every `.sa` file with `sacomp -chk -debug_source -main MAIN`.
 `bin/run-program.sh` runs that program for each scenario, in about 0.08 seconds.
@@ -62,3 +62,7 @@ An uncaught `raise` prints `Uncaught STR exception:` and its text with no line.
 A run-time error ends a Sather program with `abort`, which writes out nothing that is still in the output buffer.
 On the first call `interop.c` gives the program's output a buffer of one line, so what the program printed before the error is kept.
 A program that prints and fails before its first call to the world loses what it printed.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/sather-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

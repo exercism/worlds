@@ -1,7 +1,7 @@
 # Uiua
 
 Uiua runs inside its test runner's image, `worlds/uiua-test-runner`, which has Uiua 0.19.0.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/uiua-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/uiua-test-runner.
 `bin/build-program.sh` compiles `main.ua` once with `uiua build`, in about 0.1 seconds, and leaves `.build/main.uasm` in the folder.
 `bin/run-program.sh` runs that file for each scenario with `uiua run`, in about 0.045 seconds, nearly all of which is Uiua starting.
 Running the built file takes the same time as running the source, so the build's use is that compile errors are found once, before any scenario runs.
@@ -73,3 +73,7 @@ A run-time error has the same form, with a line such as `in Walk at main.ua:9:1`
 `error_line` in `config.json` tells the engine to take the first line of `main.ua` after `Error:`.
 It skips a warning from the build, which comes first in the output and names its own line.
 A misspelt name is a compile error, so no scenario runs.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/uiua-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.

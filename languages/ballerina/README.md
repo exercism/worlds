@@ -1,7 +1,7 @@
 # Ballerina
 
 Ballerina runs inside its test runner's image, `worlds/ballerina-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/ballerina-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/ballerina-test-runner.
 `bin/build-program.sh` builds the folder once with `bal build --offline`, in about 1.2 seconds, and leaves the program in the folder as `target/bin/solution.jar`.
 `bin/run-program.sh` runs that jar with `java -jar` for each scenario, in about 0.3 seconds, most of which is the JVM starting.
 
@@ -22,3 +22,7 @@ The student's code has to stay in that file for its lines to be reported.
 
 A compile error is in the compiler's form, `ERROR [main.bal:(3:17,3:22)] ...`, and the engine marks its line.
 The compiler's warnings, such as an unused variable, are in each scenario's error output.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/ballerina-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.

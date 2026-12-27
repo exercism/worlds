@@ -1,7 +1,7 @@
 # x86-64 Assembly
 
 x86-64 Assembly runs inside its test runner's image, `worlds/x86-64-assembly-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/x86-64-assembly-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/x86-64-assembly-test-runner.
 `bin/build-program.sh` assembles every `.asm` file in the folder once with `nasm -f elf64 -g -F dwarf`, links the result with every `.c` file using `gcc -g`, in about 0.8 seconds, and leaves the program in the folder as `program`.
 `bin/run-program.sh` runs that program for each scenario, in about 0.07 seconds.
 Both times were measured on an ARM Mac, where the image is emulated.
@@ -55,3 +55,7 @@ Nothing in the student's code can catch that.
 
 An assembler error has the form `main.asm:5: error:`, so the engine marks its line.
 A program that crashes, for example by reading a bad address, ends with the shell's message (`Segmentation fault`), exit code 139 and no line.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/x86-64-assembly-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

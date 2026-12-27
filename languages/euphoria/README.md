@@ -1,7 +1,7 @@
 # Euphoria
 
 Euphoria runs inside its test runner's image, `worlds/euphoria-test-runner`, which has OpenEuphoria 4.1.0.
-The runner's script is on the `run-program` branch of https://github.com/iHiD/euphoria-test-runner, and it has none of the `programs` features.
+The runner's script is on the `run-program` branch of https://github.com/iHiD/euphoria-test-runner.
 `bin/run-program.sh` runs `eui -batch main.ex` and nothing more.
 The runner has no build script, because `eui` is an interpreter and nothing is built.
 A scenario takes about 0.24 seconds in the image, which is built for x86-64 and emulated on an Apple Silicon Mac.
@@ -43,3 +43,7 @@ After a run-time error `eui` also writes `ex.err` to the program's folder.
 The runner's Dockerfile unpacks OpenEuphoria with `tar` in `ubuntu:26.04`, and that step fails under emulation with "Cannot open: Function not implemented".
 The image used here was built from a local Dockerfile that unpacks the same release in `ubuntu:24.04` and copies it into the same base image.
 The runner's own Dockerfile is unchanged, and it has not been built with the script on an x86-64 machine.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/euphoria-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.

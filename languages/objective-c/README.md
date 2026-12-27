@@ -1,7 +1,7 @@
 # Objective-C
 
 Objective-C runs inside its test runner's image, `worlds/objective-c-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/objective-c-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/objective-c-test-runner.
 `bin/build-program.sh` builds every `.m` file in the folder once with `clang`, with ARC and blocks turned on, and leaves the program in the folder as `program`.
 `bin/run-program.sh` runs that program for each scenario.
 The build takes about 0.3 seconds in the image and a scenario takes about 0.015 seconds.
@@ -91,3 +91,7 @@ The `sed` line changes one condition in libobjc2.
 On Alpine for arm64 the unwinder returns a meaningless value when no code catches an exception, so libobjc2 never calls GNUstep's handler and the program aborts without a message.
 With the change, libobjc2 calls the handler whenever a throw returns.
 GNUstep needs GNU `tar` to install and needs libcurl to configure with this runtime, although `NSURLSession` is left out.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/objective-c-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.

@@ -1,7 +1,7 @@
 # ReasonML
 
 ReasonML runs inside its test runner's image, `worlds/reasonml-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/reasonml-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/reasonml-test-runner.
 The runner compiles ReasonML to JavaScript with BuckleScript (`bs-platform` 9.0.2) and runs it with Node 26, as it does for the track's tests.
 `bin/build-program.sh` compiles the folder once with `bsb`, in about 1.3 seconds, and leaves the JavaScript in the folder as `build/Main.bs.js`.
 `bin/run-program.sh` runs it with `node` for each scenario, in about 0.5 seconds.
@@ -65,3 +65,7 @@ Everything the program printed before the stop is kept.
 
 The playground's editor colours `//` comments.
 It colours a `/* */` comment as code.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/reasonml-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.

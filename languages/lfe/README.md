@@ -1,7 +1,7 @@
 # LFE
 
 LFE (Lisp Flavoured Erlang) runs inside its test runner's image, `worlds/lfe-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/lfe-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/lfe-test-runner.
 `bin/build-program.sh` copies the folder's modules to `build/src`, compiles them once, in about 0.6 seconds, and leaves the `.beam` files in `build/ebin`.
 `bin/run-program.sh` runs `main:main/0` for each scenario, in about 0.17 seconds, nearly all of which is Erlang starting.
 The compiler's warnings come back at the start of each scenario's error output.
@@ -52,3 +52,7 @@ If a program crashes, Erlang prints the error as a term such as `{badmatch,1},[{
 The runner's Dockerfile downloads `rebar3` with `ADD --chmod=755 <url>`.
 Docker Desktop's older builder leaves the file without its executable bit, and the build then stops with "Can't find rebar3".
 On such a machine, build from a copy of the Dockerfile with `RUN chmod 755 /usr/local/bin/rebar3` after the `ADD`, and pass it with `docker build -f`.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/lfe-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

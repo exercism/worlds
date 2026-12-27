@@ -1,7 +1,7 @@
 # jq
 
 jq runs inside its test runner's image, `worlds/jq-test-runner`, which has jq 1.8.2.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/jq-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/jq-test-runner.
 `bin/build-program.sh` checks once that `main.jq` compiles, and writes the file to run to `.build/main.jq`, in about 0.02 seconds.
 `bin/run-program.sh` runs that file for each scenario, in about 0.015 seconds.
 
@@ -96,3 +96,7 @@ jq reports a syntax error where it stopped reading, which can be the line after 
 A call to a function that is never defined is a compile error, so the build finds it.
 An error at run time, such as `jq: error (at <stdin>:3): Cannot index number with string ("b")`, has no line of the program in it, so the engine marks none.
 The number in it counts the replies the program has read.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/jq-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

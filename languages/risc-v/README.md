@@ -1,7 +1,7 @@
 # RISC-V Assembly
 
 RISC-V Assembly runs inside its test runner's image, `worlds/risc-v-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/risc-v-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/risc-v-test-runner.
 `bin/build-program.sh` builds every `.S` and `.c` file in the folder once with `zig cc -target riscv32-linux-musl -g -static`, in about 0.3 seconds, and leaves the program in the folder as `program`.
 `bin/run-program.sh` runs that program for each scenario with `qemu-riscv32`, in about 0.04 seconds.
 
@@ -55,3 +55,7 @@ Nothing in the student's code can catch that.
 
 An assembler error has the form `main.S:5:9: error:`, so the engine marks its line.
 A program that crashes, for example by reading a bad address, ends with no message and no line.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/risc-v-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

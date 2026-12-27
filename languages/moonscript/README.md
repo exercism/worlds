@@ -1,7 +1,7 @@
 # MoonScript
 
 MoonScript runs inside its test runner's image, `worlds/moonscript-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/moonscript-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/moonscript-test-runner.
 `bin/build-program.sh` compiles every `.moon` file in the folder to Lua once, in about 0.02 seconds, and writes each `.lua` file next to it.
 `bin/run-program.sh` runs the compiled `main.lua` with `lua` for each scenario, in about 0.01 seconds.
 The image has MoonScript 0.8 and Lua 5.5.
@@ -37,3 +37,7 @@ The interop layer stops the program with `os.exit`, which `pcall` can't catch.
 - If a program crashes, the error is Lua's, such as `lua: main.moon:5: attempt to call a nil value (global 'nothing')`, and the engine marks its line.
   `bin/run-program.sh` loads `main.lua` under the name `main.moon`, so the message names the student's file.
 - A name that doesn't exist is found when its line runs, and not by the build.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/moonscript-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

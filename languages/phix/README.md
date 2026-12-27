@@ -1,7 +1,7 @@
 # Phix
 
 Phix runs inside its test runner's image, `worlds/phix-test-runner`, which has Phix 1.0.5.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/phix-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/phix-test-runner.
 `bin/build-program.sh` compiles `main.exw` to an executable named `main` with `p -c -norun -nopause main.exw`, once.
 `bin/run-program.sh` runs `./main` and nothing more.
 In the image, emulated on an Apple Silicon Mac, the build takes about 0.6 seconds and a scenario about 0.07 seconds.
@@ -54,3 +54,7 @@ The image is `linux/amd64` only.
 On an Apple Silicon Mac, Docker runs the image through Rosetta, and there `p main.exw` (Phix interpreting a program) ends with a segmentation fault.
 A compiled program runs.
 So the runner's own golden tests, which interpret each solution, don't run on such a Mac, and the two scripts have not been run on an x86-64 machine.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/phix-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.

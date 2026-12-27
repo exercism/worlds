@@ -2,7 +2,7 @@
 
 GDScript runs inside its test runner's image, `worlds/gdscript-test-runner`, which has the Godot 4.7.2 editor binary.
 The image is built for x86-64 only, so on an Apple silicon Mac it runs emulated.
-The runner's script is on the `run-program` branch of https://github.com/iHiD/gdscript-test-runner, and it has none of the `programs` features.
+The runner's script is on the `run-program` branch of https://github.com/iHiD/gdscript-test-runner.
 `bin/run-program.sh` runs `godot --headless -s main.gd` in the folder.
 Nothing is built, so the runner has no `bin/build-program.sh`.
 A scenario takes 1.3 to 1.7 seconds emulated, and nearly all of it is Godot starting.
@@ -61,3 +61,7 @@ The message has the same `res://main.gd:7` form, so the engine marks the line.
 A student's `push_error()`, and an error reported from inside one of Godot's built-in methods, are printed and the program carries on.
 
 The playground's editor colours `func`, `if`, `while` and the other words in `config.json` as keywords, and the Tab key types a tab.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/gdscript-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.

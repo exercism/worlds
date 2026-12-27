@@ -1,7 +1,7 @@
 # D
 
 D runs inside its test runner's image, `worlds/d-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/d-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/d-test-runner.
 `bin/build-program.sh` builds `main.d` once with `dmd -i -g`, along with the modules in the folder that it imports, and leaves the program in the folder as `program`.
 The build takes about 0.5 seconds in the image emulated on a Mac, because the image is `linux/amd64` only.
 `bin/run-program.sh` runs that program for each scenario, in about 0.07 seconds.
@@ -26,3 +26,7 @@ Nothing in the student's code can stop that: no `catch`, `finally` or `scope (ex
 A compile error has the form `main.d(6): Error:`, so the engine marks its line.
 An uncaught exception prints `main.d(8)` if the program threw it, and the stack trace has `./main.d:8` if D's library threw it, so the engine marks the line of both.
 A crash from a signal, such as reading through a `null` pointer, has no line.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/d-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.

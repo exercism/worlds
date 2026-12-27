@@ -1,7 +1,7 @@
 # J
 
 J runs inside its test runner's image, `worlds/j-test-runner`, which has J 9.7.
-The runner's script is on the `run-program` branch of https://github.com/iHiD/j-test-runner, and it has none of the `programs` features.
+The runner's script is on the `run-program` branch of https://github.com/iHiD/j-test-runner.
 `bin/run-program.sh` runs `jconsole run.ijs` in the folder.
 Nothing is built, so the runner has no `bin/build-program.sh`.
 A scenario takes about 0.19 seconds in the image, and about 0.15 seconds of that is J starting.
@@ -70,3 +70,7 @@ A program that catches its own errors with `try.` or `::` keeps doing so.
 The interop layer stops the program with `2!:55`, which ends J at once.
 A `try.` can't catch it.
 `echo` writes to stdout.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/j-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

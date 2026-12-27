@@ -1,7 +1,7 @@
 # Idris
 
 Idris runs inside its test runner's image, `worlds/idris-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/idris-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/idris-test-runner.
 `bin/build-program.sh` builds `Main.idr` once with `idris2`, and leaves the program in the folder as `build/exec/program`.
 `bin/run-program.sh` runs that program for each scenario.
 The build can use Idris's `base` and `contrib` packages.
@@ -44,3 +44,7 @@ After a syntax error, the compiler also prints `Undefined name unsafePerformIO` 
 
 Idris checks that `main` covers every input and stops the build if it doesn't, so a run-time crash needs a function marked `partial`.
 Such a crash prints `ERROR: Unhandled input for Main.crash at Main:7:1--7:26` to the program's output, with the line where the function is defined, and the engine marks no line for it.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/idris-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.

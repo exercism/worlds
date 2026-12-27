@@ -1,7 +1,7 @@
 # PowerShell
 
 PowerShell runs inside its test runner's image, `worlds/powershell-test-runner`, which has PowerShell 7.5.0 on .NET 9.
-The runner's script is on the `run-program` branch of https://github.com/iHiD/powershell-test-runner, and it has none of the `programs` features.
+The runner's script is on the `run-program` branch of https://github.com/iHiD/powershell-test-runner.
 `bin/run-program.sh` runs `pwsh -NoProfile -File main.ps1`, with no build script, because PowerShell is interpreted.
 
 A scenario takes about 1.7 seconds on a Mac, where the image is emulated because the runner's base image is built for x86-64 only.
@@ -46,3 +46,7 @@ The interop layer sets `$ErrorActionPreference = 'Stop'`, so that the program st
 A program can set it back to `'Continue'`.
 
 The runner's script sets `TERM=dumb`, which keeps colour codes out of PowerShell's error messages.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/powershell-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.

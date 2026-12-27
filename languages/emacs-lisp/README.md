@@ -1,7 +1,7 @@
 # Emacs Lisp
 
 Emacs Lisp runs inside its test runner's image, `worlds/emacs-lisp-test-runner`, which has Emacs 31.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/emacs-lisp-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/emacs-lisp-test-runner.
 `bin/build-program.sh` byte-compiles each `.el` file in the folder once, in about 0.2 seconds, and leaves a `.elc` file next to it.
 `bin/run-program.sh` loads `main.elc` in a new Emacs for each scenario, in about 0.2 seconds, half of which is Emacs starting.
 The image is x86-64 only, and those times are from an ARM Mac that emulates it.
@@ -49,3 +49,7 @@ It can't install packages, because the container has no network.
 
 The playground's editor reads a `'` as the start of a string, so a quoted form such as `'(1 2 3)` is coloured as one up to the next `'` on its line.
 It splits a name at each hyphen, so it colours the `if` in `cl-remove-if` and leaves `turn-left` plain.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/emacs-lisp-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.

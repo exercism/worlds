@@ -1,7 +1,7 @@
 # Lean
 
 Lean runs inside its test runner's image, `worlds/lean-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/lean-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/lean-test-runner.
 `bin/build-program.sh` builds `Main.lean` once, with the modules it imports from the folder, and leaves the program in the folder as `program`.
 `bin/run-program.sh` runs that program for each scenario.
 The build runs `lean` and `clang` directly, without Lake, as the runner's own `bin/fast-run.sh` does.
@@ -53,3 +53,7 @@ A panic, such as `xs[5]!` on a shorter array, prints a message and a backtrace w
 Lean runs `#eval` in the compiler, where there are no pipes.
 An `#eval` that calls one of a world's functions is a compile error on its line, which says that a world's functions only work while a scenario is running.
 An `#eval` that never ends uses up the build's 10 seconds.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/lean-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

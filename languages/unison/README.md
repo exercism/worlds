@@ -1,7 +1,7 @@
 # Unison
 
 Unison runs inside its test runner's image, `worlds/unison-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/unison-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/unison-test-runner.
 `bin/build-program.sh` builds the folder once with UCM 1.0.2, in about 2 seconds, and leaves the program in the folder as `build/program.uc`.
 `bin/run-program.sh` runs it with `ucm run.compiled` for each scenario, in about 0.3 seconds.
 Both times are from an x86-64 image emulated on an ARM Mac, because UCM's Linux release is x86-64 only.
@@ -74,3 +74,7 @@ Two things follow from it:
 
 The fork's own Dockerfile builds the image unchanged, as an x86-64 image.
 It needs the network while it builds, to download UCM and install `base` and `json` into the image's codebase.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/unison-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.

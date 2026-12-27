@@ -1,7 +1,7 @@
 # SQLite
 
 SQLite runs inside its test runner's image, `worlds/sqlite-test-runner`, which has the `sqlite3` shell, version 3.54.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/sqlite-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/sqlite-test-runner.
 `bin/build-program.sh` writes the file to run to `.build/main.sql`, in about 0.01 seconds.
 `bin/run-program.sh` runs that file with `sqlite3 -bail` for each scenario, in about 0.13 seconds for a maze with 65 calls.
 Each call takes about 2 milliseconds, because each one starts a process.
@@ -102,3 +102,7 @@ The image has no C compiler.
 Alpine's `tcc`, `tcc-libs-static`, `musl-dev` and `sqlite-dev` packages add about 15 MB to it, and `tcc` built a working extension in about 0.01 seconds on arm64 and on x86-64.
 That needs a change to the test runner's Dockerfile, so it was left out.
 The rewrite would stay, because a C function can't learn the line it was called from either.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/sqlite-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

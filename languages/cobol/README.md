@@ -1,7 +1,7 @@
 # COBOL
 
 COBOL runs inside its test runner's image, `worlds/cobol-test-runner`, which has GnuCOBOL 3.2.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/cobol-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/cobol-test-runner.
 `bin/build-program.sh` builds `main.cob`, every other `.cob` file and every `.c` file in the folder once with `cobc -x -debug -ffold-call=upper`, in about 0.14 seconds, and leaves the program in the folder as `program`.
 `bin/run-program.sh` runs that program for each scenario, in about 0.01 seconds.
 
@@ -50,3 +50,7 @@ COBOL has no way for a program to catch that.
 
 A compile error has the form `main.cob:5: error:`, and the engine marks its line.
 With `-debug`, a run-time error such as a subscript out of range has the form `libcob: main.cob:11: error:`, and the engine marks that line too.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/cobol-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.

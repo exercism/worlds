@@ -1,7 +1,7 @@
 # Wren
 
 Wren runs inside its test runner's image, `worlds/wren-test-runner`.
-The runner's `bin/run-program.sh` is on the `run-program` branch of https://github.com/iHiD/wren-test-runner (https://github.com/iHiD/wren-test-runner/pull/1), and it has none of the `programs` features.
+The runner's `bin/run-program.sh` is on the `run-program` branch of https://github.com/iHiD/wren-test-runner (https://github.com/iHiD/wren-test-runner/pull/1).
 It runs `wrenc main.wren` and connects the two pipes to the program.
 The image has Wren Console 0.3.1, which runs Wren 0.4, and it is built for x86-64 only.
 Nothing is built, and a scenario takes about 0.1 seconds under emulation on a Mac.
@@ -27,3 +27,7 @@ The interop layer stops the program with `Process.exit`, and a `Fiber.try()` aro
 
 Wren Console prints a run-time error's frames from the outermost to the innermost.
 The `error_line` in `config.json` takes the last frame in `main.wren`, and the first error of a compile error.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/wren-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.

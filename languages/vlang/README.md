@@ -1,7 +1,7 @@
 # V
 
 V runs inside its test runner's image, `worlds/vlang-test-runner`, which has V 0.5.2 and compiles through C with TinyCC.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/vlang-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/vlang-test-runner.
 `bin/build-program.sh` builds the folder once, in about 2.2 seconds, and leaves the program in the folder as `.build/program`.
 `bin/run-program.sh` runs that program for each scenario, in about 0.1 seconds.
 Both times were measured on a Mac, where the image is emulated.
@@ -70,3 +70,7 @@ So `error_line` in `config.json` matches the whole output: it finds the first co
 
 After a panic V tries to run `addr2line` for each frame of the backtrace.
 The image doesn't have it, so the output has a line `/bin/sh: 1: addr2line: not found` before each frame.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/vlang-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.

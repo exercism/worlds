@@ -1,7 +1,7 @@
 # Red
 
 Red runs inside its test runner's image, `worlds/red-test-runner`, which has the Red 0.6.6 console built without the GUI.
-The runner's script is on the `run-program` branch of https://github.com/iHiD/red-test-runner, and it has none of the `programs` features.
+The runner's script is on the `run-program` branch of https://github.com/iHiD/red-test-runner.
 `bin/run-program.sh` runs `red run.red` for each scenario, with the replies pipe as the program's stdin.
 The console interprets the code, so nothing is built.
 A scenario takes about 0.2 seconds, most of it Red starting, measured under emulation on an Apple Silicon Mac, because Red for Linux is a 32-bit x86 program.
@@ -49,3 +49,7 @@ An uncaught `throw` has no line.
 
 The interop layer stops the program with `quit/return`, which `try`, `try/all` and `catch` can't stop.
 A program that ends without calling `quit` exits with code 0.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/red-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

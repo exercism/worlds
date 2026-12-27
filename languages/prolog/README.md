@@ -1,7 +1,7 @@
 # Prolog
 
 Prolog runs inside its test runner's image, `worlds/prolog-test-runner`.
-The runner's script is on the `run-program` branch of https://github.com/iHiD/prolog-test-runner, and it has none of the `programs` features.
+The runner's script is on the `run-program` branch of https://github.com/iHiD/prolog-test-runner.
 `bin/run-program.sh` runs `swipl -g main -t halt main.pl` and nothing more.
 The image has SWI-Prolog 10.1.
 Nothing is built, and a scenario takes about 0.03 seconds.
@@ -63,3 +63,7 @@ Prolog buffers what a program writes to standard output and prints it when the p
 
 The interop layer opens the replies pipe with `bom(false)`.
 Without it, SWI-Prolog reads the start of a file it opens to look for a byte order mark, which would wait for a reply that hasn't been asked for.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/prolog-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.

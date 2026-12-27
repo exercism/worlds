@@ -1,7 +1,7 @@
 # Dyalog APL
 
 Dyalog APL runs inside its test runner's image, `worlds/dyalog-apl-test-runner`, which has the Dyalog 20.0 interpreter.
-The runner's script is on the `run-program` branch of https://github.com/iHiD/dyalog-apl-test-runner, and it has none of the `programs` features.
+The runner's script is on the `run-program` branch of https://github.com/iHiD/dyalog-apl-test-runner.
 `bin/run-program.sh` runs `dyalog -script main.apls` in the folder.
 Nothing is built, so the runner has no `bin/build-program.sh`.
 A scenario takes about 0.12 seconds in the image, which is built for x86-64 only and is emulated on an Apple Silicon Mac.
@@ -57,3 +57,7 @@ The interop layer stops the program with `⎕OFF`, which a program can't trap.
 `⎕←` writes to stdout.
 Dyalog ends each line it writes to a redirected stdout with a carriage return, and the runner's script turns each one into a line feed.
 `⍞←` writes to stderr.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/dyalog-apl-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.

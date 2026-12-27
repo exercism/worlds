@@ -1,7 +1,7 @@
 # OCaml
 
 OCaml runs inside its test runner's image, `worlds/ocaml-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/ocaml-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/ocaml-test-runner.
 `bin/build-program.sh` builds the folder once with `dune build ./main.exe`, in about a second, and leaves the program in the folder as `_build/default/main.exe`.
 `bin/run-program.sh` runs that program for each scenario, in a few milliseconds.
 The compiler's warnings come back at the start of each scenario's error output.
@@ -41,3 +41,7 @@ It isn't an exception, so `try ... with _` in the student's code can't catch it,
 ## The editor
 
 The playground's editor colours a comment from `(*` to the end of its line, so the later lines of a longer comment are coloured as code.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/ocaml-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

@@ -1,7 +1,7 @@
 # PureScript
 
 PureScript runs inside its test runner's image, `worlds/purescript-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/purescript-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/purescript-test-runner.
 `bin/build-program.sh` compiles the folder once with `purs`, in about 0.7 seconds, and leaves the JavaScript in the folder as `build/output/Main/index.js`.
 `bin/run-program.sh` runs its `main` with `node --enable-source-maps` for each scenario, in about 0.05 seconds.
 The image has PureScript 0.15.15 and Node 26.
@@ -63,3 +63,7 @@ Everything the program printed before the stop is kept.
 - If a program throws at run time, the error output is Node's stack with `Main.purs` lines, and the engine marks the first one.
   That line is where the function or `do` block starts, so it can be a few lines above the line that threw.
 - `log` from `Effect.Console` prints, and the output arrives as one block at the end.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/purescript-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.

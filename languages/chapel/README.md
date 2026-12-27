@@ -1,7 +1,7 @@
 # Chapel
 
 Chapel runs inside its test runner's image, `worlds/chapel-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/chapel-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/chapel-test-runner.
 `bin/build-program.sh` builds `main.chpl` once with `chpl`, and leaves the program in the folder as `program`.
 `bin/run-program.sh` runs that program for each scenario, in about 0.12 seconds.
 The build doesn't use Mason, so a program can use Chapel's own modules and no packages.
@@ -26,3 +26,7 @@ Using the world's module opens the pipes and sends `program_started`, before the
 `exit` is not an error, so no `catch` block in the student's code can catch it.
 
 A compile error has the form `main.chpl:4: error:`, and a run-time error such as an array index out of bounds prints `main.chpl:7: error: halt reached`, so the engine marks the line of both.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/chapel-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.

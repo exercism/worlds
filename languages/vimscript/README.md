@@ -2,7 +2,6 @@
 
 Vim script runs inside its test runner's image, `worlds/vimscript-test-runner`, which has Vim 9.2.
 The runner's `bin/run-program.sh` is on the `run-program` branch of https://github.com/iHiD/vimscript-test-runner (https://github.com/iHiD/vimscript-test-runner/pull/1).
-It has none of the `programs` features.
 It starts Vim in silent Ex mode with no vimrc and sources `main.vim`.
 Nothing is built, so the runner has no `bin/build-program.sh`, and a scenario takes about 0.02 seconds.
 
@@ -41,3 +40,7 @@ Vim script has no compile step, so a misspelt command is an error only when its 
 A missing `endif`, `endwhile` or `endfor` is reported on the line after the last line of the file.
 
 The playground's editor reads a `"` as the start of a comment, so a string in double quotes is coloured as a comment.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/vimscript-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

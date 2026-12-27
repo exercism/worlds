@@ -1,7 +1,7 @@
 # AWK
 
 AWK runs inside its test runner's image, `worlds/awk-test-runner`, which has GNU Awk (gawk) 5.3.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/awk-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/awk-test-runner.
 `bin/build-program.sh` checks once that `main.awk` parses, and writes the file to run to `.build/main.awk`, in about 0.02 seconds.
 `bin/run-program.sh` runs that file for each scenario, in about 0.01 seconds.
 
@@ -47,3 +47,7 @@ A program with a rule that isn't `BEGIN` or `END` reads its input, and the engin
 A syntax error has the form `gawk: main.awk:7:`, and the engine marks its line.
 A run-time error has the form `gawk: main.awk:7: fatal:`, and the engine marks that line too.
 A call to a function that is never defined is found when the program reaches it, and not by the build.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/awk-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

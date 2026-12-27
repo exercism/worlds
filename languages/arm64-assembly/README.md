@@ -1,7 +1,7 @@
 # Arm64 Assembly
 
 Arm64 Assembly runs inside its test runner's image, `worlds/arm64-assembly-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/arm64-assembly-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/arm64-assembly-test-runner.
 `bin/build-program.sh` builds every `.s` and `.c` file in the folder once with `aarch64-linux-gnu-gcc -g -static`, in about a second, and leaves the program in the folder as `program`.
 `bin/run-program.sh` runs that program for each scenario with `qemu-aarch64`, in about 0.25 seconds.
 Both times were measured on a Mac, where the image is emulated.
@@ -53,3 +53,7 @@ An assembler error has the form `main.s:5: Error:`, so the engine marks its line
 A program that crashes, for example by reading a bad address, ends with qemu's message and no line.
 On an ARM Mac the image runs under Rosetta, and there `qemu-aarch64` prints that message and then waits in place of ending.
 So on a Mac a crash is reported as a run that took more than 10 seconds.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/arm64-assembly-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.

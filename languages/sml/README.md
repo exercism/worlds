@@ -1,7 +1,7 @@
 # Standard ML
 
 Standard ML runs inside its test runner's image, `worlds/sml-test-runner`, which has Poly/ML 5.9.2.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/sml-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/sml-test-runner.
 `bin/build-program.sh` loads the library files, compiles `main.sml` without running it, and saves the result in the folder as `.build/program`, in about 0.06 seconds.
 `bin/run-program.sh` loads that file and runs the program for each scenario, in about 0.03 seconds.
 A compiler warning comes back at the start of each scenario's error output.
@@ -48,3 +48,7 @@ It raises nothing, so `handle _` in the student's code can't catch it, and no `O
 ## The editor
 
 The playground's editor colours a comment from `(*` to the end of its line, so the later lines of a longer comment are coloured as code.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/sml-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.

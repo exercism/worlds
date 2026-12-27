@@ -1,7 +1,7 @@
 # Racket
 
 Racket runs inside its test runner's image, `worlds/racket-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/racket-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/racket-test-runner.
 `bin/build-program.sh` compiles `main.rkt` and the modules it requires once with `raco make`, in about 0.4 seconds, and leaves the compiled files in the folder's `compiled` folder.
 `bin/run-program.sh` runs `racket main.rkt` for each scenario, which loads the compiled files, in about 0.2 seconds.
 Nearly all of that is Racket loading the `racket` language, and a program that starts with `#lang racket/base` takes about 0.1 seconds.
@@ -28,3 +28,7 @@ Nothing in the student's code can catch that: no `with-handlers` clause, no `dyn
 A compile error has the form `main.rkt:5:0:`, and the engine marks its line.
 The error is followed by about fifteen lines of the compiler's own call stack.
 Racket prints no line for an error at run time, such as `(car 5)`, so the engine marks none.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/racket-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.

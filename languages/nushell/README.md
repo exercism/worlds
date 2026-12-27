@@ -1,7 +1,7 @@
 # Nushell
 
 Nushell runs inside its test runner's image, `worlds/nushell-test-runner`, which has Nushell 0.114.1.
-The runner's script is on the `run-program` branch of https://github.com/iHiD/nushell-test-runner, and it has none of the `programs` features.
+The runner's script is on the `run-program` branch of https://github.com/iHiD/nushell-test-runner.
 `bin/run-program.sh` runs `nu main.nu`, with no build script, because Nushell is interpreted.
 A scenario takes about 0.16 seconds on a Mac, where the image is emulated because the runner's Dockerfile downloads the x86-64 build of Nushell.
 About 0.09 seconds of that is Nushell starting.
@@ -47,3 +47,7 @@ An error has the form `main.nu:5:17`, which the engine already reads.
 Nushell reports an unclosed bracket where it stopped reading, which can be the last line of the file.
 Nushell treats a name that no command has as a program to run, so a misspelt `moove` is an error only when its line runs.
 An error that names two places in the code is marked on the first one Nushell prints.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/nushell-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.

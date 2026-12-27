@@ -1,7 +1,7 @@
 # Cairo
 
 Cairo runs inside its test runner's image, `worlds/cairo-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/cairo-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/cairo-test-runner.
 `bin/build-program.sh` builds the folder once with `scarb build`, in about 4.4 seconds in the image emulated on a Mac, because the image is `linux/amd64` only.
 Most of that is Scarb compiling Cairo's core library again.
 `bin/run-program.sh` runs the built program for each scenario with `scarb execute`, in about 0.45 seconds.
@@ -55,3 +55,7 @@ Any other panic, such as an index that is out of bounds or a failed `assert!`, e
 Scarb prints `error: Panicked with` and the reason on the standard output, with no line number, so the Output panel shows it and no line is marked.
 
 A loop that never ends runs until the engine's 10 seconds are up.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/cairo-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.

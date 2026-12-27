@@ -1,7 +1,7 @@
 # Gleam
 
 Gleam runs inside its test runner's image, `worlds/gleam-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/gleam-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/gleam-test-runner.
 `bin/build-program.sh` builds the folder once, in about 0.9 seconds.
 `bin/run-program.sh` runs the built program for each scenario, in about 0.16 seconds, nearly all of which is Erlang starting.
 The compiler's warnings come back at the start of each scenario's error output.
@@ -56,3 +56,7 @@ Gleam prints a crash with colour codes, and the Output panel shows them as they 
 Erlang 27, which the image holds, looks up the container's own name when it starts, unless the name has a dot in it.
 With no network on Docker Desktop that lookup takes five seconds.
 So `engine/image.go` gives every container the name `worlds.invalid`.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/gleam-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.

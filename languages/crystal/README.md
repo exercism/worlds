@@ -1,7 +1,7 @@
 # Crystal
 
 Crystal runs inside its test runner's image, `worlds/crystal-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/crystal-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/crystal-test-runner.
 `bin/build-program.sh` builds `main.cr` once with `crystal build`, in about 1.1 seconds, and leaves the program in the folder as `program`.
 `bin/run-program.sh` runs that program for each scenario, in about 0.01 seconds.
 The compiler keeps the object files of each program in a cache folder named after the program's path.
@@ -26,3 +26,7 @@ The student's code can't rescue that, and no `ensure` block or `at_exit` handler
 A compile error has the form `In main.cr:4:9`, and the engine marks its line.
 An exception that nothing rescues prints a trace with `from main.cr:6:6` in it, and the engine marks that line.
 If the trace has no line from the student's file, the engine marks the line of the standard library's own `main.cr`, which is the wrong line.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/crystal-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

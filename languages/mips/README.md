@@ -1,7 +1,7 @@
 # MIPS Assembly
 
 MIPS Assembly runs inside its test runner's image, `worlds/mips-test-runner`, which has the MARS 4.5 simulator on a JVM.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/mips-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/mips-test-runner.
 `bin/build-program.sh` checks once that the program assembles, and writes the line of each instruction to `lines.mips`, in about 0.2 seconds.
 `bin/run-program.sh` runs the program for each scenario, in about 0.2 seconds.
 MARS has no way to save an assembled program, so each run assembles the files again.
@@ -69,3 +69,7 @@ Nothing in the student's code can catch that.
 MARS prints an error as `Error in main.mips line 5 column 9:` for the assembler and `Error in main.mips line 5: Runtime exception` for a run, so `error_line` in `config.json` gives the engine that form.
 The scripts send MARS's own messages to error output.
 MARS ends every run with an empty line there, and `bin/run-program.sh` leaves that line out, so a run with no error has no error output.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/mips-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.

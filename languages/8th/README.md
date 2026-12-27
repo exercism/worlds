@@ -1,7 +1,7 @@
 # 8th
 
 8th runs inside its test runner's image, `worlds/8th-test-runner`.
-The runner's script is on the `run-program` branch of https://github.com/iHiD/8th-test-runner, and it has none of the `programs` features.
+The runner's script is on the `run-program` branch of https://github.com/iHiD/8th-test-runner.
 `bin/run-program.sh` runs `8th main.8th` and nothing more.
 The image has the free edition of 8th 26.08.
 Nothing is built, and the runner has no `bin/build-program.sh`.
@@ -47,3 +47,7 @@ It prints `Program crashed: stack underflow` with no line, and the engine marks 
 `interop:exec` stops the program with `die`, after flushing its output.
 `die` is not an exception, so nothing in the student's code can catch it.
 A word that the program added with `onexit` still runs after the stop.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/8th-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.

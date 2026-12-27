@@ -1,7 +1,7 @@
 # Pyret
 
 Pyret runs inside its test runner's image, `worlds/pyret-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/pyret-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/pyret-test-runner.
 `bin/build-program.sh` compiles `main.arr` to JavaScript once, in about 0.4 seconds, and leaves the standalone program in the folder as `build/main.jarr`.
 `bin/run-program.sh` runs it with Node for each scenario, in about 0.27 seconds, nearly all of which is Node loading the 9 MB file.
 The image has Pyret 0.1.26 (`pyret-npm`) with its TypeScript compiler, and Node 26.
@@ -73,3 +73,7 @@ If the student's code hands the function to Pyret's library, as in `each(move, r
   `error_line` in `config.json` reads all three, and the engine marks the first one in the output.
 - A world function called with the wrong number of arguments stops the program with Pyret's own arity error on that line.
 - The student's code has to stay in `main.arr` for its lines to be reported.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/pyret-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

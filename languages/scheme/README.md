@@ -2,7 +2,7 @@
 
 Scheme runs inside its test runner's image, `worlds/scheme-test-runner`, which has GNU Guile 3.0.
 Guile is the only Scheme the track's runner supports.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/scheme-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/scheme-test-runner.
 `bin/build-program.sh` compiles each `.scm` file in the folder once with `guild compile`, in about 0.55 seconds, and leaves a `.go` file next to it.
 `bin/run-program.sh` loads `main.go` with `guile` for each scenario, in about 0.015 seconds.
 The compiler's warnings come back at the start of each scenario's error output, each as `main.scm:3:13: warning:` and the message.
@@ -38,3 +38,7 @@ A student who runs the program by hand with `guile -L . main.scm` gets Guile's i
 
 The playground's editor reads a `'` as the start of a string, so a quoted form such as `'(1 2 3)` is coloured as one up to the next `'` on its line.
 It splits a name at each hyphen, so it colours the `if` in `remove-if`.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/scheme-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

@@ -1,7 +1,7 @@
 # Fortran
 
 Fortran runs inside its test runner's image, `worlds/fortran-test-runner`, which has GFortran 15.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/fortran-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/fortran-test-runner.
 `bin/build-program.sh` builds the folder once, in about 0.13 seconds, and leaves the program in the folder as `program`.
 It compiles `interop.c` with `gcc -g`, then the other `.f90` files in the order of their names and `main.f90` last, with the track's options: `gfortran -g -std=f2008 -W -Wall -Wextra -pedantic -fbacktrace`.
 `bin/run-program.sh` runs that program for each scenario, in about 0.01 seconds.
@@ -50,3 +50,7 @@ A run-time error that GFortran detects, such as allocating an array twice, has t
 `error_line` in `config.json` reads that form first, so a compiler warning earlier in the output doesn't take the mark.
 The runner's options check no array bounds, so a subscript out of range is not an error and reads or writes other memory.
 A crash such as a segmentation fault prints a backtrace with `main.f90:9` in it, and the engine marks that line if no warning comes before it.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/fortran-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

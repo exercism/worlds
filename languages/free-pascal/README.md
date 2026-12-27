@@ -1,7 +1,7 @@
 # Free Pascal
 
 Free Pascal runs inside its test runner's image, `worlds/free-pascal-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/free-pascal-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/free-pascal-test-runner.
 `bin/build-program.sh` builds `main.pas` once with `fpc -Mobjfpc -Sh -Sa -Cr -g -gl`, along with the units in the folder that it uses, and leaves the program in the folder as `program`.
 The build takes about 0.1 seconds.
 `bin/run-program.sh` runs that program for each scenario, in about 5 milliseconds.
@@ -37,3 +37,7 @@ A compile error has the form `main.pas(9,3) Error:`, and the build script sends 
 A run-time error prints `line 9 of main.pas`, which `error_line` in `config.json` reads.
 Free Pascal 3.2.2 prints the line of code before a `raise` statement for an exception that nothing catches, so the engine marks that earlier line.
 A division by zero has no line on AArch64, which is what the image is on an Apple Silicon Mac, and has its line on x86-64.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/free-pascal-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

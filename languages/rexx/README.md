@@ -1,7 +1,7 @@
 # Rexx
 
 Rexx runs inside its test runner's image, `worlds/rexx-test-runner`, which has Regina Rexx 3.9.5.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/rexx-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/rexx-test-runner.
 The image is built for x86-64 only, so on an Apple Silicon Mac it is built with `--platform linux/amd64` and runs emulated.
 Emulated, the build takes about 0.15 seconds and a scenario about 0.09 seconds.
 
@@ -48,3 +48,7 @@ Regina reports most syntax errors as `Error 64.1: [Syntax error at line 5]`, wit
 It reports the other syntax errors and every run-time error as `Error 42 running ".build/main.rexx", line 5:`.
 `error_line` in `config.json` reads both forms.
 A syntax error stops the build, so no scenario runs.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/rexx-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.

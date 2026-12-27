@@ -1,7 +1,7 @@
 # Futhark
 
 Futhark runs inside its test runner's image, `worlds/futhark-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/futhark-test-runner, and they have none of the `programs` features.
+The runner's scripts are on the `run-program` branch of https://github.com/iHiD/futhark-test-runner.
 `bin/build-program.sh` builds the folder once, in about 2.6 seconds, and leaves the program in the folder as `build/program`.
 `bin/run-program.sh` runs that program for each scenario, in about 0.02 seconds.
 The image is amd64 only, so both times are from an emulated run on an Apple Silicon Mac.
@@ -120,3 +120,7 @@ A compile error has the form `Error at main.fut:7:3-9`, and the engine marks its
 A warning has the form `Warning at main.fut:7:3-9` and comes first in the output, so `error_line` in `config.json` reads only errors and backtraces.
 An error at run time, such as an index outside an array, prints a backtrace with `main.fut:7:3-9` in it, and the engine marks the line of the first frame that is in `main.fut`.
 The columns in a backtrace are those of the rewritten copy, so they can be a few characters out.
+
+## Features
+
+The runner's `features-list` branch, https://github.com/iHiD/futhark-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.
