@@ -1,0 +1,8 @@
+{{define "word"}}{{if eq .Returns "boolean"}}{{.Name.Predicate.Kebab}}?{{else}}{{.Name.Kebab}}{{end}}{{end -}}
+USING: interop kernel math.parser ;
+IN: {{.World.Kebab}}
+{{range .Functions}}
+! {{.Description}}
+! ( {{range .Args}}{{.Name.Kebab}} {{end}}--{{if eq .Returns "boolean"}} ?{{else if eq .Returns "number"}} n{{else if .Returns}} string{{end}} )
+SYNTAX: {{template "word" .}} "{{.Name}}" {{len .Args}} [{{if eq .Returns "boolean"}} "true" ={{else if eq .Returns "number"}} string>number{{else if not .Returns}} drop{{end}} ] add-call ;
+{{end -}}

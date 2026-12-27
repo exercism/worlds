@@ -1,0 +1,8 @@
+{{define "word"}}{{if eq .Returns "boolean"}}{{.Name.Predicate.Kebab}}?{{else}}{{.Name.Kebab}}{{end}}{{end -}}
+USING: kernel math ;
+FROM: {{.World.Kebab}} =>{{range .Functions}} {{template "word" .}}{{end}} ;
+IN: main
+
+! Write your solution here.
+{{range .Stub}}{{.Name.Kebab}}
+{{end -}}

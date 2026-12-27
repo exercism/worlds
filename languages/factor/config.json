@@ -1,0 +1,21 @@
+{
+  "title": "Factor",
+  "main": "main.factor",
+  "test_runner": true,
+  "library": {
+    "template": "library.factor.tmpl",
+    "file": "{{.World.Kebab}}/{{.World.Kebab}}.factor"
+  },
+  "starter": "main.factor.tmpl",
+  "extra": [
+    {
+      "template": "interop.factor.tmpl",
+      "file": "interop/interop.factor"
+    }
+  ],
+  "editor": {
+    "keywords": "USING USE FROM IN SYMBOL CONSTANT if when unless cond case loop while until times each map filter reduce call dup drop swap over rot nip dip keep bi tri and or not t f",
+    "comment": "! "
+  },
+  "error_line": "main\\.factor(?:\\n\\n|: )(\\d+)"
+}
