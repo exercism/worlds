@@ -26,3 +26,14 @@ A finalizer registered with `reg.finalizer(onexit = TRUE)` still runs.
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/r-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
+
+## Features
+
+The runner's `structured-errors` branch, https://github.com/iHiD/r-test-runner/pull/3, announces `programs.stdout` and `programs.structured_errors`.
+
+- If the code has a syntax error, the runner sends `@error_raised` with the kind `syntax`, the line, and `file`, `start_column` and `raw`.
+- If the program stops with an error that nothing catches, the runner sends `@error_raised` with the kind `runtime`, then one `@error_frame_added` for each place in `main.R` that was running.
+- The type is the condition's first class, which is `simpleError` for R's own errors and for `stop()`.
+
+The line and the frames cover `main.R` only.
+The interop layer's stop with `quit()` sends no error.

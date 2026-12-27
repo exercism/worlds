@@ -17,3 +17,14 @@ The interop layer stops the program with `System.halt`, which the student's code
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/elixir-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
+
+## Features
+
+The runner's `structured-errors` branch, https://github.com/iHiD/elixir-test-runner/pull/3, announces `programs.stdout` and `programs.structured_errors`.
+
+- If Elixir can't parse the code, the runner sends `@error_raised` with the kind `syntax`, the line, and `file`, `start_column` and `raw`.
+- If Elixir can't compile part of it, such as a call to an undefined function, the runner sends one `@error_raised` with the kind `compile` for each error.
+- If the program raises, throws or exits with a reason other than `:normal` or `:shutdown`, the runner sends `@error_raised` with the kind `runtime`, then one `@error_frame_added` for each place in `main.exs` that was running, with the function as `Module.function/arity`.
+
+The line and the frames cover `main.exs` only.
+The interop layer's stop with `System.halt` sends no error.
