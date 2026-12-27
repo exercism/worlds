@@ -1,0 +1,15 @@
+{
+  "title": "Cairo",
+  "main": "main.cairo",
+  "test_runner": true,
+  "library": {
+    "template": "library.cairo.tmpl",
+    "file": "{{.World}}.cairo"
+  },
+  "starter": "main.cairo.tmpl",
+  "editor": {
+    "keywords": "use mod fn let mut const struct enum impl trait pub of ref for while loop if else match in return true false break continue as self crate super type",
+    "comment": "//",
+    "indent": "    "
+  }
+}

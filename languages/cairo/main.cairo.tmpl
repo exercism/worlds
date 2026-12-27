@@ -1,0 +1,10 @@
+{{define "name"}}{{.}}{{if eq . "as" "break" "const" "continue" "crate" "else" "enum" "extern" "false" "fn" "for" "if" "impl" "implicits" "in" "let" "loop" "macro" "match" "mod" "mut" "nopanic" "of" "pub" "ref" "return" "self" "struct" "super" "trait" "true" "type" "use" "while"}}_{{end}}{{end -}}
+use crate::{{.World}}::*;
+
+#[executable]
+fn main() {
+    // Write your solution here.
+{{- range .Stub}}
+    {{template "name" .Name}}();
+{{- end}}
+}

@@ -1,0 +1,21 @@
+{{define "name"}}{{.}}{{if eq . "as" "break" "const" "continue" "crate" "else" "enum" "extern" "false" "fn" "for" "if" "impl" "implicits" "in" "let" "loop" "macro" "match" "mod" "mut" "nopanic" "of" "pub" "ref" "return" "self" "struct" "super" "trait" "true" "type" "use" "while" "line"}}_{{end}}{{end -}}
+{{define "type"}}{{if eq . "number"}}i32{{else if eq . "boolean"}}bool{{else}}ByteArray{{end}}{{end -}}
+{{define "params"}}{{range $i, $arg := .Args}}{{if $i}}, {{end}}{{template "name" $arg.Name}}: {{template "type" $arg.Type}}{{end}}{{end -}}
+{{define "names"}}{{range $i, $arg := .Args}}{{if $i}}, {{end}}{{template "name" $arg.Name}}{{end}}{{end -}}
+{{define "arg"}}{{if eq .Type "number"}}format!("{}", {{template "name" .Name}}){{else if eq .Type "boolean"}}interop::from_bool({{template "name" .Name}}){{else}}{{template "name" .Name}}{{end}}{{end -}}
+{{define "call"}}interop::exec("{{.Name}}", line, array![{{range $i, $arg := .Args}}{{if $i}}, {{end}}{{template "arg" $arg}}{{end}}].span()){{end -}}
+//! Bring these functions into your code with `use crate::{{.World}}::*;`.
+//! Each function has a twin that ends in `_at` and takes the line of the call.
+//! The build writes the twin in place of each call in your code, so every call carries its line.
+
+use crate::interop;
+{{range .Functions}}
+/// {{.Description}}
+pub fn {{template "name" .Name}}({{template "params" .}}){{if .Returns}} -> {{template "type" .Returns}}{{end}} {
+    {{template "name" .Name}}_at(0{{if .Args}}, {{template "names" .}}{{end}})
+}
+
+pub fn {{template "name" .Name}}_at(line: u32{{if .Args}}, {{template "params" .}}{{end}}){{if .Returns}} -> {{template "type" .Returns}}{{end}} {
+    {{if eq .Returns "number"}}interop::to_number({{template "call" .}}){{else if eq .Returns "boolean"}}interop::to_bool({{template "call" .}}){{else if .Returns}}{{template "call" .}}{{else}}{{template "call" .}};{{end}}
+}
+{{end -}}
