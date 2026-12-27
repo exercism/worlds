@@ -1,0 +1,8 @@
+include space_invaders.e
+
+while true do
+    while is_alien_above() do
+        shoot()
+    end while
+    move_right()
+end while

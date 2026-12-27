@@ -1,0 +1,15 @@
+{
+  "title": "Phix",
+  "main": "main.exw",
+  "test_runner": true,
+  "library": {
+    "template": "library.e.tmpl",
+    "file": "{{.World}}.e"
+  },
+  "starter": "main.exw.tmpl",
+  "editor": {
+    "keywords": "and as break by case catch constant continue default do else elsif end enum exit fallthrough for forward function global if include not or procedure return switch then to try type until while with without xor atom bool integer number object sequence string true false",
+    "comment": "--",
+    "indent": "    "
+  }
+}
