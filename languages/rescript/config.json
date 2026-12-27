@@ -1,0 +1,14 @@
+{
+  "title": "ReScript",
+  "main": "Main.res",
+  "test_runner": true,
+  "library": {
+    "template": "Library.res.tmpl",
+    "file": "{{.World.Pascal}}.res"
+  },
+  "starter": "Main.res.tmpl",
+  "editor": {
+    "keywords": "open include module let rec and switch if else while for in to downto try catch type mutable external exception throw when as async await true false",
+    "comment": "//"
+  }
+}
