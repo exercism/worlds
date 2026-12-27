@@ -27,6 +27,16 @@ Tcl has no compile step, so a syntax error appears only when its command runs, a
 
 The runner's `features-list` branch, https://github.com/iHiD/tcl-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
 
+The runner's `structured-errors` branch, https://github.com/iHiD/tcl-test-runner/pull/5, sits on `features-list` and also announces `programs.structured_errors`.
+
+- If Tcl's parser fails, as on a missing close-brace, the runner sends `@error_raised` with the kind `syntax`, the line where the unfinished command starts, and `file` and `raw`.
+- If the program stops with any other error, the runner sends `@error_raised` with the kind `runtime`, then one `@error_frame_added` for each place in `main.tcl` that was running.
+- The type is the error's `-errorcode`, such as `ARITH DIVZERO`, and it is empty for `NONE`.
+
+The line inside a proc is the line in `main.tcl`: the runner records where each proc is defined, with an execution trace on `proc`, and adds the line Tcl gives inside the proc's body.
+The line and the frames cover `main.tcl` only.
+The interop layer's stop with `::exit` sends no error.
+
 The runner's `executed-lines` branch, https://github.com/iHiD/tcl-test-runner/pull/3, sits on `features-list` and also announces `programs.executed_lines`.
 
 - Before each line of `main.tcl` runs, the runner sends `@line_started`.

@@ -8,6 +8,17 @@ A function that returns a number or a string prints it, so calling it inside `$(
 
 The runner's `features-list` branch, https://github.com/iHiD/bash-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
 
+The runner's `structured-errors` branch, https://github.com/iHiD/bash-test-runner/pull/4, sits on `features-list` and also announces `programs.structured_errors`.
+
+- If bash stops the program with an error, the runner sends `@error_raised` after the program ends, with the kind `syntax` or `runtime`, the line, an empty type, bash's message, and `file` and `raw`.
+- If the error is a command that isn't found, one `@error_frame_added` follows for each place in `main.sh` that was running.
+  Bash keeps no stack for its other errors, such as an unset variable under `set -u`.
+- Bash reads a program one command at a time, so the calls before a syntax error still happen.
+
+The runner reads bash's `main.sh: line 5: ...` message from the end of the error output.
+Bash gives the program a `command_not_found_handle` and an `exit` from the runner, which record the stack and the program's own exits.
+An error that bash carries on after, an `exit`, and the interop layer's stop after a failed call send no error.
+
 The runner's `executed-lines` branch, https://github.com/iHiD/bash-test-runner/pull/3, sits on `features-list` and also announces `programs.executed_lines`.
 
 - Before each line of `main.sh` runs, the runner sends `@line_started`.

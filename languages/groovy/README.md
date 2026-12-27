@@ -40,6 +40,16 @@ The exception's stack trace has `Main.groovy:4` in it, and the engine marks that
 
 The runner's `features-list` branch, https://github.com/iHiD/groovy-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.
 
+The runner's `structured-errors` branch, https://github.com/iHiD/groovy-test-runner/pull/5, also announces `programs.structured_errors`.
+It sits on `features-list`, beside `executed-lines`.
+
+- If the code doesn't compile, the build sends one `@error_raised` with the kind `compile` for each error the Groovy compiler prints, with the line, and `file`, `start_column` and `raw`.
+  A syntax error is one of these.
+- If the program stops with an exception that nothing catches, the runner sends `@error_raised` with the kind `runtime` and the exception's class, such as `groovy.lang.MissingMethodException`, then one `@error_frame_added` for each place in `Main.groovy` in the stack trace.
+
+The line and the frames cover `Main.groovy` only.
+The script's top-level code runs in `Main.run`, so its frames have an empty method.
+
 The runner's `stdout-per-line` branch, https://github.com/iHiD/groovy-test-runner/pull/4, sits on `features-list` and adds `programs.stdout_per_line`.
 `bin/run-program.sh` starts the JVM with an agent from the runner's `stdout-per-line/` folder, which replaces `System.out`.
 Each print call sends one `@stdout_written` with all its text and the line of `Main.groovy` that printed it, which the agent reads from the stack.

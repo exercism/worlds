@@ -15,6 +15,15 @@ The interop layer stops the program with `process.exit`, which the student's cod
 
 The runner's `features-list` branch, https://github.com/iHiD/typescript-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
 
+The runner's `structured-errors` branch, https://github.com/iHiD/typescript-test-runner/pull/5, sits on `features-list` and also announces `programs.structured_errors`.
+
+- If Node can't read `main.ts`, as when removing the types fails, the runner sends `@error_raised` with the kind `syntax`, the line, the type `SyntaxError`, and `file` and `raw`, and the program makes no calls.
+- If the program stops with an error that nothing catches, the runner sends `@error_raised` with the kind `runtime` and the error's `name` as the type, then one `@error_frame_added` for each place in `main.ts` in the stack.
+
+A module loaded with `node --import` listens for `uncaughtExceptionMonitor`, so Node still prints the error and exits as before.
+The type and the function names follow what JavaScript in the page sends, and a runtime error has no column.
+`process.exit`, and the interop layer's stop after a failed call, send no error.
+
 The runner's `stdout-per-line` branch, https://github.com/iHiD/typescript-test-runner/pull/4, sits on `features-list` and also announces `programs.stdout_per_line`.
 
 - Each print reaches the engine as `@stdout_written`, with the line of `main.ts` that printed it and the text, in order with the world's calls.

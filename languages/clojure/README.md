@@ -22,6 +22,16 @@ It also colours a keyword inside a hyphenated name, such as the `when` in `when-
 
 The runner's `features-list` branch, https://github.com/iHiD/clojure-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
 
+The runner's `structured-errors` branch, https://github.com/iHiD/clojure-test-runner/pull/5, sits on `features-list` and also announces `programs.structured_errors`.
+
+- If Babashka's reader fails, as on a bracket that isn't closed, the runner sends `@error_raised` with the kind `syntax` and the line where the unclosed form opens.
+- If Babashka's analyser fails, as on `Unable to resolve symbol`, the kind is `compile`.
+- If the program stops with any other error, the runner sends `@error_raised` with the kind `runtime` and the exception's class, then one `@error_frame_added` for each place in `main.clj` in the stack trace.
+
+The runner reads Babashka's report from the end of the error output.
+Babashka reads a program one form at a time, so the calls before an error still happen.
+The line and the frames cover `main.clj` only.
+
 The runner's `stdout-per-line` branch, https://github.com/iHiD/clojure-test-runner/pull/4, sits on `features-list` and adds `programs.stdout_per_line`.
 Babashka can't read the running line from its call stack, so `bin/run-program.sh` runs `main.clj` through the runner's `stdout-per-line/printlines.clj`.
 It passes each print function the line it is used on before it evaluates the program's forms.
