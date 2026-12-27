@@ -1,0 +1,16 @@
+{
+  "title": "Raku",
+  "main": "main.raku",
+  "test_runner": true,
+  "library": {
+    "template": "library.rakumod.tmpl",
+    "file": "{{.World.Pascal}}.rakumod"
+  },
+  "starter": "main.raku.tmpl",
+  "error_line": "(?:main\\.raku(?::| line )|used at line )(\\d+)",
+  "editor": {
+    "keywords": "use unit module class role grammar has method submethod sub multi my our constant state return if elsif else unless with without orwith while until loop repeat for given when default do gather take last next redo try die and or not xx True False Nil say put print note",
+    "comment": "#",
+    "indent": "    "
+  }
+}

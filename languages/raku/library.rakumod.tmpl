@@ -1,0 +1,17 @@
+{{define "type"}}{{if eq . "number"}}Numeric{{else if eq . "boolean"}}Bool{{else if .}}Str{{else}}Nil{{end}}{{end -}}
+{{define "call"}}Interop::exec('{{.Name}}'{{range .Args}}, ${{.Name.Kebab}}{{end}}){{end -}}
+unit module {{.World.Pascal}};
+
+use Interop;
+{{range .Functions}}
+#| {{.Description}}
+sub {{.Name.Kebab}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{template "type" $arg.Type}} ${{$arg.Name.Kebab}}{{end}}{{if .Args}} {{end}}--> {{template "type" .Returns}}) is export {
+{{- if eq .Returns "number"}}
+    +{{template "call" .}}
+{{- else if eq .Returns "boolean"}}
+    {{template "call" .}} eq 'true'
+{{- else}}
+    {{template "call" .}}
+{{- end}}
+}
+{{end -}}
