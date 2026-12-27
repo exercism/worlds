@@ -1,0 +1,11 @@
+-INCLUDE 'maze.sno'
+loop    can_turn_left()                         :F(ahead)
+        turn_left()                             :(step)
+* Keep going straight.
+ahead   can_move()                              :S(step)
+        can_turn_right()                        :F(back)
+        turn_right()                            :(step)
+back    turn_left()
+        turn_left()
+step    move()                                  :(loop)
+END

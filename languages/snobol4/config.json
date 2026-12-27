@@ -1,0 +1,15 @@
+{
+  "title": "SNOBOL4",
+  "main": "main.sno",
+  "test_runner": true,
+  "library": {
+    "template": "library.sno.tmpl",
+    "file": "{{.World}}.sno"
+  },
+  "starter": "main.sno.tmpl",
+  "editor": {
+    "keywords": "END RETURN FRETURN NRETURN DEFINE DATA ARRAY TABLE OUTPUT INPUT IDENT DIFFER EQ NE LT LE GT GE LGT SIZE REMDR SPAN BREAK ANY NOTANY LEN POS RPOS TAB RTAB REM ARB ARBNO BAL FAIL FENCE ABORT SUCCEED REPLACE DUPL TRIM CONVERT INTEGER DATATYPE APPLY EVAL CODE",
+    "comment": "*",
+    "indent": "        "
+  }
+}

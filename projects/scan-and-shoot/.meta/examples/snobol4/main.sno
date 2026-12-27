@@ -1,0 +1,5 @@
+-INCLUDE 'space_invaders.sno'
+loop    is_alien_above()                        :F(right)
+        shoot()                                 :(loop)
+right   move_right()                            :(loop)
+END

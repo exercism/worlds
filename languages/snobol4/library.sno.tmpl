@@ -1,0 +1,13 @@
+-INCLUDE 'interop.sno'
+* A function that says yes or no succeeds or fails, so a statement that calls it goes on with :S(label) or :F(label).
+{{range .Functions}}
+* {{.Description}}
+        DEFINE('{{.Name}}({{range $i, $arg := .Args}}{{if $i}},{{end}}{{$arg.Name}}{{end}})')  :({{.Name}}_end)
+{{- if eq .Returns "boolean"}}
+{{.Name}}  IDENT(exec_interop('{{.Name}}', &LASTLINE, &LASTFILE{{template "args" .}}), 'true')  :S(RETURN)F(FRETURN)
+{{- else}}
+{{.Name}}  {{.Name}} = exec_interop('{{.Name}}', &LASTLINE, &LASTFILE{{template "args" .}})  :(RETURN)
+{{- end}}
+{{.Name}}_end
+{{end}}
+{{- define "args"}}{{if .Args}},{{range .Args}} interop_tab {{.Name}}{{end}}{{end}}{{end -}}

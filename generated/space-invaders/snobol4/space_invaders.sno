@@ -1,0 +1,22 @@
+-INCLUDE 'interop.sno'
+* A function that says yes or no succeeds or fails, so a statement that calls it goes on with :S(label) or :F(label).
+
+* Moves the laser cannon one position to the left.
+        DEFINE('move_left()')  :(move_left_end)
+move_left  move_left = exec_interop('move_left', &LASTLINE, &LASTFILE)  :(RETURN)
+move_left_end
+
+* Moves the laser cannon one position to the right.
+        DEFINE('move_right()')  :(move_right_end)
+move_right  move_right = exec_interop('move_right', &LASTLINE, &LASTFILE)  :(RETURN)
+move_right_end
+
+* Fires the laser upwards.
+        DEFINE('shoot()')  :(shoot_end)
+shoot  shoot = exec_interop('shoot', &LASTLINE, &LASTFILE)  :(RETURN)
+shoot_end
+
+* Says whether an alien is above the laser cannon.
+        DEFINE('is_alien_above()')  :(is_alien_above_end)
+is_alien_above  IDENT(exec_interop('is_alien_above', &LASTLINE, &LASTFILE), 'true')  :S(RETURN)F(FRETURN)
+is_alien_above_end

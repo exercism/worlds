@@ -1,0 +1,7 @@
+-INCLUDE 'space_invaders.sno'
+        gaps = '1 2 3 3 '
+next    gaps BREAK(' ') . gap ' ' =             :F(END)
+right   gap = GT(gap, 0) gap - 1                :F(fire)
+        move_right()                            :(right)
+fire    shoot()                                 :(next)
+END
