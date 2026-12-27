@@ -1,0 +1,28 @@
+!YS-v0
+
+# Load this file to call the world's functions.
+# Each function has a twin with "-at" in its name that takes the line of the call.
+# The build writes a twin in place of each call in your code, so every call carries its line.
+
+load: 'interop.ys'
+{{define "name"}}{{if eq .Returns "boolean"}}{{.Name.Predicate.Kebab}}{{else}}{{.Name.Kebab}}{{end}}{{end -}}
+{{define "mark"}}{{if eq .Returns "boolean"}}?{{end}}{{end -}}
+{{define "args"}}{{range .Args}} {{.Name.Kebab}}{{end}}{{end -}}
+{{define "call"}}interop/exec('{{.Name}}' line{{template "args" .}}){{end -}}
+{{range .Functions}}
+defn {{template "name" .}}-at{{template "mark" .}}(line{{template "args" .}}):
+{{- if eq .Returns "number"}}
+  parse-long: {{template "call" .}}
+{{- else if eq .Returns "boolean"}}
+  {{template "call" .}} == 'true'
+{{- else if .Returns}}
+  {{template "call" .}}
+{{- else}}
+  {{template "call" .}}
+  nil
+{{- end}}
+
+# {{.Description}}
+defn {{template "name" .}}{{template "mark" .}}({{range $i, $arg := .Args}}{{if $i}} {{end}}{{$arg.Name.Kebab}}{{end}}):
+  {{template "name" .}}-at{{template "mark" .}}(0{{template "args" .}})
+{{end -}}

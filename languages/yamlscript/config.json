@@ -1,0 +1,15 @@
+{
+  "title": "YAMLScript",
+  "main": "main.ys",
+  "test_runner": true,
+  "library": {
+    "template": "library.ys.tmpl",
+    "file": "{{.World.Kebab}}.ys"
+  },
+  "starter": "main.ys.tmpl",
+  "error_line": "(?s)(?:while parsing .*?in reader, line \\d+.*?|)in reader, line (\\d+)",
+  "editor": {
+    "keywords": "defn fn load use ns if when when-not cond case condp else do loop recur each for while let try catch throw and or not true false nil say print",
+    "comment": "#"
+  }
+}

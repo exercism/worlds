@@ -1,0 +1,38 @@
+!YS-v0
+
+# Load this file to call the world's functions.
+# Each function has a twin with "-at" in its name that takes the line of the call.
+# The build writes a twin in place of each call in your code, so every call carries its line.
+
+load: 'interop.ys'
+
+defn move-left-at(line):
+  interop/exec('move_left' line)
+  nil
+
+# Moves the laser cannon one position to the left.
+defn move-left():
+  move-left-at(0)
+
+defn move-right-at(line):
+  interop/exec('move_right' line)
+  nil
+
+# Moves the laser cannon one position to the right.
+defn move-right():
+  move-right-at(0)
+
+defn shoot-at(line):
+  interop/exec('shoot' line)
+  nil
+
+# Fires the laser upwards.
+defn shoot():
+  shoot-at(0)
+
+defn alien-above-at?(line):
+  interop/exec('is_alien_above' line) == 'true'
+
+# Says whether an alien is above the laser cannon.
+defn alien-above?():
+  alien-above-at?(0)

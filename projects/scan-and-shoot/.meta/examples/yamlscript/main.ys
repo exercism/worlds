@@ -1,0 +1,9 @@
+!YS-v0
+
+load: 'space-invaders.ys'
+
+loop:
+  while alien-above?():
+    shoot:
+  move-right:
+  recur:
