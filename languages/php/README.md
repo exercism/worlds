@@ -25,3 +25,16 @@ The runner's `structured-errors` branch, https://github.com/iHiD/php-test-runner
 
 The line and the frames cover `main.php` only.
 The interop layer's stop with `exit` sends no error.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/php-test-runner/pull/4, sits on `features-list` and also announces `programs.executed_lines`.
+
+- Before each line of `main.php` runs, the runner sends `@line_started`.
+- Before the next line starts, it sends `@variable_changed` for each variable the last line changed, cut to 100 characters.
+- A function's last line is sent as it returns, and the program's last line is sent when the program ends without an error.
+- After 10,000 lines the runner sends `@lines_stopped`, and the program carries on without being traced.
+
+PHP has no hook before each line, so the runner parses `main.php` with nikic/php-parser and adds a call before each statement and in each loop's condition, without moving a line.
+It runs that copy from `main.php`'s own path, so `__DIR__`, `__FILE__` and the error messages are unchanged.
+An uncaught exception's stack trace has one more frame, for the runner's `program/trace.php`.
+A function's parameters are sent on its `function` line.
+A 10,000-line trace takes about 0.05 seconds.
