@@ -1,0 +1,15 @@
+{
+  "title": "GDScript",
+  "main": "main.gd",
+  "test_runner": true,
+  "library": {
+    "template": "library.gd.tmpl",
+    "file": "{{.World}}.gd"
+  },
+  "starter": "main.gd.tmpl",
+  "editor": {
+    "keywords": "and as assert await break breakpoint class class_name const continue elif else enum extends false for func if in is match not null or pass preload return self signal static super true var void when while bool int float String Array Dictionary print",
+    "comment": "#",
+    "indent": "\t"
+  }
+}

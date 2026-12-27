@@ -1,0 +1,17 @@
+extends "interop.gd"
+{{define "call"}}exec_interop("{{.Name}}", [{{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name}}{{end}}]){{end -}}
+{{define "type"}}{{if eq . "boolean"}}: bool{{else if eq . "string"}}: String{{end}}{{end -}}
+{{range .Functions}}
+
+# {{.Description}}
+func {{.Name}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name}}{{template "type" $arg.Type}}{{end}}){{if eq .Returns "number"}}{{else if eq .Returns "boolean"}} -> bool{{else if .Returns}} -> String{{else}} -> void{{end}}:
+{{- if eq .Returns "number"}}
+	return to_number({{template "call" .}})
+{{- else if eq .Returns "boolean"}}
+	return {{template "call" .}} == "true"
+{{- else if .Returns}}
+	return {{template "call" .}}
+{{- else}}
+	{{template "call" .}}
+{{- end}}
+{{end -}}
