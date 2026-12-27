@@ -2,6 +2,7 @@
   "title": "Pharo",
   "main": "main.st",
   "test_runner": true,
+  "docker_only": true,
   "library": {
     "template": "library.class.st.tmpl",
     "file": "{{.World.Pascal}}.class.st"

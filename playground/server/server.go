@@ -20,16 +20,18 @@ import (
 
 type server struct {
 	folder  string
+	runners string
 	running sync.Mutex
 }
 
 // Serve listens on the port. With a folder, the page runs the solution in that
-// folder, which was made by `engine new`.
-func Serve(port int, folder string) error {
+// folder, which was made by `engine new`. A local run looks for each test
+// runner's checkout in runners, and beside the repo when runners is empty.
+func Serve(port int, folder, runners string) error {
 	if _, err := os.Stat(filepath.Join("worlds", "index.ts")); err != nil {
 		return errors.New("run the playground from the root of the repo")
 	}
-	s := &server{folder: folder}
+	s := &server{folder: folder, runners: runners}
 	if folder != "" {
 		if _, _, _, err := s.readFolder(); err != nil {
 			return err
@@ -97,10 +99,12 @@ func (s *server) catalogInfo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	type languageInfo struct {
-		Slug   string        `json:"slug"`
-		Title  string        `json:"title"`
-		Main   string        `json:"main"`
-		Host   string        `json:"host"`
+		Slug  string `json:"slug"`
+		Title string `json:"title"`
+		Main  string `json:"main"`
+		Host  string `json:"host"`
+		// Local says that the page offers a run on this machine as well as one via Docker.
+		Local  bool          `json:"local"`
 		Editor engine.Editor `json:"editor"`
 	}
 	out := struct {
@@ -113,7 +117,7 @@ func (s *server) catalogInfo(w http.ResponseWriter, r *http.Request) {
 		if language.RunsInBrowser() {
 			host = "browser"
 		}
-		out.Languages = append(out.Languages, languageInfo{Slug: language.Slug, Title: language.Title, Main: language.Main, Host: host, Editor: language.Editor})
+		out.Languages = append(out.Languages, languageInfo{Slug: language.Slug, Title: language.Title, Main: language.Main, Host: host, Local: language.RunsLocally(), Editor: language.Editor})
 	}
 	if s.folder != "" {
 		project, language, code, err := s.readFolder()
@@ -160,6 +164,7 @@ func (s *server) runCode(w http.ResponseWriter, r *http.Request) {
 		Project  string `json:"project"`
 		Language string `json:"language"`
 		Code     string `json:"code"`
+		Local    bool   `json:"local"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&request); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
@@ -179,7 +184,7 @@ func (s *server) runCode(w http.ResponseWriter, r *http.Request) {
 	s.running.Lock()
 	defer s.running.Unlock()
 
-	dir, err := engine.WorkDir(project, language)
+	dir, err := engine.WorkDir(project, language, request.Local)
 	if err == nil {
 		err = os.WriteFile(filepath.Join(dir, language.Main), []byte(request.Code), 0o644)
 	}
@@ -187,7 +192,7 @@ func (s *server) runCode(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	result, err := catalog.Run(project, language, dir)
+	result, err := s.run(catalog, project, language, dir, request.Local)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -195,7 +200,23 @@ func (s *server) runCode(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, result)
 }
 
+func (s *server) run(catalog *engine.Catalog, project *engine.Project, language *engine.Language, dir string, local bool) (*engine.Result, error) {
+	if local {
+		catalog.Runners = s.runners
+		return catalog.RunLocally(project, language, dir)
+	}
+	return catalog.Run(project, language, dir)
+}
+
 func (s *server) runFolder(w http.ResponseWriter, r *http.Request) {
+	var request struct {
+		Local bool `json:"local"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(&request); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
 	s.running.Lock()
 	defer s.running.Unlock()
 
@@ -210,7 +231,7 @@ func (s *server) runFolder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	code, _ := os.ReadFile(filepath.Join(s.folder, language.Main))
-	result, err := catalog.Run(project, language, s.folder)
+	result, err := s.run(catalog, project, language, s.folder, request.Local)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return

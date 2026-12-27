@@ -2,6 +2,7 @@
   "title": "Groovy",
   "main": "Main.groovy",
   "test_runner": true,
+  "docker_only": true,
   "error_line": "Main\\.groovy: (\\d+):",
   "library": {
     "template": "Library.groovy.tmpl",

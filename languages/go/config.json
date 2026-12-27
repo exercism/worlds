@@ -2,6 +2,7 @@
   "title": "Go",
   "main": "main.go",
   "test_runner": true,
+  "docker_only": true,
   "library": {
     "template": "library.go.tmpl",
     "file": "{{.World.Flat}}/{{.World.Flat}}.go"

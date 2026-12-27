@@ -13,9 +13,10 @@ import (
 func main() {
 	port := flag.Int("port", 4400, "the port to listen on")
 	folder := flag.String("folder", "", "a folder made by `engine new`, to run and play its solution")
+	runners := flag.String("runners", "", "the folder that holds the test runners' checkouts for \"Run locally\", when they aren't beside this repo")
 	flag.Parse()
 
-	if err := server.Serve(*port, *folder); err != nil {
+	if err := server.Serve(*port, *folder, *runners); err != nil {
 		fmt.Fprintln(os.Stderr, "playground:", err)
 		os.Exit(1)
 	}

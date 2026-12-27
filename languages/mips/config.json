@@ -2,6 +2,7 @@
   "title": "MIPS Assembly",
   "main": "main.mips",
   "test_runner": true,
+  "docker_only": true,
   "library": {
     "template": "library.mips.tmpl",
     "file": "{{.World}}.mips"

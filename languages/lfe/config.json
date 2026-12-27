@@ -2,6 +2,7 @@
   "title": "LFE",
   "main": "main.lfe",
   "test_runner": true,
+  "docker_only": true,
   "library": {
     "template": "library.lfe.tmpl",
     "file": "{{.World.Kebab}}.lfe"

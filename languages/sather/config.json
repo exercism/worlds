@@ -2,6 +2,7 @@
   "title": "Sather",
   "main": "main.sa",
   "test_runner": true,
+  "docker_only": true,
   "library": {
     "template": "library.sa.tmpl",
     "file": "{{.World}}.sa"

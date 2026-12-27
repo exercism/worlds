@@ -28,6 +28,8 @@ interface LanguageInfo {
   title: string;
   main: string;
   host: string;
+  // Whether the language can run on this machine as well as via Docker.
+  local: boolean;
   editor: EditorLanguage;
 }
 
@@ -77,6 +79,8 @@ let current = 0;
 let file: "main" | "library" = "main";
 let player: Player | null = null;
 let running = false;
+// The last run never reached the code, for example because the test runner's checkout or image is missing.
+let couldntStart = false;
 let tooltipClosed = false;
 
 const editor = new Editor($("editor"), (code) => {
@@ -86,6 +90,28 @@ const editor = new Editor($("editor"), (code) => {
   editor.hideTooltip();
 });
 editor.onTooltipClosed = () => (tooltipClosed = true);
+
+type Mode = "local" | "docker";
+
+const MODE_KEY = "exercism-worlds:mode";
+
+// The choice is kept for every language. A language that only runs via Docker leaves it as it was.
+function mode(): Mode {
+  if (!language.local) return "docker";
+  return localStorage.getItem(MODE_KEY) === "docker" ? "docker" : "local";
+}
+
+function renderModes(): void {
+  const engine = language.host !== "browser";
+  $("modes").hidden = !engine;
+  $("host-note").hidden = engine;
+  for (const button of Array.from($("modes").children) as HTMLButtonElement[]) {
+    const unsupported = button.dataset.mode === "local" && !language.local;
+    button.disabled = unsupported;
+    button.title = unsupported ? `${language.title} doesn't run locally yet. Its test runner's scripts depend on files that exist only in its Docker image.` : "";
+    button.setAttribute("aria-pressed", String(button.dataset.mode === mode()));
+  }
+}
 
 function codeKey(): string {
   return `exercism-worlds:code:${project.slug}/${language.slug}`;
@@ -134,6 +160,12 @@ async function start(): Promise<void> {
     for (const id of ["example-button", "reset-button"]) $(id).hidden = true;
   }
 
+  for (const button of Array.from($("modes").children) as HTMLButtonElement[]) {
+    button.addEventListener("click", () => {
+      localStorage.setItem(MODE_KEY, button.dataset.mode!);
+      renderModes();
+    });
+  }
   projectSelect.addEventListener("change", loadProject);
   languageSelect.addEventListener("change", loadProject);
   $("run-button").addEventListener("click", run);
@@ -171,7 +203,7 @@ async function loadProject(): Promise<void> {
   const query = new URLSearchParams({ project: project.slug, language: language.slug });
   files = await getJSON<Files>(`/api/project?${query}`);
   $<HTMLLinkElement>("animator-styles").href = `/worlds/${project.world}/animator.css`;
-  $("host-note").textContent = language.host === "browser" ? "Runs in this page" : "Runs on this machine";
+  renderModes();
 
   result = null;
   file = "main";
@@ -374,7 +406,8 @@ function renderInspector(frame: Frame | null): void {
   const blocks: string[] = [];
   const printed = player ? outputAt(player.timeline, player.time, player.finished) : "";
   if (printed) blocks.push(`<pre>${escapeHtml(printed.trimEnd())}</pre>`);
-  if (result?.output) blocks.push(`<h3>Build output</h3><pre class="errors">${escapeHtml(result.output)}</pre>`);
+  const reason = Boolean(result?.output) && couldntStart;
+  if (result?.output) blocks.push(`${reason ? "" : "<h3>Build output</h3>"}<pre class="errors">${escapeHtml(result.output)}</pre>`);
   const atEnd = !player || player.duration === 0 || player.finished;
   // The raw error output is for a language whose errors don't come as data.
   if (ran?.stderr && atEnd && !ran.error) blocks.push(`<h3>Error output</h3><pre class="errors">${escapeHtml(ran.stderr.trimEnd())}</pre>`);
@@ -382,7 +415,9 @@ function renderInspector(frame: Frame | null): void {
   const empty = result ? "Your code hasn't printed anything." : "Run your code to see what it prints.";
   const output = $("output");
   output.innerHTML = blocks.length ? blocks.join("") : `<p class="empty">${empty}</p>`;
-  output.scrollTop = output.scrollHeight;
+  // The reason says what to do, so the panel grows to show all of it, from its first line.
+  output.closest(".inspector")!.classList.toggle("tall", reason);
+  output.scrollTop = reason ? 0 : output.scrollHeight;
 }
 
 function lastFrame(): Frame | null {
@@ -392,7 +427,11 @@ function lastFrame(): Frame | null {
 
 async function runCode(): Promise<RunResult> {
   if (catalog.folder) {
-    const ran = await getJSON<{ code: string; result: RunResult }>("/api/run-folder", { method: "POST" });
+    const ran = await getJSON<{ code: string; result: RunResult }>("/api/run-folder", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ local: mode() === "local" })
+    });
     catalog.folder.code = ran.code;
     return ran.result;
   }
@@ -403,7 +442,7 @@ async function runCode(): Promise<RunResult> {
   return getJSON<RunResult>("/api/run", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ project: project.slug, language: language.slug, code: editor.value })
+    body: JSON.stringify({ project: project.slug, language: language.slug, code: editor.value, local: mode() === "local" })
   });
 }
 
@@ -421,9 +460,11 @@ async function run(): Promise<void> {
   updateFromPlayer();
 
   let outcome: RunResult;
+  couldntStart = false;
   try {
     outcome = await runCode();
   } catch (error) {
+    couldntStart = true;
     const output = String((error as Error).message || error);
     outcome = { world: project.world, project: project.slug, language: language.slug, features: NO_FEATURES, status: "error", message: "The run couldn't start.", output, tasks: [], scenarios: [] };
   }

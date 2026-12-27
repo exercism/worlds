@@ -2,6 +2,7 @@
   "title": "Julia",
   "main": "main.jl",
   "test_runner": true,
+  "docker_only": true,
   "library": {
     "template": "library.jl.tmpl",
     "file": "{{.World}}.jl"

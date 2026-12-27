@@ -103,6 +103,41 @@ input {
   cursor: default;
 }
 
+.modes {
+  display: flex;
+  align-self: center;
+  padding: 3px;
+  border: 1px solid #3f3774;
+  border-radius: 8px;
+  background: #251c5c;
+}
+
+.mode {
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: #b9b4dd;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.mode:hover:not(:disabled):not([aria-pressed="true"]) {
+  color: white;
+}
+
+.mode[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+}
+
+.mode:disabled {
+  color: #6f6899;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
 .host-note {
   align-self: center;
   padding: 4px 10px;
@@ -409,6 +444,12 @@ input {
   height: 176px;
   border-top: 1px solid var(--line);
   flex-shrink: 0;
+}
+
+.inspector.tall {
+  height: auto;
+  min-height: 176px;
+  max-height: 60%;
 }
 
 .inspector-panel {

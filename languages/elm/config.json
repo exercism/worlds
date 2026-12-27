@@ -2,6 +2,7 @@
   "title": "Elm",
   "main": "Main.elm",
   "test_runner": true,
+  "docker_only": true,
   "library": {
     "template": "Library.elm.tmpl",
     "file": "{{.World.Pascal}}.elm"

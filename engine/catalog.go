@@ -129,7 +129,10 @@ type Language struct {
 	Host string `json:"host"`
 	// TestRunner says that the language's test runner has bin/run-program.sh,
 	// so the engine starts a program through it and needs no Build or Run.
-	TestRunner bool           `json:"test_runner"`
+	TestRunner bool `json:"test_runner"`
+	// DockerOnly says that the test runner's scripts depend on files that
+	// exist only in its image, so the language has no run on the machine itself.
+	DockerOnly bool           `json:"docker_only,omitempty"`
 	Build      []string       `json:"build"`
 	Run        []string       `json:"run"`
 	Library    TemplateFile   `json:"library"`
@@ -162,9 +165,13 @@ type Catalog struct {
 	// TestRunner is the folder of the test runner that the engine sits inside,
 	// such as /opt/test-runner. It is empty on a developer's machine.
 	TestRunner string
-	Projects   []*Project
-	Languages  []*Language
-	worlds     map[string]*World
+	// Runners is the folder that holds a checkout of each language's test
+	// runner, for a run on a developer's machine with no container. When it is
+	// empty, the checkouts are beside the worlds repo.
+	Runners   string
+	Projects  []*Project
+	Languages []*Language
+	worlds    map[string]*World
 }
 
 // Embedded is the catalog built into the engine.

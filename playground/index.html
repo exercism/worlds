@@ -22,7 +22,11 @@
           <span>Language</span>
           <select id="language-select"></select>
         </label>
-        <span class="host-note" id="host-note"></span>
+        <div class="modes" id="modes" role="group" aria-label="Where your code runs">
+          <button class="mode" data-mode="local">Run locally</button>
+          <button class="mode" data-mode="docker">Run via Docker</button>
+        </div>
+        <span class="host-note" id="host-note">Runs in this page</span>
       </div>
       <div class="folder-note" id="folder-note" hidden></div>
     </header>

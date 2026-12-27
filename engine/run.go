@@ -342,12 +342,19 @@ var workRoot = sync.OnceValues(func() (string, error) {
 })
 
 // WorkDir is a folder this process keeps for a language's builds of a world, so compilers can reuse their work.
-func WorkDir(project *Project, language *Language) (string, error) {
+//
+// A local run has a folder for each project. What it builds stays in the
+// folder, and a build tool that compares times to the second would take the
+// last project's build for this one's.
+func WorkDir(project *Project, language *Language, local bool) (string, error) {
 	root, err := workRoot()
 	if err != nil {
 		return "", err
 	}
-	dir := filepath.Join(root, project.WorldSlug, language.Slug)
+	dir := filepath.Join(root, "docker", project.WorldSlug, language.Slug)
+	if local {
+		dir = filepath.Join(root, "local", project.Slug, language.Slug)
+	}
 	return dir, os.MkdirAll(dir, 0o755)
 }
 

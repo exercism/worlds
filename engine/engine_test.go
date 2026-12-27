@@ -399,3 +399,57 @@ func TestEveryExampleThroughItsTestRunnerImage(t *testing.T) {
 		})
 	}
 }
+
+// A local run finds the test runner as a developer has it: in a folder named after the language, among the other checkouts.
+func TestALocalRunGoesThroughTheTestRunnersCheckout(t *testing.T) {
+	if _, err := exec.LookPath("bash"); err != nil {
+		t.Skip("bash isn't installed")
+	}
+	catalog := embedded(t)
+	catalog.Runners = t.TempDir()
+	project, bash := catalog.Project("solve-the-maze"), catalog.Language("bash")
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, bash.Main), []byte(catalog.Example(project, bash)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	runner := filepath.Join(catalog.Runners, "bash-test-runner")
+	if _, err := catalog.RunLocally(project, bash, dir); err == nil || !strings.Contains(err.Error(), "git clone -b all-features https://github.com/iHiD/bash-test-runner.git "+runner) {
+		t.Errorf("expected to be told to clone the test runner, got: %v", err)
+	}
+
+	if err := os.MkdirAll(filepath.Join(runner, "bin"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := catalog.RunLocally(project, bash, dir); err == nil || !strings.Contains(err.Error(), "needs bin/run-program.sh in "+runner) {
+		t.Errorf("expected to be told that the checkout has no script, got: %v", err)
+	}
+
+	script := "#!/usr/bin/env bash\nexec bash \"$1/main.sh\"\n"
+	if err := os.WriteFile(filepath.Join(runner, "bin", "run-program.sh"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	result, err := catalog.RunLocally(project, bash, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Status != "pass" {
+		t.Fatalf("expected a pass, got %+v", result)
+	}
+	if catalog.TestRunner != "" {
+		t.Error("a local run left the catalog pointing at the checkout, so the next run would skip the image")
+	}
+}
+
+func TestALanguageThatOnlyRunsViaDockerHasNoLocalRun(t *testing.T) {
+	catalog := embedded(t)
+	catalog.Runners = t.TempDir()
+	for _, language := range catalog.Languages {
+		if !language.DockerOnly {
+			continue
+		}
+		if _, err := catalog.RunLocally(catalog.Projects[0], language, t.TempDir()); err == nil || !strings.Contains(err.Error(), "only runs via Docker") {
+			t.Errorf("%s: expected no local run, got: %v", language.Slug, err)
+		}
+	}
+}

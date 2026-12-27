@@ -2,6 +2,7 @@
   "title": "Unison",
   "main": "main.u",
   "test_runner": true,
+  "docker_only": true,
   "library": {
     "template": "Library.u.tmpl",
     "file": "{{.World.Camel}}.u"

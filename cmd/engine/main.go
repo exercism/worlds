@@ -15,11 +15,15 @@ import (
 const usage = `Usage:
   engine list                                 List the projects and languages
   engine new <project> <language> <folder>    Create a folder to solve a project in
-  engine test [-json] [<folder>]              Run the solution in a folder against the project's scenarios
-  engine examples [<language>...]             Run every project's example solution, in every language
+  engine test [-json] [-local] [<folder>]     Run the solution in a folder against the project's scenarios
+  engine examples [-local] [<language>...]    Run every project's example solution, in every language
                                               or only in the ones named
   engine run <project> <language> <folder>    Run the code in a folder from inside a test runner's container,
                                               and print the result as JSON
+
+test and examples run each language in its test runner's Docker image. With -local they
+run it on this machine, through the checkout of its test runner beside the worlds repo.
+-runners <folder> names another folder that holds the checkouts.
 `
 
 func main() {
@@ -109,6 +113,7 @@ func newFolder(catalog *engine.Catalog, args []string) error {
 func test(catalog *engine.Catalog, args []string) error {
 	flags := flag.NewFlagSet("test", flag.ExitOnError)
 	asJSON := flags.Bool("json", false, "print the result as JSON")
+	local := localFlags(flags, catalog)
 	flags.Parse(args)
 	dir := "."
 	if flags.NArg() > 0 {
@@ -119,7 +124,7 @@ func test(catalog *engine.Catalog, args []string) error {
 	if err != nil {
 		return err
 	}
-	result, err := catalog.Run(project, language, dir)
+	result, err := runIn(catalog, *local, project, language, dir)
 	if err != nil {
 		return err
 	}
@@ -206,10 +211,28 @@ func printResult(project *engine.Project, language *engine.Language, result *eng
 	fmt.Printf("\n%s\n", verdict)
 }
 
-func examples(catalog *engine.Catalog, slugs []string) error {
+// localFlags adds the flags that choose where a language runs.
+func localFlags(flags *flag.FlagSet, catalog *engine.Catalog) *bool {
+	flags.StringVar(&catalog.Runners, "runners", "", "the folder that holds the test runners' checkouts, when they aren't beside the worlds repo")
+	return flags.Bool("local", false, "run on this machine, through the checkout of the language's test runner, with no Docker")
+}
+
+func runIn(catalog *engine.Catalog, local bool, project *engine.Project, language *engine.Language, dir string) (*engine.Result, error) {
+	if local {
+		return catalog.RunLocally(project, language, dir)
+	}
+	return catalog.Run(project, language, dir)
+}
+
+func examples(catalog *engine.Catalog, args []string) error {
+	flags := flag.NewFlagSet("examples", flag.ExitOnError)
+	local := localFlags(flags, catalog)
+	flags.Parse(args)
+	slugs := flags.Args()
+
 	languages := []*engine.Language{}
 	for _, language := range catalog.Languages {
-		if len(slugs) == 0 && !language.RunsInBrowser() {
+		if len(slugs) == 0 && !language.RunsInBrowser() && (!*local || language.RunsLocally()) {
 			languages = append(languages, language)
 		}
 	}
@@ -225,14 +248,14 @@ func examples(catalog *engine.Catalog, slugs []string) error {
 	failed := 0
 	for _, project := range catalog.Projects {
 		for _, language := range languages {
-			dir, err := engine.WorkDir(project, language)
+			dir, err := engine.WorkDir(project, language, *local)
 			if err != nil {
 				return err
 			}
 			if err := os.WriteFile(filepath.Join(dir, language.Main), []byte(catalog.Example(project, language)), 0o644); err != nil {
 				return err
 			}
-			result, err := catalog.Run(project, language, dir)
+			result, err := runIn(catalog, *local, project, language, dir)
 			if err != nil {
 				return err
 			}
