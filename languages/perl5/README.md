@@ -31,3 +31,16 @@ The runner's `structured-errors` branch, https://github.com/iHiD/perl5-test-runn
 
 The line and the frames cover `main.pl` only.
 The interop layer's stop with `exit` sends no error.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/perl5-test-runner/pull/4, sits on `features-list` and also announces `programs.executed_lines`.
+
+- Before each line of `main.pl` runs, the runner sends `@line_started`.
+- Before the next line starts, it sends `@variable_changed` for each variable the last line changed, cut to 100 characters.
+- A function's last line is sent as it returns, and the program's last line is sent when the program ends without an error.
+- After 10,000 lines the runner sends `@lines_stopped`, and the program carries on without being traced.
+
+The tracer is a debugger module loaded with `perl -d:WorldsTrace`, and it reads the lexical variables with PadWalker, which the branch adds to the image.
+Each statement is a run of its line, so two statements on one line show the line twice.
+A `foreach` loop's new value is sent on the line of the loop body's last statement, because the loop sets it without a statement of its own.
+A variable declared by the program's very last statement isn't sent.
+A 10,000-line trace takes about 0.1 seconds.

@@ -26,3 +26,16 @@ Tcl has no compile step, so a syntax error appears only when its command runs, a
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/tcl-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/tcl-test-runner/pull/3, sits on `features-list` and also announces `programs.executed_lines`.
+
+- Before each line of `main.tcl` runs, the runner sends `@line_started`.
+- Before the next line starts, it sends `@variable_changed` for each variable the last line changed, cut to 100 characters.
+- A function's last line is sent as it returns, and the program's last line is sent when the program ends without an error.
+- After 10,000 lines the runner sends `@lines_stopped`, and the program carries on without being traced.
+
+The tracer is an execution trace on `source` with `enterstep` and `leavestep`, so it sees every command, inside procs too, and `info frame` gives each command's line.
+Several commands on one line, such as `set two [double 1]`, are one run of the line.
+A proc's parameters are sent with the changes from its first line.
+If the program stops with an error, the runner prints the same stack as `tclsh main.tcl`.
+A 10,000-line trace takes about 0.6 seconds.

@@ -16,3 +16,16 @@ The runner's `structured-errors` branch, https://github.com/iHiD/python-test-run
 
 The line and the frames cover `main.py` only.
 The interop layer's stop with `sys.exit` sends no error.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/python-test-runner/pull/4, sits on `features-list` and also announces `programs.executed_lines`.
+
+- Before each line of `main.py` runs, the runner sends `@line_started`.
+- Before the next line starts, it sends `@variable_changed` for each variable the last line changed, cut to 100 characters.
+- A function's last line is sent as it returns, and the program's last line is sent when the program ends without an error.
+- After 10,000 lines the runner sends `@lines_stopped`, and the program carries on without being traced.
+
+Python runs `main.py` itself, with a `sys.settrace` tracer started by a `sitecustomize.py` on `PYTHONPATH`, so the error output is unchanged.
+A value is shown as `repr` shows it, and imported modules, functions and classes are left out.
+A function's parameters are sent on its `def` line.
+A loop written on one line, and a generator expression, count as one run of their line.
+A 10,000-line trace takes about 0.1 seconds.

@@ -28,3 +28,16 @@ The runner's `structured-errors` branch, https://github.com/iHiD/lua-test-runner
 
 The line and the frames cover `main.lua` only.
 The interop layer's stop with `os.exit` sends no error.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/lua-test-runner/pull/4, sits on `features-list` and also announces `programs.executed_lines`.
+
+- Before each line of `main.lua` runs, the runner sends `@line_started`.
+- Before the next line starts, it sends `@variable_changed` for each variable the last line changed, cut to 100 characters.
+- A function's last line is sent as it returns, and the program's last line is sent when the program ends without an error.
+- After 10,000 lines the runner sends `@lines_stopped`, and the program carries on without being traced.
+
+The tracer is a `debug.sethook` hook, loaded with `lua -l trace_lines`.
+The variables are the running function's locals and the globals the program adds.
+A function's parameters are sent on its `function` line, and a function's closing `end` is left out.
+A coroutine runs without the hook, so its lines aren't sent.
+A 10,000-line trace takes about 0.13 seconds.
