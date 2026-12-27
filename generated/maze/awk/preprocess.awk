@@ -68,7 +68,7 @@ function read_twins(file,    text, found) {
       take(RLENGTH)
       operand = 1
     } else {
-      operand = rest ~ /^[\])$]/
+      operand = rest ~ /^[\])]/
       take(1)
     }
   }
