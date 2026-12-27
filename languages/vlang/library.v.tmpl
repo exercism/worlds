@@ -1,0 +1,27 @@
+{{define "name"}}{{.}}{{if eq . "as" "asm" "assert" "atomic" "bool" "break" "const" "continue" "defer" "else" "enum" "false" "fn" "for" "go" "goto" "if" "implements" "import" "in" "int" "interface" "interop" "is" "isreftype" "line" "lock" "match" "module" "mut" "nil" "none" "or" "pub" "return" "rlock" "select" "shared" "sizeof" "spawn" "static" "string" "struct" "true" "type" "typeof" "union" "unsafe" "volatile"}}_{{end}}{{end -}}
+{{define "type"}}{{if eq . "number"}}int{{else if eq . "boolean"}}bool{{else}}string{{end}}{{end -}}
+{{define "call"}}interop.exec('{{.Name}}', line{{range .Args}}, {{template "name" .Name}}{{if ne .Type "string"}}.str(){{end}}{{end}}){{end -}}
+module {{.World}}
+
+import interop
+
+// Each function has a twin that ends in "_at" and takes the line of the call.
+// The build writes the twin in place of each call in your code, so every call carries its line.
+{{range .Functions}}
+// {{.Description}}
+pub fn {{template "name" .Name}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{template "name" $arg.Name}} {{template "type" $arg.Type}}{{end}}){{if .Returns}} {{template "type" .Returns}}{{end}} {
+	{{if .Returns}}return {{end}}{{template "name" .Name}}_at(0{{range .Args}}, {{template "name" .Name}}{{end}})
+}
+
+pub fn {{template "name" .Name}}_at(line int{{range .Args}}, {{template "name" .Name}} {{template "type" .Type}}{{end}}){{if .Returns}} {{template "type" .Returns}}{{end}} {
+{{- if eq .Returns "number"}}
+	return {{template "call" .}}.int()
+{{- else if eq .Returns "boolean"}}
+	return {{template "call" .}} == 'true'
+{{- else if .Returns}}
+	return {{template "call" .}}
+{{- else}}
+	{{template "call" .}}
+{{- end}}
+}
+{{end -}}

@@ -1,0 +1,9 @@
+{{define "name"}}{{.}}{{if eq . "as" "asm" "assert" "atomic" "bool" "break" "const" "continue" "defer" "else" "enum" "false" "fn" "for" "go" "goto" "if" "implements" "import" "in" "int" "interface" "interop" "is" "isreftype" "line" "lock" "match" "module" "mut" "nil" "none" "or" "pub" "return" "rlock" "select" "shared" "sizeof" "spawn" "static" "string" "struct" "true" "type" "typeof" "union" "unsafe" "volatile"}}_{{end}}{{end -}}
+import {{.World}}
+
+fn main() {
+	// Write your solution here.
+{{- range .Stub}}
+	{{$.World}}.{{template "name" .Name}}()
+{{- end}}
+}

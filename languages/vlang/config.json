@@ -1,0 +1,26 @@
+{
+  "title": "V",
+  "main": "main.v",
+  "test_runner": true,
+  "error_line": "(?s)\\A(?:.*?main\\.v:(\\d+)(?::\\d+: error|\\n)|())",
+  "library": {
+    "template": "library.v.tmpl",
+    "file": "{{.World}}/{{.World}}.v"
+  },
+  "starter": "main.v.tmpl",
+  "extra": [
+    {
+      "template": "interop.v.tmpl",
+      "file": "interop/interop.v"
+    },
+    {
+      "template": "preprocess.v.tmpl",
+      "file": "preprocess/preprocess.v"
+    }
+  ],
+  "editor": {
+    "keywords": "module import pub fn mut const struct enum interface type union shared static return if else for in is as match or break continue defer go spawn select lock rlock unsafe assert goto none true false nil int i8 i16 i32 i64 u8 u16 u32 u64 f32 f64 bool string rune voidptr",
+    "comment": "//",
+    "indent": "\t"
+  }
+}
