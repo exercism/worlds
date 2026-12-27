@@ -24,6 +24,10 @@ The student's code can't catch that, and no `Finally` block runs.
 
 The runner's `features-list` branch, https://github.com/iHiD/vbnet-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
 
+The runner's `stdout-per-line` branch, https://github.com/iHiD/vbnet-test-runner/pull/5, sits on `features-list` and adds `programs.stdout_per_line`.
+`bin/run-program.sh` names a startup hook from the runner's `stdout-per-line/` folder in `DOTNET_STARTUP_HOOKS`, and the hook replaces `Console.Out` before `Main` runs.
+Each `Console.Write` or `Console.WriteLine` sends one `@stdout_written` with all its text and the line of `Program.vb` that wrote it, which the hook reads from a `StackTrace`.
+
 The runner's `structured-errors` branch, https://github.com/iHiD/vbnet-test-runner/pull/4, also announces `programs.structured_errors`.
 
 - If the code doesn't build, the build sends one `@error_raised` with the kind `compile` for each error in MSBuild's output, with the line, the compiler's code as the type (such as `BC30451`), and `file`, `start_column` and `raw`.
