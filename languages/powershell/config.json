@@ -1,0 +1,15 @@
+{
+  "title": "PowerShell",
+  "main": "main.ps1",
+  "test_runner": true,
+  "library": {
+    "template": "library.ps1.tmpl",
+    "file": "{{.World.Kebab}}.ps1"
+  },
+  "starter": "main.ps1.tmpl",
+  "editor": {
+    "keywords": "function param if elseif else switch while do until for foreach in break continue return try catch finally throw exit true false null",
+    "comment": "#",
+    "indent": "    "
+  }
+}

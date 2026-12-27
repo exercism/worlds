@@ -1,0 +1,20 @@
+. $PSScriptRoot/interop.ps1
+{{define "type"}}{{if eq . "number"}}int{{else if eq . "boolean"}}bool{{else}}string{{end}}{{end -}}
+{{define "call"}}ExecInterop '{{.Name}}'{{range .Args}} ${{.Name.Camel}}{{end}}{{end}}
+# PowerShell runs an alias before a function with the same name, and `move` is its alias for `Move-Item`.
+Remove-Item -Path {{range $i, $function := .Functions}}{{if $i}}, {{end}}'Alias:{{.Name.Kebab}}'{{end}} -Force -ErrorAction Ignore
+{{- range .Functions}}
+
+# {{.Description}}
+function {{.Name.Kebab}}{{if .Args}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}[{{template "type" $arg.Type}}] ${{$arg.Name.Camel}}{{end}}){{end}} {
+{{- if eq .Returns "number"}}
+    [int] ({{template "call" .}})
+{{- else if eq .Returns "boolean"}}
+    ({{template "call" .}}) -eq 'true'
+{{- else if .Returns}}
+    {{template "call" .}}
+{{- else}}
+    $null = {{template "call" .}}
+{{- end}}
+}
+{{- end}}
