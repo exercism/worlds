@@ -1,0 +1,16 @@
+{
+  "title": "CFML",
+  "main": "main.cfs",
+  "test_runner": true,
+  "error_line": "main\\.cfs: Line: (\\d+)",
+  "library": {
+    "template": "library.cfs.tmpl",
+    "file": "{{.World}}.cfs"
+  },
+  "starter": "main.cfs.tmpl",
+  "editor": {
+    "keywords": "include function return var if else while do for in switch case default break continue try catch finally throw true false null new component public private static required any numeric string boolean void array struct",
+    "comment": "//",
+    "indent": "    "
+  }
+}

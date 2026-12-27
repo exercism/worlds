@@ -1,0 +1,8 @@
+include "space_invaders.cfs";
+
+while ( true ) {
+    while ( isAlienAbove() ) {
+        shoot();
+    }
+    moveRight();
+}

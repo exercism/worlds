@@ -1,0 +1,16 @@
+Interop::open();
+{{define "call"}}Interop::exec( "{{.Name}}"{{range .Args}}, {{.Name.Camel}}{{end}} ){{end -}}
+{{range .Functions}}
+// {{.Description}}
+function {{.Name.Camel}}({{range $i, $arg := .Args}}{{if $i}},{{end}} {{$arg.Name.Camel}}{{end}}{{if .Args}} {{end}}) {
+{{- if eq .Returns "number"}}
+    return val( {{template "call" .}} );
+{{- else if eq .Returns "boolean"}}
+    return {{template "call" .}} == "true";
+{{- else if .Returns}}
+    return {{template "call" .}};
+{{- else}}
+    {{template "call" .}};
+{{- end}}
+}
+{{end}}
