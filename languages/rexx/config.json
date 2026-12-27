@@ -1,0 +1,15 @@
+{
+  "title": "Rexx",
+  "main": "main.rexx",
+  "test_runner": true,
+  "error_line": "(?:main\\.rexx\", line |Syntax error at line )(\\d+)",
+  "library": {
+    "template": "library.rexx.tmpl",
+    "file": "{{.World}}.rexx"
+  },
+  "starter": "main.rexx.tmpl",
+  "editor": {
+    "keywords": "address arg call do drop else end exit expose forever if interpret iterate leave nop numeric options otherwise parse procedure pull push queue return say select signal then to by for trace until upper var value when while with",
+    "comment": "/*"
+  }
+}

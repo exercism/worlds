@@ -1,0 +1,10 @@
+/* The test runner adds this file after your code, so your program can call these routines with no import. */
+/* Rexx sets SIGL to the line of a call, and each routine passes it on. */
+{{range .Functions}}
+/* {{.Description}} */
+{{.Name}}: procedure expose sigl; interop_line = sigl
+{{- if .Args}}
+  parse arg {{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name}}{{end}}
+{{- end}}
+  return exec_interop('{{.Name}}', interop_line{{range .Args}}, {{if eq .Type "boolean"}}interop_boolean({{.Name}}){{else}}{{.Name}}{{end}}{{end}}){{if eq .Returns "boolean"}} == 'true'{{end}}
+{{end}}
