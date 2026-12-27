@@ -1,0 +1,15 @@
+{
+  "title": "Emacs Lisp",
+  "main": "main.el",
+  "test_runner": true,
+  "library": {
+    "template": "library.el.tmpl",
+    "file": "{{.World.Kebab}}.el"
+  },
+  "starter": "main.el.tmpl",
+  "error_line": "main\\.el: Error: Invalid read syntax: .*, (\\d+), \\d+",
+  "editor": {
+    "keywords": "require provide defun defmacro defvar defconst lambda let let* setq if when unless cond pcase progn while dotimes dolist catch throw and or not t nil",
+    "comment": ";"
+  }
+}

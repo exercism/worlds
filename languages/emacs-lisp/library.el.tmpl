@@ -1,0 +1,8 @@
+;;; {{.World.Kebab}}.el --- The functions of the {{.World.Kebab}} world  -*- lexical-binding: t; -*-
+
+(require 'interop)
+{{range .Functions}}
+(interop-define-call {{if eq .Returns "boolean"}}{{.Name.Predicate.Kebab}}-p{{else}}{{.Name.Kebab}}{{end}} "{{.Name}}" ({{range $i, $arg := .Args}}{{if $i}} {{end}}{{$arg.Name.Kebab}}{{end}}){{if .Returns}} {{.Returns}}{{end}})
+{{- end}}
+
+(provide '{{.World.Kebab}})
