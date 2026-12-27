@@ -1,0 +1,18 @@
+{{define "type"}}{{if eq . "number"}}Int{{else if eq . "boolean"}}Boolean{{else if .}}String{{else}}Unit{{end}}{{end -}}
+{{define "arg"}}{{if eq .Type "number"}}show {{.Name.Camel}}{{else if eq .Type "boolean"}}if {{.Name.Camel}} then "true" else "false"{{else}}{{.Name.Camel}}{{end}}{{end -}}
+module {{.World.Pascal}} where
+
+import Prelude
+
+{{$number := false}}{{range .Functions}}{{if eq .Returns "number"}}{{$number = true}}{{end}}{{end -}}
+{{if $number -}}
+import Data.Int (fromString)
+import Data.Maybe (fromMaybe)
+{{end -}}
+import Effect (Effect)
+import Interop as Interop
+{{range .Functions}}
+{{.Name.Camel}} :: {{range .Args}}{{template "type" .Type}} -> {{end}}Effect {{template "type" .Returns}}
+{{.Name.Camel}}{{range .Args}} {{.Name.Camel}}{{end}} = {{if eq .Returns "number"}}fromMaybe 0 <<< fromString <$> {{else if eq .Returns "boolean"}}(_ == "true") <$> {{else if not .Returns}}unit <$ {{end -}}
+Interop.exec "{{.Name}}" [{{range $i, $arg := .Args}}{{if $i}}, {{end}}{{template "arg" $arg}}{{end}}]
+{{end -}}

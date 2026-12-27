@@ -1,0 +1,15 @@
+module Main where
+
+import Prelude
+
+import Effect (Effect)
+import {{.World.Pascal}}
+
+main :: Effect Unit
+main = do
+  -- Write your solution here.
+{{- range .Stub}}
+  {{.Name.Camel}}
+{{- else}}
+  pure unit
+{{- end}}

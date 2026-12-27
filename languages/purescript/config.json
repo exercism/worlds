@@ -1,0 +1,14 @@
+{
+  "title": "PureScript",
+  "main": "Main.purs",
+  "test_runner": true,
+  "library": {
+    "template": "Library.purs.tmpl",
+    "file": "{{.World.Pascal}}.purs"
+  },
+  "starter": "Main.purs.tmpl",
+  "editor": {
+    "keywords": "module import as hiding where let in do ado if then else case of data type newtype class instance derive forall foreign infix infixl infixr true false otherwise",
+    "comment": "--"
+  }
+}
