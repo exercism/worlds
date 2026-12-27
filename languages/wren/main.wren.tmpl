@@ -1,0 +1,5 @@
+import "./{{.World}}" for {{.World.Pascal}}
+
+// Write your solution here.
+{{range .Stub}}{{$.World.Pascal}}.{{.Name.Camel}}()
+{{end}}

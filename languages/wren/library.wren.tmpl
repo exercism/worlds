@@ -1,0 +1,18 @@
+import "./interop" for Interop
+{{define "call"}}Interop.exec("{{.Name}}", [{{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name.Camel}}{{end}}]){{end}}
+class {{.World.Pascal}} {
+{{- range .Functions}}
+  // {{.Description}}
+  static {{.Name.Camel}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name.Camel}}{{end}}) {
+{{- if eq .Returns "number"}}
+    return Num.fromString({{template "call" .}})
+{{- else if eq .Returns "boolean"}}
+    return {{template "call" .}} == "true"
+{{- else if .Returns}}
+    return {{template "call" .}}
+{{- else}}
+    {{template "call" .}}
+{{- end}}
+  }
+{{end -}}
+}

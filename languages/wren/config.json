@@ -1,0 +1,15 @@
+{
+  "title": "Wren",
+  "main": "main.wren",
+  "test_runner": true,
+  "library": {
+    "template": "library.wren.tmpl",
+    "file": "{{.World}}.wren"
+  },
+  "starter": "main.wren.tmpl",
+  "error_line": "(?:(?s:.*)\\(\\./)?main\\.wren line (\\d+)",
+  "editor": {
+    "keywords": "as break class construct continue else false for foreign if import in is null return static super this true var while",
+    "comment": "//"
+  }
+}
