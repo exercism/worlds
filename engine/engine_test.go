@@ -59,6 +59,25 @@ func TestEveryLanguageHasItsEditorSettings(t *testing.T) {
 	}
 }
 
+func TestAnErrorIsMarkedOnItsLine(t *testing.T) {
+	catalog := embedded(t)
+	messages := map[string]string{
+		"ruby":   "main.rb:5:in 'Integer#/': divided by 0 (ZeroDivisionError)",
+		"csharp": "Program.cs(5,2): error CS1002: ; expected",
+		"bash":   "main.sh: line 5: nope: command not found",
+		// OCaml's form comes from error_line in its config.json.
+		"ocaml": "File \"main.ml\", line 5, characters 2-6:\nError: Unbound value nope",
+	}
+	for slug, message := range messages {
+		if line := errorLine(catalog.Language(slug), message); line != 5 {
+			t.Errorf("%s: an error on line 5 was marked on line %d", slug, line)
+		}
+	}
+	if line := errorLine(catalog.Language("ruby"), "library.rb:5: syntax error"); line != 0 {
+		t.Errorf("an error in another file was marked on line %d", line)
+	}
+}
+
 // localBash runs Bash programs with the machine's own bash, because CI has no
 // test runner images and these tests are about the engine.
 func localBash(t *testing.T, catalog *Catalog) *Language {

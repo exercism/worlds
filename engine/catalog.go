@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -126,6 +127,10 @@ type Language struct {
 	Starter    string         `json:"starter"`
 	Extra      []TemplateFile `json:"extra"`
 	Editor     Editor         `json:"editor"`
+	// ErrorLine is a regular expression for a form of error message that the
+	// engine's general forms don't cover. Its first group is the line number.
+	ErrorLine string `json:"error_line,omitempty"`
+	errorLine *regexp.Regexp
 }
 
 // Editor is what the playground's editor needs to know about a language.
@@ -207,6 +212,15 @@ func Load(files fs.FS, bundle func(world string) (string, error)) (*Catalog, err
 		language := &Language{Slug: entry.Name()}
 		if err := catalog.readJSON(path.Join("languages", language.Slug, "config.json"), language); err != nil {
 			return nil, err
+		}
+		if language.ErrorLine != "" {
+			language.errorLine, err = regexp.Compile(language.ErrorLine)
+			if err != nil {
+				return nil, fmt.Errorf("languages/%s/config.json: error_line: %w", language.Slug, err)
+			}
+			if language.errorLine.NumSubexp() < 1 {
+				return nil, fmt.Errorf("languages/%s/config.json: error_line needs a group around the line number", language.Slug)
+			}
 		}
 		catalog.Languages = append(catalog.Languages, language)
 	}

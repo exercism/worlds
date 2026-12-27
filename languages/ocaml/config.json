@@ -2,6 +2,7 @@
   "title": "OCaml",
   "main": "main.ml",
   "test_runner": true,
+  "error_line": "\"main\\.ml\", line (\\d+)",
   "library": {
     "template": "library.ml.tmpl",
     "file": "{{.World}}.ml"

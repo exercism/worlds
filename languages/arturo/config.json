@@ -2,6 +2,7 @@
   "title": "Arturo",
   "main": "main.art",
   "test_runner": true,
+  "error_line": "File: main\\.art\\n[^\\n]*Line: (\\d+)",
   "library": {
     "template": "library.art.tmpl",
     "file": "{{.World.Kebab}}.art"

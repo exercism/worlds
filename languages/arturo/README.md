@@ -43,7 +43,7 @@ A `try` in the student's code can't catch either.
 The `panic` prints one empty line, so a run that ends on a failed call has an extra empty line at the end of its output.
 
 Arturo prints an error as a box, with `File: main.art` and `Line: 5` on two lines.
-`engine/run.go` reads that form, so a syntax error or an error at run time is marked on its line.
+`error_line` in `config.json` gives the engine that form, so a syntax error or an error at run time is marked on its line.
 The box is drawn with Unicode line characters, and the Output panel shows them as they are.
 
 A program can use what comes with Arturo.

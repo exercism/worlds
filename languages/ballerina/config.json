@@ -2,6 +2,7 @@
   "title": "Ballerina",
   "main": "main.bal",
   "test_runner": true,
+  "error_line": "main\\.bal:\\((\\d+)",
   "library": {
     "template": "library.bal.tmpl",
     "file": "{{.World}}.bal"

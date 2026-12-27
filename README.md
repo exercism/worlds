@@ -253,6 +253,7 @@ Adding one changes no other file.
 1. Add `languages/<slug>/config.json` with `"test_runner": true` and no `build` or `run`.
    `languages/ruby/config.json` and `languages/go/config.json` are the models.
    Its `editor` entry gives the playground's editor the language's keywords, the characters that start a comment, and what the Tab key types if that isn't two spaces.
+   If the language prints an error's line in a form the engine doesn't know, add `error_line`, as "Marking the line of an error" below describes.
 2. Add the interop layer in `languages/<slug>/files/`, and the library and starter templates.
 3. Add `languages/<slug>/README.md`.
    It says where the test runner's scripts are, whether the runner has a build script, which features it has, and anything a student or a maintainer would trip over in this language.
@@ -267,6 +268,22 @@ Adding one changes no other file.
    On a machine with no image for a language, such as CI, the test skips that language.
 
 To see what the script does on its own, start a shell in the image with `docker run --rm -it --entrypoint sh worlds/<slug>-test-runner`.
+
+### Marking the line of an error
+
+A runner with no `structured_errors` feature sends no error events, so the engine looks for the line in what the compiler or the program printed.
+The engine knows the forms that many languages share: `main.rb:5`, `Program.cs(5,2)`, `main.sh: line 5` and `Program.cs:line 5`, each starting with the name of the language's `main` file.
+If a language prints another form, its `config.json` gives it as a regular expression in `error_line`, with a group around the line number.
+For example, OCaml prints `File "main.ml", line 5` for a compile error and `file "main.ml", line 5` in a backtrace, so `languages/ocaml/config.json` has:
+
+```
+"error_line": "\"main\\.ml\", line (\\d+)"
+```
+
+The engine tries the language's `error_line` first, and then the shared forms.
+It takes the first match in the output.
+`go test ./...` fails if an `error_line` isn't a valid Go regular expression with a group.
+To check a new language, break an example on a known line, run it with `go run ./cmd/engine test -json <folder>`, and read `line` in the result.
 
 ## Solving a project in your own editor
 

@@ -401,15 +401,20 @@ func tidy(output, dir string) string {
 	return output
 }
 
-// errorLine finds the first line of the student's file named in an error message,
-// in any of the forms main.rb:5, Program.cs(5,2), "main.sh: line 5", "Program.cs:line 5"
-// OCaml's File "main.ml", line 5, abaplint's zcl_main.clas.abap[5, 2], Ballerina's main.bal:(5:2,5:9)
-// and Arturo's "File: main.art", with "Line: 5" on the next line.
+// errorLine finds the first line of the student's file named in an error message.
+// It tries the form in the language's own config.json first, then the forms that
+// many languages share: main.rb:5, Program.cs(5,2), "main.sh: line 5" and "Program.cs:line 5".
+// A form that only one language prints goes in that language's error_line.
 func errorLine(language *Language, output string) int {
-	pattern := regexp.MustCompile(regexp.QuoteMeta(language.Main) + `(?::line |: line |", line |:\(|:|\(|\[|\n[^\n]*Line: )(\d+)`)
-	if match := pattern.FindStringSubmatch(output); match != nil {
-		line, _ := strconv.Atoi(match[1])
-		return line
+	general := regexp.MustCompile(regexp.QuoteMeta(language.Main) + `(?::line |: line |:|\()(\d+)`)
+	for _, pattern := range []*regexp.Regexp{language.errorLine, general} {
+		if pattern == nil {
+			continue
+		}
+		if match := pattern.FindStringSubmatch(output); match != nil {
+			line, _ := strconv.Atoi(match[1])
+			return line
+		}
 	}
 	return 0
 }

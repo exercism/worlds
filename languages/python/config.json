@@ -2,6 +2,7 @@
   "title": "Python",
   "main": "main.py",
   "test_runner": true,
+  "error_line": "\"main\\.py\", line (\\d+)",
   "library": {
     "template": "library.py.tmpl",
     "file": "{{.World}}.py"
