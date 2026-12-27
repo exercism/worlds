@@ -1,5 +1,3 @@
-using static {{.World.Pascal}};
-
 // Write your solution here.
-{{range .Stub}}{{.Name.Pascal}}();
+{{range .Stub}}{{$.World.Pascal}}.{{.Name.Pascal}}();
 {{end}}

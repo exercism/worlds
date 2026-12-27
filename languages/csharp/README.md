@@ -8,10 +8,17 @@ The runner's scripts are on the `executed_lines` branch of https://github.com/iH
 Only `Program.cs` is traced.
 The output arrives as one block, and a compile error or an exception goes to the Output panel with the line marked.
 
+A program calls a world's functions through the world's class, as in `Maze.Move()`.
+So a function of the student's own called `Move` is a different function, and `Maze.Move()` still moves the character.
+A class of the student's own called `Maze` doesn't compile, because the name is taken.
+
+The runner sends `@line_started` for each line, and one `@variable_changed` for each variable, with the line that changed it.
+A method's parameters arrive as changes on the method's first line.
+
 The trace has these limits:
 
 - A method that changes a field of its own object shows no change on that line.
-- A lambda counts as one more level of depth.
-- Several statements on one line make one step.
+- A variable that a lambda shares with the method around it is reported twice when the lambda changes it: on the lambda's line, and on the line that called the lambda.
+- Several statements on one line make one `@line_started`.
 - In an iterator or an async method, a change made by the last line before the method returns or pauses is dropped.
 - A variable with a name that starts with `_` is left out.

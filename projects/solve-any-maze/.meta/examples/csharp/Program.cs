@@ -1,24 +1,22 @@
-using static Maze;
-
 while (true)
 {
-    if (CanTurnLeft())
+    if (Maze.CanTurnLeft())
     {
-        TurnLeft();
+        Maze.TurnLeft();
     }
-    else if (CanMove())
+    else if (Maze.CanMove())
     {
         // Keep going straight.
     }
-    else if (CanTurnRight())
+    else if (Maze.CanTurnRight())
     {
-        TurnRight();
+        Maze.TurnRight();
     }
     else
     {
-        TurnLeft();
-        TurnLeft();
+        Maze.TurnLeft();
+        Maze.TurnLeft();
     }
 
-    Move();
+    Maze.Move();
 }

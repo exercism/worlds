@@ -1,10 +1,8 @@
-using static SpaceInvaders;
-
 while (true)
 {
-    while (IsAlienAbove())
+    while (SpaceInvaders.IsAlienAbove())
     {
-        Shoot();
+        SpaceInvaders.Shoot();
     }
-    MoveRight();
+    SpaceInvaders.MoveRight();
 }

@@ -1,21 +1,19 @@
-using static Maze;
-
 void Walk(int steps)
 {
     for (var i = 0; i < steps; i++)
     {
-        Move();
+        Maze.Move();
     }
 }
 
 Walk(2);
-TurnLeft();
+Maze.TurnLeft();
 Walk(2);
-TurnLeft();
+Maze.TurnLeft();
 Walk(2);
-TurnRight();
+Maze.TurnRight();
 Walk(2);
-TurnRight();
+Maze.TurnRight();
 Walk(6);
-TurnLeft();
+Maze.TurnLeft();
 Walk(2);
