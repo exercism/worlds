@@ -48,7 +48,7 @@ func (l *Language) ImageArchitecture() (string, error) {
 		if reply == "" {
 			reply = err.Error()
 		}
-		return "", fmt.Errorf("%s runs in its test runner's image, %s, and Docker didn't find it (%s). The README says how to build it", l.Title, l.Image(), reply)
+		return "", fmt.Errorf("To run %s via Docker, you need its test runner's image, %s, and Docker doesn't have it yet.\n\nBuild it from your clone of the test runner:\n\n  docker build -t %s <path to your %s-test-runner folder>\n\nPlease read \"Run locally or run via Docker\" in the README for more.\n\n(Docker said: %s)", l.Title, l.Image(), l.Image(), l.Slug, reply)
 	}
 	return reply, nil
 }
