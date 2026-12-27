@@ -1,0 +1,15 @@
+{
+  "title": "ReasonML",
+  "main": "Main.re",
+  "test_runner": true,
+  "error_line": "Main\\.re(?:\", line |:)(\\d+)",
+  "library": {
+    "template": "Library.re.tmpl",
+    "file": "{{.World.Pascal}}.re"
+  },
+  "starter": "Main.re.tmpl",
+  "editor": {
+    "keywords": "open include module let rec and fun switch if else while for in to downto try type of mutable ref external exception raise when as true false",
+    "comment": "//"
+  }
+}

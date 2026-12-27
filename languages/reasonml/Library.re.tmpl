@@ -1,0 +1,9 @@
+{{define "type"}}{{if eq . "number"}}int{{else if eq . "boolean"}}bool{{else}}string{{end}}{{end -}}
+{{define "arg"}}{{if eq .Type "number"}}string_of_int({{.Name.Camel}}){{else if eq .Type "boolean"}}string_of_bool({{.Name.Camel}}){{else}}{{.Name.Camel}}{{end}}{{end -}}
+{{define "call"}}Interop.exec("{{.Name}}", [|{{range $j, $arg := .Args}}{{if $j}}, {{end}}{{template "arg" $arg}}{{end}}|]){{end -}}
+{{range $i, $function := .Functions}}{{if $i}}
+{{end -}}
+/* {{.Description}} */
+let {{.Name.Camel}} = ({{range $j, $arg := .Args}}{{if $j}}, {{end}}{{$arg.Name.Camel}}: {{template "type" $arg.Type}}{{end}}){{if eq .Returns "number"}}: int{{else if eq .Returns "boolean"}}: bool{{else if .Returns}}: string{{else}}: unit{{end}} =>
+  {{if eq .Returns "number"}}int_of_string({{template "call" .}}){{else if eq .Returns "boolean"}}{{template "call" .}} == "true"{{else if .Returns}}{{template "call" .}}{{else}}ignore({{template "call" .}}){{end}};
+{{end -}}
