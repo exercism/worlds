@@ -1,0 +1,15 @@
+{
+  "title": "LFE",
+  "main": "main.lfe",
+  "test_runner": true,
+  "library": {
+    "template": "library.lfe.tmpl",
+    "file": "{{.World.Kebab}}.lfe"
+  },
+  "starter": "main.lfe.tmpl",
+  "error_line": "\\{file,\"main\\.lfe\"\\},\\{line,(\\d+)\\}",
+  "editor": {
+    "keywords": "defmodule export import from rename defun defmacro defrecord lambda match-lambda let let* flet fletrec letrec if cond case when progn receive after try catch funcall fun list tuple cons quote andalso orelse and or not true false",
+    "comment": ";"
+  }
+}

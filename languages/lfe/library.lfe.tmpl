@@ -1,0 +1,15 @@
+{{define "name"}}{{if eq .Returns "boolean"}}{{.Name.Predicate.Kebab}}?{{else}}{{.Name.Kebab}}{{end}}{{end -}}
+{{define "args"}}{{range .Args}} {{.Name.Kebab}}{{end}}{{end -}}
+;; Call this module's functions from main.lfe, as in ({{.World.Kebab}}:{{with index .Functions 0}}{{template "name" .}}{{end}}).
+;; Each function has a twin that ends in -at and takes the line of the call.
+;; The build writes the twin in place of each call in your code, so every call carries its line.
+(defmodule {{.World.Kebab}}
+  (export all))
+{{range .Functions}}
+;; {{.Description}}
+(defun {{template "name" .}} ({{range $i, $arg := .Args}}{{if $i}} {{end}}{{$arg.Name.Kebab}}{{end}})
+  ({{template "name" .}}-at 0{{template "args" .}}))
+
+(defun {{template "name" .}}-at (line{{template "args" .}})
+  (interop:exec "{{.Name}}" line (list{{template "args" .}}) '{{if .Returns}}{{.Returns}}{{else}}none{{end}}))
+{{end -}}
