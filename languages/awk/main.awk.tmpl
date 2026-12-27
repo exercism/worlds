@@ -1,0 +1,8 @@
+@include "{{.World}}"
+
+BEGIN {
+  # Write your solution here.
+{{- range .Stub}}
+  {{.Name}}()
+{{- end}}
+}

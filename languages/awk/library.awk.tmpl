@@ -1,0 +1,24 @@
+# Include this file to call the world's functions.
+# Each function has a twin that ends in "_at" and takes the line of the call.
+# The build writes the twin in place of each call in your code, so every call carries its line.
+
+@include "interop"
+{{define "call"}}interop::exec("{{.Name}}", __line, {{range .Args}}"\t" {{if eq .Type "boolean"}}({{.Name}} ? "true" : "false"){{else}}{{.Name}}{{end}} {{end}}""){{end -}}
+{{range .Functions}}
+# {{.Description}}
+function {{.Name}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name}}{{end}}) {
+  {{if .Returns}}return {{end}}{{.Name}}_at(0{{range .Args}}, {{.Name}}{{end}})
+}
+
+function {{.Name}}_at(__line{{range .Args}}, {{.Name}}{{end}}) {
+{{- if eq .Returns "number"}}
+  return {{template "call" .}} + 0
+{{- else if eq .Returns "boolean"}}
+  return {{template "call" .}} == "true"
+{{- else if .Returns}}
+  return {{template "call" .}} ""
+{{- else}}
+  {{template "call" .}}
+{{- end}}
+}
+{{end -}}

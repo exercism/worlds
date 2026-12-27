@@ -1,0 +1,14 @@
+{
+  "title": "AWK",
+  "main": "main.awk",
+  "test_runner": true,
+  "library": {
+    "template": "library.awk.tmpl",
+    "file": "{{.World}}.awk"
+  },
+  "starter": "main.awk.tmpl",
+  "editor": {
+    "keywords": "BEGIN END BEGINFILE ENDFILE function func return if else while for do break continue next nextfile exit delete in getline print printf switch case default",
+    "comment": "#"
+  }
+}
