@@ -1,0 +1,23 @@
+{{define "name"}}{{.Camel}}{{if eq .Camel "in" "out" "do" "body" "scope" "version" "debug" "function" "delegate" "final" "default" "switch" "case" "break" "continue" "return" "import" "module" "alias" "cast" "delete" "new" "this" "super" "null" "true" "false" "is" "ref" "lazy" "with" "goto" "throw" "try" "catch" "unittest" "template" "mixin" "align" "auto" "export" "static" "shared" "union" "enum" "class" "struct" "interface" "package" "private" "public" "protected" "override" "abstract" "typeof" "typeid" "invariant" "immutable" "const" "foreach" "for" "while" "if" "else" "void" "bool" "int" "char" "long" "short" "byte" "float" "double" "real" "string"}}_{{end}}{{end -}}
+{{define "type"}}{{if eq . "number"}}int{{else if eq . "boolean"}}bool{{else if .}}string{{else}}void{{end}}{{end -}}
+{{define "call"}}interop.exec("{{.Name}}", at{{range .Args}}, {{if eq .Type "string"}}{{template "name" .Name}}{{else}}interop.text({{template "name" .Name}}){{end}}{{end}}){{end -}}
+module {{.World}};
+
+import interop;
+
+// Each function's last parameter fills itself in with the line of the code that calls it.
+{{range .Functions}}
+/// {{.Description}}
+{{template "type" .Returns}} {{template "name" .Name}}({{range .Args}}{{template "type" .Type}} {{template "name" .Name}}, {{end}}Caller at = Caller.here())
+{
+{{- if eq .Returns "number"}}
+    return interop.number({{template "call" .}});
+{{- else if eq .Returns "boolean"}}
+    return {{template "call" .}} == "true";
+{{- else if .Returns}}
+    return {{template "call" .}};
+{{- else}}
+    {{template "call" .}};
+{{- end}}
+}
+{{end -}}

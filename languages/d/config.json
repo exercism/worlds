@@ -1,0 +1,15 @@
+{
+  "title": "D",
+  "main": "main.d",
+  "test_runner": true,
+  "library": {
+    "template": "library.d.tmpl",
+    "file": "{{.World}}.d"
+  },
+  "starter": "main.d.tmpl",
+  "editor": {
+    "keywords": "module import void bool int uint long ulong size_t float double char string auto const immutable enum struct class interface alias static final private public for foreach in while do if else switch case default return true false null break continue new this try catch finally throw assert",
+    "comment": "//",
+    "indent": "    "
+  }
+}

@@ -1,0 +1,10 @@
+{{define "name"}}{{.Camel}}{{if eq .Camel "in" "out" "do" "body" "scope" "version" "debug" "function" "delegate" "final" "default" "switch" "case" "break" "continue" "return" "import" "module" "alias" "cast" "delete" "new" "this" "super" "null" "true" "false" "is" "ref" "lazy" "with" "goto" "throw" "try" "catch" "unittest" "template" "mixin" "align" "auto" "export" "static" "shared" "union" "enum" "class" "struct" "interface" "package" "private" "public" "protected" "override" "abstract" "typeof" "typeid" "invariant" "immutable" "const" "foreach" "for" "while" "if" "else" "void" "bool" "int" "char" "long" "short" "byte" "float" "double" "real" "string"}}_{{end}}{{end -}}
+import {{.World}};
+
+void main()
+{
+    // Write your solution here.
+{{- range .Stub}}
+    {{template "name" .Name}}();
+{{- end}}
+}
