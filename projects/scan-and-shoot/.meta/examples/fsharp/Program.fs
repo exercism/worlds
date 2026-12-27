@@ -1,7 +1,5 @@
-open SpaceInvaders
-
 while true do
-    while isAlienAbove () do
-        shoot ()
+    while SpaceInvaders.isAlienAbove () do
+        SpaceInvaders.shoot ()
 
-    moveRight ()
+    SpaceInvaders.moveRight ()

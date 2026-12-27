@@ -1,3 +1,4 @@
+[<RequireQualifiedAccess>]
 module SpaceInvaders
 
 let moveLeft () = Interop.exec "move_left" [] |> ignore

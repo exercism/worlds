@@ -1,17 +1,15 @@
-open Maze
-
 let walk steps =
     for _ in 1..steps do
-        move ()
+        Maze.move ()
 
 walk 2
-turnLeft ()
+Maze.turnLeft ()
 walk 2
-turnLeft ()
+Maze.turnLeft ()
 walk 2
-turnRight ()
+Maze.turnRight ()
 walk 2
-turnRight ()
+Maze.turnRight ()
 walk 6
-turnLeft ()
+Maze.turnLeft ()
 walk 2

@@ -1,3 +1,4 @@
+[<RequireQualifiedAccess>]
 module {{.World.Pascal}}
 {{define "type"}}{{if eq . "number"}}int{{else if eq . "boolean"}}bool{{else}}string{{end}}{{end -}}
 {{define "arg"}}{{if eq .Type "boolean"}}(if {{.Name.Camel}} then "true" else "false"){{else}}string {{.Name.Camel}}{{end}}{{end -}}

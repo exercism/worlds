@@ -1,14 +1,12 @@
-open Maze
-
 while true do
-    if canTurnLeft () then
-        turnLeft ()
-    elif canMove () then
+    if Maze.canTurnLeft () then
+        Maze.turnLeft ()
+    elif Maze.canMove () then
         () // Keep going straight.
-    elif canTurnRight () then
-        turnRight ()
+    elif Maze.canTurnRight () then
+        Maze.turnRight ()
     else
-        turnLeft ()
-        turnLeft ()
+        Maze.turnLeft ()
+        Maze.turnLeft ()
 
-    move ()
+    Maze.move ()

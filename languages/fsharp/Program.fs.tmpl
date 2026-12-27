@@ -1,5 +1,3 @@
-open {{.World.Pascal}}
-
 // Write your solution here.
-{{range .Stub}}{{.Name.Camel}} ()
+{{range .Stub}}{{$.World.Pascal}}.{{.Name.Camel}} ()
 {{end}}
