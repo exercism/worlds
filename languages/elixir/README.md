@@ -28,3 +28,13 @@ The runner's `structured-errors` branch, https://github.com/iHiD/elixir-test-run
 
 The line and the frames cover `main.exs` only.
 The interop layer's stop with `System.halt` sends no error.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/elixir-test-runner/pull/4, announces `programs.stdout` and `programs.executed_lines`.
+
+- `LineTracer` parses `main.exs`, adds a call to the tracer before each expression with the expression's line, and runs the result.
+- It first compiles the program as written without running it, so the warnings about unused variables are Elixir's own.
+- The program sends `@line_started` before each line of `main.exs`, and `@variable_changed` for each variable that a line changed, read with `binding()`.
+- A `for` line is sent each time the loop goes round, and a variable set from a block, as in `x = if ...`, names the line of the assignment.
+- A call in the last position of a function stays a tail call, so a recursive solution runs as it does untraced.
+- Values are written as `inspect/2` writes them.
+- After 10,000 lines the program sends `@lines_stopped` and carries on untraced.

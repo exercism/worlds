@@ -37,3 +37,12 @@ The runner's `structured-errors` branch, https://github.com/iHiD/r-test-runner/p
 
 The line and the frames cover `main.R` only.
 The interop layer's stop with `quit()` sends no error.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/r-test-runner/pull/4, announces `programs.stdout` and `programs.executed_lines`.
+
+- `bin/trace-lines.R` parses `main.R`, adds a call to the tracer before each statement with the statement's source reference, and runs the result with `source()`.
+- The program sends `@line_started` before each line of `main.R`, and `@variable_changed` for each variable that a line changed.
+- A `for` line is sent each time the loop goes round, with the new value of its variable, and an `else if` is sent on its own line.
+- A parameter is sent on the function's first line only if its argument is a constant or simple arithmetic, because reading any other argument early could call the world out of order.
+- Values are written as `deparse()` writes them, such as `"text"` or `c(1, 4)`.
+- After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
