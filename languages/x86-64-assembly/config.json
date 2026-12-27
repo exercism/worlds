@@ -1,0 +1,21 @@
+{
+  "title": "x86-64 Assembly",
+  "main": "main.asm",
+  "test_runner": true,
+  "library": {
+    "template": "library.c.tmpl",
+    "file": "{{.World}}.c"
+  },
+  "extra": [
+    {
+      "template": "library.inc.tmpl",
+      "file": "{{.World}}.inc"
+    }
+  ],
+  "starter": "main.asm.tmpl",
+  "editor": {
+    "keywords": "mov movzx movsx movsxd lea add sub inc dec neg mul imul div idiv cdq cqo and or xor not shl shr sar rol ror cmp test jmp je jne jz jnz jl jle jg jge jb jbe ja jae js jns jc jnc call ret push pop leave nop xchg cmove cmovne cmovl cmovle cmovg cmovge sete setne setl setle setg setge rep movsb stosb lodsb syscall section global extern default rel db dw dd dq resb resw resd resq equ times byte word dword qword text data rodata bss include define macro endmacro",
+    "comment": ";",
+    "indent": "    "
+  }
+}

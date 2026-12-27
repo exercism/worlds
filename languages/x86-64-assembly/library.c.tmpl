@@ -1,0 +1,41 @@
+{{define "type"}}{{if eq . "string"}}const char *{{else if .}}int{{else}}void{{end}}{{end -}}
+{{define "space"}}{{if ne . "string"}} {{end}}{{end -}}
+{{define "wide"}}{{if eq . 0}}rdi{{else if eq . 1}}rsi{{else if eq . 2}}rdx{{else if eq . 3}}rcx{{else if eq . 4}}r8{{else}}r9{{end}}{{end -}}
+{{define "narrow"}}{{if eq . 0}}edi{{else if eq . 1}}esi{{else if eq . 2}}edx{{else if eq . 3}}ecx{{else if eq . 4}}r8d{{else}}r9d{{end}}{{end -}}
+// Each function follows the standard calling convention, so the call instruction calls it.
+// Arguments go in rdi, rsi, rdx, rcx, r8 and r9, and a result comes back in rax.
+// A number uses the 32-bit half of its register, such as edi or eax.
+// A boolean is 1 for true and 0 for false.
+// A call may change rax, rcx, rdx, rsi, rdi and r8 to r11. It keeps rbx, rbp, rsp and r12 to r15.
+
+#include <stdlib.h>
+#include <string.h>
+
+#include "interop.h"
+
+// The return address is in the code that made the call, and interop.c finds its line.
+#define CALLER __builtin_return_address(0)
+
+// The calling convention asks for a stack at a multiple of 16 bytes before each call.
+// Each function lines the stack up again itself, so a call from a stack that is 8 bytes out still works.
+#define WORLD_FUNCTION __attribute__((noinline, force_align_arg_pointer))
+{{range .Functions}}
+// call {{.Name}}
+{{- range $i, $arg := .Args}}
+// {{if eq $arg.Type "string"}}{{template "wide" $i}}{{else}}{{template "narrow" $i}}{{end}}: {{$arg.Name}}, a {{$arg.Type}}{{if eq $arg.Type "string"}} that ends with a zero byte{{end}}
+{{- end}}
+{{- if .Returns}}
+// Returns a {{.Returns}} in {{if eq .Returns "string"}}rax, which lasts until the next call{{else}}eax{{end}}.
+{{- end}}
+WORLD_FUNCTION {{template "type" .Returns}}{{template "space" .Returns}}{{.Name}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{template "type" $arg.Type}}{{template "space" $arg.Type}}{{$arg.Name}}{{end}}{{if not .Args}}void{{end}})
+{
+   {{if .Returns}}const char *reply = {{end}}exec_interop("{{.Name}}", CALLER, "{{range .Args}}\t{{if eq .Type "number"}}%d{{else}}%s{{end}}{{end}}"{{range .Args}}, {{if eq .Type "boolean"}}{{.Name}} ? "true" : "false"{{else}}{{.Name}}{{end}}{{end}});
+{{- if eq .Returns "number"}}
+   return atoi(reply);
+{{- else if eq .Returns "boolean"}}
+   return strcmp(reply, "true") == 0;
+{{- else if .Returns}}
+   return reply;
+{{- end}}
+}
+{{end -}}

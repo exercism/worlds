@@ -1,0 +1,5 @@
+; %include "{{.World}}.inc" declares each function, so that a program can call it.
+; {{.World}}.c holds the functions, and says which register holds each argument and result.
+{{range .Functions}}
+extern {{.Name}}
+{{- end}}
