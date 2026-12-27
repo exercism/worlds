@@ -1,0 +1,15 @@
+{
+  "title": "Visual Basic",
+  "main": "Program.vb",
+  "test_runner": true,
+  "library": {
+    "template": "Library.vb.tmpl",
+    "file": "{{.World.Pascal}}.vb"
+  },
+  "starter": "Program.vb.tmpl",
+  "editor": {
+    "keywords": "Module Sub Function End Dim As Integer Boolean String For Each In To Step Next While Do Loop Until If Then Else ElseIf Return Exit Continue True False Not And Or AndAlso OrElse New Imports Select Case",
+    "comment": "'",
+    "indent": "    "
+  }
+}

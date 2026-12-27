@@ -1,0 +1,20 @@
+Option Strict On
+
+Imports System.Runtime.CompilerServices
+{{define "type"}}{{if eq . "number"}}Integer{{else if eq . "boolean"}}Boolean{{else}}String{{end}}{{end -}}
+{{define "call"}}Interop.Exec("{{.Name}}", line{{range .Args}}, {{.Name.Camel}}{{end}}){{end}}
+Public Module {{.World.Pascal}}
+{{- range $i, $function := .Functions}}
+{{- if $i}}
+{{end}}
+{{- if .Returns}}
+    Public Function {{.Name.Pascal}}({{range .Args}}{{.Name.Camel}} As {{template "type" .Type}}, {{end}}<CallerLineNumber> Optional line As Integer = 0) As {{template "type" .Returns}}
+        Return {{if eq .Returns "number"}}Integer.Parse({{template "call" .}}){{else if eq .Returns "boolean"}}{{template "call" .}} = "true"{{else}}{{template "call" .}}{{end}}
+    End Function
+{{- else}}
+    Public Sub {{.Name.Pascal}}({{range .Args}}{{.Name.Camel}} As {{template "type" .Type}}, {{end}}<CallerLineNumber> Optional line As Integer = 0)
+        {{template "call" .}}
+    End Sub
+{{- end}}
+{{- end}}
+End Module
