@@ -1,0 +1,5 @@
+{ {{range $i, $function := .Functions}}{{if $i}}, {{end}}{{.Name.Camel}}{{end}} } = require './{{.World}}'
+
+# Write your solution here.
+{{range .Stub}}{{.Name.Camel}}()
+{{end}}

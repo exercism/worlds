@@ -1,0 +1,16 @@
+Interop = require './interop'
+{{define "call"}}Interop.exec '{{.Name}}'{{range .Args}}, {{.Name.Camel}}{{end}}{{end -}}
+{{range .Functions}}
+# {{.Description}}
+exports.{{.Name.Camel}} = {{if .Args}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name.Camel}}{{end}}) {{end}}->
+{{- if eq .Returns "number"}}
+  Number {{template "call" .}}
+{{- else if eq .Returns "boolean"}}
+  ({{template "call" .}}) is 'true'
+{{- else if .Returns}}
+  {{template "call" .}}
+{{- else}}
+  {{template "call" .}}
+  return
+{{- end}}
+{{end}}

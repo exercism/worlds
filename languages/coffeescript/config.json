@@ -1,0 +1,14 @@
+{
+  "title": "CoffeeScript",
+  "main": "main.coffee",
+  "test_runner": true,
+  "library": {
+    "template": "library.coffee.tmpl",
+    "file": "{{.World}}.coffee"
+  },
+  "starter": "main.coffee.tmpl",
+  "editor": {
+    "keywords": "require if else unless then while until loop for in of by when break continue return switch class extends new this super try catch finally throw do and or not is isnt true false yes no on off null undefined typeof delete",
+    "comment": "#"
+  }
+}
