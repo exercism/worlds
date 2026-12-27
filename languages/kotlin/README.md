@@ -18,6 +18,11 @@ The student's code can't catch that, and no `finally` block runs.
 
 The runner's `features-list` branch, https://github.com/iHiD/kotlin-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.
 
+The runner's `stdout-per-line` branch, https://github.com/iHiD/kotlin-test-runner/pull/5, sits on `features-list` and adds `programs.stdout_per_line`.
+`bin/run-program.sh` starts the JVM with an agent from the runner's `stdout-per-line/` folder, which replaces `System.out`.
+Each print call sends one `@stdout_written` with all its text and the line of `Main.kt` that printed it, which the agent reads from the stack.
+For an inlined function such as `println` or `repeat`, the agent reads the class's SMAP to find the line that called it.
+
 The runner's `structured-errors` branch, https://github.com/iHiD/kotlin-test-runner/pull/4, also announces `programs.structured_errors`.
 It sits on `features-list`, beside `executed-lines`.
 

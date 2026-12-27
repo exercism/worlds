@@ -40,6 +40,10 @@ The exception's stack trace has `Main.groovy:4` in it, and the engine marks that
 
 The runner's `features-list` branch, https://github.com/iHiD/groovy-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.
 
+The runner's `stdout-per-line` branch, https://github.com/iHiD/groovy-test-runner/pull/4, sits on `features-list` and adds `programs.stdout_per_line`.
+`bin/run-program.sh` starts the JVM with an agent from the runner's `stdout-per-line/` folder, which replaces `System.out`.
+Each print call sends one `@stdout_written` with all its text and the line of `Main.groovy` that printed it, which the agent reads from the stack.
+
 The `executed-lines` branch, https://github.com/iHiD/groovy-test-runner/pull/3, sits on `features-list` and adds `programs.executed_lines`.
 The JVM has no hook that reports each line, so `bin/build-program.sh` rewrites the compiled classes from `Main.groovy` with `line-trace.jar`, built in the image from the runner's `line-trace/` folder.
 The runner sends `@line_started` before each line of `Main.groovy` and one `@variable_changed` for each variable a line changed, with the line that changed it.

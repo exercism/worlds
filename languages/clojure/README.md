@@ -22,6 +22,11 @@ It also colours a keyword inside a hyphenated name, such as the `when` in `when-
 
 The runner's `features-list` branch, https://github.com/iHiD/clojure-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
 
+The runner's `stdout-per-line` branch, https://github.com/iHiD/clojure-test-runner/pull/4, sits on `features-list` and adds `programs.stdout_per_line`.
+Babashka can't read the running line from its call stack, so `bin/run-program.sh` runs `main.clj` through the runner's `stdout-per-line/printlines.clj`.
+It passes each print function the line it is used on before it evaluates the program's forms.
+Each call to `print`, `println`, `pr`, `prn`, `printf` or `newline` sends one `@stdout_written` with all its text and its line.
+
 The `executed-lines` branch, https://github.com/iHiD/clojure-test-runner/pull/3, sits on `features-list` and adds `programs.executed_lines`.
 Babashka has no hook that reports each line, so `bin/run-program.sh` runs `main.clj` through the runner's `line-trace/linetrace.clj`, which inserts the calls that report each line into the program's forms before it evaluates them.
 The runner sends `@line_started` before each line of `main.clj` and one `@variable_changed` for each variable a line changed, with the line that changed it.

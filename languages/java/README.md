@@ -16,6 +16,10 @@ It stops the program with `System.exit`.
 
 The runner's `features-list` branch, https://github.com/iHiD/java-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
 
+The runner's `stdout-per-line` branch, https://github.com/iHiD/java-test-runner/pull/5, sits on `features-list` and adds `programs.stdout_per_line`.
+`bin/run-program.sh` starts the JVM with an agent from the runner's `stdout-per-line/` folder, which replaces `System.out`.
+Each print call sends one `@stdout_written` with all its text and the line of `Main.java` that printed it, which the agent reads from the stack.
+
 The runner's `structured-errors` branch, https://github.com/iHiD/java-test-runner/pull/4, also announces `programs.structured_errors`.
 It sits on `features-list`, beside `executed-lines`.
 
