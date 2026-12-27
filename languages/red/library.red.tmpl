@@ -1,0 +1,22 @@
+Red [title: "{{.World.Kebab}}"]
+
+; The functions of the world. A program loads them with: do %{{.World.Kebab}}.red
+; Each function takes the line of the call with /at, and the last line of this file lets every call in main.red pass its own.
+{{define "name"}}{{if eq .Returns "boolean"}}{{.Name.Predicate.Kebab}}?{{else}}{{.Name.Kebab}}{{end}}{{end -}}
+{{define "call"}}interop/exec "{{.Name}}" any [line 0] {{if .Args}}reduce [{{range $i, $arg := .Args}}{{if $i}} {{end}}{{$arg.Name.Kebab}}{{end}}]{{else}}[]{{end}}{{end -}}
+{{range .Functions}}
+; {{.Description}}
+{{template "name" .}}: func [{{range .Args}}{{.Name.Kebab}} [{{if eq .Type "number"}}number!{{else if eq .Type "boolean"}}logic!{{else}}string!{{end}}] {{end}}/at line [integer!]] [
+{{- if eq .Returns "number"}}
+    load {{template "call" .}}
+{{- else if eq .Returns "boolean"}}
+    "true" = {{template "call" .}}
+{{- else if .Returns}}
+    {{template "call" .}}
+{{- else}}
+    {{template "call" .}}
+    exit
+{{- end}}
+]
+{{end}}
+interop/track [{{range $i, $f := .Functions}}{{if $i}} {{end}}{{template "name" $f}}{{end}}]

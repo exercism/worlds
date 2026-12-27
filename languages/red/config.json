@@ -1,0 +1,16 @@
+{
+  "title": "Red",
+  "main": "main.red",
+  "test_runner": true,
+  "library": {
+    "template": "library.red.tmpl",
+    "file": "{{.World.Kebab}}.red"
+  },
+  "starter": "main.red.tmpl",
+  "error_line": "(?:\\(line |\\*\\*\\* Line : )(\\d+)",
+  "editor": {
+    "keywords": "all any break case catch continue do does either else exit forall foreach forever func function has if loop not print probe quit reduce repeat return switch throw try unless until while true false none yes no on off",
+    "comment": ";",
+    "indent": "    "
+  }
+}
