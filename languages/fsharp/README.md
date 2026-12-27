@@ -1,10 +1,11 @@
 # F#
 
 F# runs inside its test runner's image, `worlds/fsharp-test-runner`.
-The runner's `bin/run-program.sh` has the `executed_lines` feature, on the `executed-lines` branch of its fork.
-.NET has no hook that reports each line, so the runner rewrites the compiled program to report them.
+The runner's scripts are on the `executed-lines` branch of https://github.com/iHiD/fsharp-test-runner, and they have the `executed_lines` feature.
+`bin/build-program.sh` builds the folder once with MSBuild, which takes about 1.7 seconds, and leaves the program in the folder's `.build` folder.
+`bin/run-program.sh` runs that program for each scenario, in about 0.07 seconds.
+.NET has no hook that reports each line, so the build rewrites the compiled program to report them.
 Only `Program.fs` is traced.
-The script builds the program with MSBuild on the first scenario, which takes about two seconds, and finds it up to date on the later ones.
 The output arrives as one block, and a compile error or an exception goes to the Output panel with the line marked.
 
 The trace has these limits:
