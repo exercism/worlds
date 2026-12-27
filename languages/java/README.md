@@ -29,7 +29,8 @@ The trace works like this:
 It has these limits:
 
 - Only `Main.java` is traced.
-- A method that changes a field shows no change on that line. The change shows on the caller's line if the caller holds the object in a variable.
+- A method that changes a field shows no change on that line.
+  The change shows on the caller's line if the caller holds the object in a variable.
 - Several statements on one line make one `@line_started`.
 - An object of the student's own class with no `toString` shows its fields, as `Robot { position = 3 }`.
 - After 10,000 lines the runner sends `@lines_stopped` and stops tracing.

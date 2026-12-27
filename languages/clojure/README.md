@@ -29,7 +29,8 @@ The runner sends `@line_started` before each line of `main.clj` and one `@variab
 The trace works like this:
 
 - A line starts at each form that runs as a step of its own: a top-level form, each form in a body, and each branch of an `if` or a `cond`.
-- Each binding of a `let` starts its own line, and its local is sent as soon as it has its value. So for `(def total (walk 2))`, the change to `total` arrives after the lines of `walk`.
+- Each binding of a `let` starts its own line, and its local is sent as soon as it has its value.
+  So for `(def total (walk 2))`, the change to `total` arrives after the lines of `walk`.
 - A function's parameters arrive as changes on the line of its `defn`, and the locals of `loop`, `dotimes` and `doseq` on the form's line at each turn.
 
 It has these limits:
