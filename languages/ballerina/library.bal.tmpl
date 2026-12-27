@@ -1,0 +1,17 @@
+{{define "type"}}{{if eq . "number"}}int{{else if eq . "boolean"}}boolean{{else}}string{{end}}{{end -}}
+{{define "call"}}execInterop("{{.Name}}"{{range .Args}}, {{.Name.Camel}}{{end}}){{end -}}
+{{range $i, $function := .Functions}}{{if $i}}
+{{end -}}
+// {{.Description}}
+function {{.Name.Camel}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{template "type" $arg.Type}} {{$arg.Name.Camel}}{{end}}){{if .Returns}} returns {{template "type" .Returns}}{{end}} {
+{{- if eq .Returns "number"}}
+    return checkpanic int:fromString({{template "call" .}});
+{{- else if eq .Returns "boolean"}}
+    return {{template "call" .}} == "true";
+{{- else if .Returns}}
+    return {{template "call" .}};
+{{- else}}
+    _ = {{template "call" .}};
+{{- end}}
+}
+{{end -}}

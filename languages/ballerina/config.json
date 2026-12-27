@@ -1,0 +1,15 @@
+{
+  "title": "Ballerina",
+  "main": "main.bal",
+  "test_runner": true,
+  "library": {
+    "template": "library.bal.tmpl",
+    "file": "{{.World}}.bal"
+  },
+  "starter": "main.bal.tmpl",
+  "editor": {
+    "keywords": "import public function returns return int float decimal string boolean var final const if else while foreach in match check checkpanic panic trap is true false break continue type record object class new map error",
+    "comment": "//",
+    "indent": "    "
+  }
+}
