@@ -1,0 +1,15 @@
+source [file join [file dirname [info script]] interop.tcl]
+{{define "call"}}Interop::exec {{.Name}}{{range .Args}} ${{.Name}}{{end}}{{end -}}
+{{range .Functions}}
+# {{.Description}}
+proc {{.Name}} { {{- range $i, $arg := .Args}}{{if $i}} {{end}}{{$arg.Name}}{{end -}} } {
+{{- if eq .Returns "boolean"}}
+    return [expr {[{{template "call" .}}] eq "true"}]
+{{- else if .Returns}}
+    return [{{template "call" .}}]
+{{- else}}
+    {{template "call" .}}
+    return
+{{- end}}
+}
+{{end}}

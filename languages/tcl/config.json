@@ -1,0 +1,16 @@
+{
+  "title": "Tcl",
+  "main": "main.tcl",
+  "test_runner": true,
+  "error_line": "\\(file \"main\\.tcl\" line (\\d+)\\)",
+  "library": {
+    "template": "library.tcl.tmpl",
+    "file": "{{.World}}.tcl"
+  },
+  "starter": "main.tcl.tmpl",
+  "editor": {
+    "keywords": "proc if then elseif else while for foreach break continue return set unset incr expr puts source switch default list lindex lappend llength lmap string format dict array catch try on error finally throw namespace variable global upvar uplevel package require true false",
+    "comment": "#",
+    "indent": "    "
+  }
+}
