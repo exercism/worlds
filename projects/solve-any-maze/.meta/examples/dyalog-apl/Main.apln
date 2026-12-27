@@ -1,0 +1,21 @@
+:Namespace Main
+    ⎕PATH←'#.Maze'
+
+    ∇ Main
+      :While 1
+          :If CanTurnLeft
+              TurnLeft
+          :ElseIf CanMove
+              ⍝ Keep going straight.
+          :ElseIf CanTurnRight
+              TurnRight
+          :Else
+              TurnLeft
+              TurnLeft
+          :EndIf
+
+          Move
+      :EndWhile
+    ∇
+
+:EndNamespace

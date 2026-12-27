@@ -1,0 +1,13 @@
+:Namespace Main
+    ⎕PATH←'#.SpaceInvaders'
+
+    ∇ Main;steps;step
+      :For steps :In 1 2 3 3
+          :For step :In ⍳steps
+              MoveRight
+          :EndFor
+          Shoot
+      :EndFor
+    ∇
+
+:EndNamespace

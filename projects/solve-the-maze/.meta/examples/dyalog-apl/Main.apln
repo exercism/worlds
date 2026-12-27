@@ -1,0 +1,24 @@
+:Namespace Main
+    ⎕PATH←'#.Maze'
+
+    ∇ Main
+      Walk 2
+      TurnLeft
+      Walk 2
+      TurnLeft
+      Walk 2
+      TurnRight
+      Walk 2
+      TurnRight
+      Walk 6
+      TurnLeft
+      Walk 2
+    ∇
+
+    ∇ Walk steps;step
+      :For step :In ⍳steps
+          Move
+      :EndFor
+    ∇
+
+:EndNamespace

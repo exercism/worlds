@@ -1,0 +1,24 @@
+:Namespace SpaceInvaders
+⍝ The functions of the world. A program reaches them by name once it has set ⎕PATH←'#.SpaceInvaders'.
+
+    ∇ {r}←MoveLeft
+    ⍝ Moves the laser cannon one position to the left.
+      r←⍬⊣'move_left' #.Interop.Exec ⍬
+    ∇
+
+    ∇ {r}←MoveRight
+    ⍝ Moves the laser cannon one position to the right.
+      r←⍬⊣'move_right' #.Interop.Exec ⍬
+    ∇
+
+    ∇ {r}←Shoot
+    ⍝ Fires the laser upwards.
+      r←⍬⊣'shoot' #.Interop.Exec ⍬
+    ∇
+
+    ∇ r←IsAlienAbove
+    ⍝ Says whether an alien is above the laser cannon.
+      r←'true'≡'is_alien_above' #.Interop.Exec ⍬
+    ∇
+
+:EndNamespace

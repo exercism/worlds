@@ -1,0 +1,13 @@
+:Namespace Main
+    ⎕PATH←'#.SpaceInvaders'
+
+    ∇ Main
+      :While 1
+          :While IsAlienAbove
+              Shoot
+          :EndWhile
+          MoveRight
+      :EndWhile
+    ∇
+
+:EndNamespace

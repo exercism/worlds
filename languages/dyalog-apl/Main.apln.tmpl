@@ -1,0 +1,11 @@
+:Namespace Main
+    ⎕PATH←'#.{{.World.Pascal}}'
+
+    ∇ Main
+      ⍝ Write your solution here.
+{{- range .Stub}}
+      {{.Name.Pascal}}
+{{- end}}
+    ∇
+
+:EndNamespace

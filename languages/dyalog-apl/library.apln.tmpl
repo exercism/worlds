@@ -1,0 +1,20 @@
+:Namespace {{.World.Pascal}}
+⍝ The functions of the world. A program reaches them by name once it has set ⎕PATH←'#.{{.World.Pascal}}'.
+{{define "arg"}}{{if eq .Type "number"}}#.Interop.Number {{.Name.Camel}}{{else if eq .Type "boolean"}}#.Interop.Boolean {{.Name.Camel}}{{else}},{{.Name.Camel}}{{end}}{{end -}}
+{{define "call"}}'{{.Name}}' #.Interop.Exec {{if eq (len .Args) 0}}⍬{{else if eq (len .Args) 1}},⊂{{template "arg" (index .Args 0)}}{{else}}{{range $i, $arg := .Args}}({{template "arg" $arg}}){{end}}{{end}}{{end -}}
+{{define "header"}}{{.Name.Pascal}}{{if eq (len .Args) 1}} {{(index .Args 0).Name.Camel}}{{else if .Args}} ({{range $i, $arg := .Args}}{{if $i}} {{end}}{{$arg.Name.Camel}}{{end}}){{end}}{{end -}}
+{{range .Functions}}
+    ∇ {{if .Returns}}r{{else}}{r}{{end}}←{{template "header" .}}
+    ⍝ {{.Description}}
+{{- if eq .Returns "number"}}
+      r←#.Interop.ToNumber {{template "call" .}}
+{{- else if eq .Returns "boolean"}}
+      r←'true'≡{{template "call" .}}
+{{- else if .Returns}}
+      r←{{template "call" .}}
+{{- else}}
+      r←⍬⊣{{template "call" .}}
+{{- end}}
+    ∇
+{{end}}
+:EndNamespace

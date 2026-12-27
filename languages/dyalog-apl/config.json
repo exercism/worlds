@@ -1,0 +1,16 @@
+{
+  "title": "Dyalog APL",
+  "main": "Main.apln",
+  "test_runner": true,
+  "library": {
+    "template": "library.apln.tmpl",
+    "file": "{{.World.Pascal}}.apln"
+  },
+  "starter": "Main.apln.tmpl",
+  "error_line": "(?m)^line\\((\\d+),\\d+\\) : error",
+  "editor": {
+    "keywords": "Namespace EndNamespace If ElseIf Else EndIf While EndWhile Repeat EndRepeat Until For In EndFor Select Case CaseList EndSelect Trap EndTrap AndIf OrIf Return Leave Continue",
+    "comment": "⍝",
+    "indent": "    "
+  }
+}
