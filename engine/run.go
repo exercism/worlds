@@ -314,7 +314,7 @@ func serveCalls(p *pipes, event func(fields []string) error, call func(name stri
 		}
 
 		line, _ := strconv.Atoi(fields[1])
-		reply, err := call(name, line, fields[2:])
+		reply, err := call(name, line, unescapeAll(fields[2:]))
 		if err != nil {
 			fmt.Fprintln(p.replies, "error\tworld_failed")
 			return err
@@ -322,41 +322,6 @@ func serveCalls(p *pipes, event func(fields []string) error, call func(name stri
 		fmt.Fprintln(p.replies, reply)
 	}
 	return scanner.Err()
-}
-
-// An event from a test runner is "@" and its type, then a JSON object. The
-// runners still send a line number between the two, so that is read when it is there.
-func recordEvent(script *worldScript, fields []string, features *Features) error {
-	eventType := strings.TrimPrefix(fields[0], "@")
-	line, data := 0, "{}"
-	for _, field := range fields[1:] {
-		if strings.HasPrefix(field, "{") {
-			data = field
-		} else {
-			line, _ = strconv.Atoi(field)
-		}
-	}
-	if !json.Valid([]byte(data)) {
-		return nil
-	}
-
-	if eventType == "launched" {
-		var launched struct {
-			Features *Features `json:"features"`
-		}
-		if json.Unmarshal([]byte(data), &launched) == nil && launched.Features != nil {
-			*features = *launched.Features
-			if features.Tests == nil {
-				features.Tests = []string{}
-			}
-			if features.Programs == nil {
-				features.Programs = []string{}
-			}
-		}
-		return nil
-	}
-	_, err := script.invoke("record", eventType, line, data)
-	return err
 }
 
 type cappedBuffer struct {

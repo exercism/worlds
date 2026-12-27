@@ -180,6 +180,58 @@ func TestRunnerEventsBecomeOneOrderedRecord(t *testing.T) {
 	}
 }
 
+// A test runner sends each event as fields with tabs between them, and says
+// which line made each change.
+func TestRunnerEventsAsFields(t *testing.T) {
+	catalog := embedded(t)
+	script, err := catalog.script("maze")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := script.invoke("start", "first-maze", []string{"move"}); err != nil {
+		t.Fatal(err)
+	}
+
+	features := noFeatures()
+	lines := []string{
+		"@launched\ttests.results_per_test\tprograms.stdout\tprograms.executed_lines",
+		"@line_started\t3",
+		"@variable_changed\t3\tname\t\"a\\tb\\\\\"",
+		"@line_started\t4",
+		"@stdout_written\t4\thello\\n",
+		"@stdout_written\t\tfrom nowhere",
+		"@variable_changed\t3\tsteps\t2",
+		"@error_raised\truntime\t4\tZeroDivisionError\tdivided by 0\tfile\tmain.rb\tstart_column\t7",
+		"@error_frame_added\t4\tmain.rb\twalk",
+		"@error_frame_added\t9\tmain.rb\t",
+		"@lines_stopped\t4",
+	}
+	for _, line := range lines {
+		if err := recordEvent(script, strings.Split(line, "\t"), &features); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	finished, err := script.invoke("finish", runEnd{ExitCode: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	expected := `"events":[{"type":"line","line":3,"depth":0,"variables":{"name":"\"a\tb\\\"","steps":"2"}},{"type":"line","line":4,"depth":0},{"type":"stdout","text":"hello\n","line":4},{"type":"stdout","text":"from nowhere"},{"type":"error","error":{"file":"main.rb","kind":"runtime","message":"divided by 0","start_column":7,"start_line":4,"type":"ZeroDivisionError","stack":[{"file":"main.rb","function":"walk","line":4},{"file":"main.rb","line":9}]}},{"type":"lines_stopped","line":4}]`
+	if !strings.Contains(finished, expected) {
+		t.Errorf("unexpected record: %s", finished)
+	}
+	if !slices.Equal(features.Tests, []string{"results_per_test"}) || !slices.Equal(features.Programs, []string{"stdout", "executed_lines"}) {
+		t.Errorf("unexpected features: %+v", features)
+	}
+}
+
+func TestFieldsAreEscaped(t *testing.T) {
+	raw := "a\tb\nc\rd\\e\\n"
+	if escaped := escape(raw); strings.ContainsAny(escaped, "\t\n\r") || unescape(escaped) != raw {
+		t.Errorf("%q became %q and came back as %q", raw, escaped, unescape(escaped))
+	}
+}
+
 // fakeRunner stands in for a test runner's folder, with Bash scripts in its bin/.
 func fakeRunner(t *testing.T, catalog *Catalog, scripts map[string]string) *Language {
 	if _, err := exec.LookPath("bash"); err != nil {

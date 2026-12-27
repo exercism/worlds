@@ -69,6 +69,23 @@ export class Session {
       case "variables":
         if (data.variables) this.changed(Number(data.depth ?? 0), data.variables as Record<string, string>);
         break;
+      // The events below come from a runner that sends fields. It says which line made each change, and sends no depth.
+      case "line_started":
+        if (position) this.events.push({ type: "line", line: position, depth: 0 });
+        break;
+      case "variable_changed":
+        for (let index = this.events.length - 1; index >= 0; index--) {
+          const event = this.events[index];
+          if (event.type !== "line" || event.line !== position) continue;
+          event.variables = { ...event.variables, [String(data.name)]: String(data.value) };
+          break;
+        }
+        break;
+      case "error_frame": {
+        const last = this.events[this.events.length - 1];
+        if (last && last.type === "error") last.error.stack = [...(last.error.stack ?? []), data as { line: number; file?: string; function?: string }];
+        break;
+      }
       case "stdout":
         this.events.push({ type: "stdout", text: String(data.text ?? ""), ...(position ? { line: position } : {}) });
         break;

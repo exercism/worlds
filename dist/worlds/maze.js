@@ -111,7 +111,7 @@ var Bundle = (() => {
     // Records something a test runner reported: a line, a print or an error.
     // line is the position a runner sent beside the data, for one that does.
     record(type, line, data) {
-      var _a, _b, _c;
+      var _a, _b, _c, _d;
       const position = typeof data.line === "number" ? data.line : line;
       switch (type) {
         case "line":
@@ -121,8 +121,25 @@ var Bundle = (() => {
         case "variables":
           if (data.variables) this.changed(Number((_b = data.depth) != null ? _b : 0), data.variables);
           break;
+        // The events below come from a runner that sends fields. It says which line made each change, and sends no depth.
+        case "line_started":
+          if (position) this.events.push({ type: "line", line: position, depth: 0 });
+          break;
+        case "variable_changed":
+          for (let index = this.events.length - 1; index >= 0; index--) {
+            const event = this.events[index];
+            if (event.type !== "line" || event.line !== position) continue;
+            event.variables = __spreadProps(__spreadValues({}, event.variables), { [String(data.name)]: String(data.value) });
+            break;
+          }
+          break;
+        case "error_frame": {
+          const last = this.events[this.events.length - 1];
+          if (last && last.type === "error") last.error.stack = [...(_c = last.error.stack) != null ? _c : [], data];
+          break;
+        }
         case "stdout":
-          this.events.push(__spreadValues({ type: "stdout", text: String((_c = data.text) != null ? _c : "") }, position ? { line: position } : {}));
+          this.events.push(__spreadValues({ type: "stdout", text: String((_d = data.text) != null ? _d : "") }, position ? { line: position } : {}));
           break;
         case "error": {
           const start = typeof data.start_line === "number" ? data.start_line : line;
@@ -263,6 +280,9 @@ var Bundle = (() => {
   }
 
   // core/engine.ts
+  function escape(field) {
+    return field.replace(/\\/g, "\\\\").replace(/\t/g, "\\t").replace(/\n/g, "\\n").replace(/\r/g, "\\r");
+  }
   function bind(world2) {
     let session = null;
     return {
@@ -286,7 +306,7 @@ var Bundle = (() => {
       // Returns the line to send back to the student's program.
       call(name, line, args) {
         const reply = session.call(name, line, JSON.parse(args));
-        return reply.status === "ok" ? `ok	${reply.value}` : reply.status === "done" ? "done" : `error	${reply.value}`;
+        return reply.status === "ok" ? `ok	${escape(reply.value)}` : reply.status === "done" ? "done" : `error	${reply.value}`;
       },
       // Records an event from a test runner. line is 0 when the runner sent none beside the data.
       record(type, line, data) {

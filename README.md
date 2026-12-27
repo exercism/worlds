@@ -143,8 +143,11 @@ A syntax or compile error has nothing before it, so its tooltip shows straight a
 The engine starts the student's program through the language's test runner, when the language has one that can run a program.
 The engine sits inside the test runner's container and calls the runner's `bin/build-program.sh` once, if the runner has it, and then its `bin/run-program.sh` for each scenario.
 The runner writes events to the calls pipe.
-An event is `@` and its type, then a JSON object, separated by a tab.
-The runners send a line number between the two today, and the engine reads either form.
+An event is one line of fields with tabs between them, and the first field is `@` and the event's name.
+The events are `@launched`, `@line_started`, `@variable_changed`, `@stdout_written`, `@error_raised`, `@error_frame_added` and `@lines_stopped`.
+Inside a field, a tab is written `\t`, a new line `\n`, a carriage return `\r` and a backslash `\\`.
+The same goes for a world call's arguments and its reply.
+The engine also reads the earlier form, which is `@` and a type, then a JSON object.
 
 A runner starts with `@launched` and its features, which are in two groups, `tests` and `programs`.
 The result passes them on.
