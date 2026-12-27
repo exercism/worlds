@@ -1,0 +1,20 @@
+{
+  "title": "Pony",
+  "main": "main.pony",
+  "test_runner": true,
+  "library": {
+    "template": "library.pony.tmpl",
+    "file": "{{.World}}/{{.World}}.pony"
+  },
+  "starter": "main.pony.tmpl",
+  "extra": [
+    {
+      "template": "interop.pony.tmpl",
+      "file": "interop/interop.pony"
+    }
+  ],
+  "editor": {
+    "keywords": "actor class primitive struct trait interface type use new fun be let var embed if then else elseif end while do for in repeat until match try with recover consume return break continue error as is isnt not and or xor this true false None iso trn ref val box tag Env Bool String I64 USize",
+    "comment": "//"
+  }
+}

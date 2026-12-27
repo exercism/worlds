@@ -1,0 +1,11 @@
+{{define "name"}}{{if eq . "actor" "addressof" "and" "as" "be" "box" "break" "class" "compile_error" "compile_intrinsic" "consume" "continue" "create" "digestof" "do" "else" "elseif" "embed" "end" "error" "for" "fun" "if" "ifdef" "iftype" "in" "interface" "is" "isnt" "iso" "let" "match" "new" "not" "object" "or" "primitive" "recover" "ref" "repeat" "return" "struct" "tag" "then" "this" "trait" "trn" "try" "type" "until" "use" "val" "var" "where" "while" "with" "xor" "true" "false" "loc"}}do_{{end}}{{.}}{{end -}}
+use "{{.World}}"
+
+actor Main
+  new create(env: Env) =>
+    let {{.World}} = {{.World.Pascal}}(env)
+
+    // Write your solution here.
+{{- range .Stub}}
+    {{$.World}}.{{template "name" .Name}}()
+{{- end}}
