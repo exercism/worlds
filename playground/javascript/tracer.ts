@@ -110,6 +110,15 @@ export class Tracer {
     if (thrown instanceof RunOver) throw thrown;
   }
 
+  // The line that is running now, in the function that is running now. After a
+  // function returns, that is the line that called it.
+  get line(): number | null {
+    for (let at = this.depth; at >= 0; at--) {
+      if (this.lastLine[at] !== undefined) return this.lastLine[at];
+    }
+    return null;
+  }
+
   private start(line: number, depth: number): void {
     this.lastLine[depth] = line;
     this.session.lineStarted(line);

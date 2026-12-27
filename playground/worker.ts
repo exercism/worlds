@@ -30,6 +30,7 @@ const camel = (name: string) => name.replace(/_(.)/g, (_, letter: string) => let
 let session: Session;
 let timeoutSeconds = 0;
 let codeUrl = "";
+let tracer: Tracer | null = null;
 // Set when the code didn't parse, so it ran as the student wrote it.
 let problem: SyntaxProblem | null = null;
 
@@ -58,7 +59,8 @@ function finish(over: RunOver, stderr = ""): void {
 
 function print(...values: unknown[]): void {
   const text = values.map((value) => (typeof value === "string" ? value : inspect(value, PRINT_LIMIT))).join(" ");
-  session.stdoutWritten(lineIn(new Error().stack) || null, text + "\n");
+  // The stack names the line that printed. The tracer's line stands in when a browser gives no stack.
+  session.stdoutWritten(lineIn(new Error().stack) || (tracer?.line ?? null), text + "\n");
 }
 
 self.onmessage = (event: MessageEvent<Request>) => {
@@ -84,7 +86,8 @@ self.onmessage = (event: MessageEvent<Request>) => {
 
   const instrumented = instrument(request.code);
   if ("problem" in instrumented) problem = instrumented.problem;
-  (self as unknown as Record<string, unknown>)[HOOK] = new Tracer(session, timeoutSeconds);
+  tracer = new Tracer(session, timeoutSeconds);
+  (self as unknown as Record<string, unknown>)[HOOK] = tracer;
 
   const code = "code" in instrumented ? instrumented.code : request.code;
   codeUrl = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
@@ -102,7 +105,7 @@ self.addEventListener("error", (event: ErrorEvent) => {
   const stack = framesIn(thrown?.stack);
   const syntax = thrown instanceof SyntaxError && stack.length === 0;
   const eventLine = event.filename === codeUrl ? event.lineno : 0;
-  const line = stack[0]?.line || eventLine || (syntax && problem ? problem.line : 0);
+  const line = stack[0]?.line || eventLine || (syntax ? (problem?.line ?? 0) : (tracer?.line ?? 0));
   // The rewritten code has the student's lines and not their columns, so a
   // column is only right when the code ran as written.
   const column = syntax && problem ? (eventLine ? event.colno : problem.column) : 0;

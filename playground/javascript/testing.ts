@@ -23,9 +23,11 @@ export function trace(code: string, secondsPerLine: number): string {
     };
   }
   globals.maze = maze;
-  globals.console = { log: (value: unknown) => session.stdoutWritten(null, typeof value === "string" ? value : inspect(value)) };
   let seconds = 0;
-  globals[HOOK] = new Tracer(session, 10, () => (seconds += secondsPerLine) * 1000);
+  const tracer = new Tracer(session, 10, () => (seconds += secondsPerLine) * 1000);
+  globals[HOOK] = tracer;
+  // The worker reads a print's line and an error's line from the stack. Nothing here has a stack to read, so the tracer says which line is running.
+  globals.console = { log: (value: unknown) => session.stdoutWritten(tracer.line, typeof value === "string" ? value : inspect(value)) };
 
   const instrumented = instrument(code);
   if ("problem" in instrumented) return `syntax ${instrumented.problem.line}:${instrumented.problem.column} ${instrumented.problem.message}`;
@@ -34,7 +36,7 @@ export function trace(code: string, secondsPerLine: number): string {
     (0, eval)(instrumented.code);
   } catch (thrown) {
     if (thrown instanceof RunOver) over = thrown;
-    else session.errorRaised({ kind: "runtime", message: String((thrown as Error).message), start_line: null });
+    else session.errorRaised({ kind: "runtime", message: String((thrown as Error).message), start_line: tracer.line });
   }
 
   const result = session.finish({ exitCode: over.exitCode, timedOut: over.timedOut });
