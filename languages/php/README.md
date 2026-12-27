@@ -1,8 +1,7 @@
 # PHP
 
 PHP runs inside its test runner's image, `worlds/php-test-runner`.
-The runner's `bin/run-program.sh` has none of the `programs` features.
-It runs `php main.php` and nothing more.
+The runner's features are under "Features" below.
 Nothing is built, and a scenario takes about 0.03 seconds.
 
 A world's functions are global functions with camelCase names, such as `turnLeft()`, and the student's file loads them with `require_once __DIR__ . '/maze.php';`.
@@ -13,3 +12,14 @@ The image uses PHP's production settings, so an uncaught error goes to the error
 The interop layer stops the program with `exit`.
 A `catch` block can't catch that, and a `finally` block doesn't run.
 A function registered with `register_shutdown_function` and an object's `__destruct` still run after the stop.
+
+## Features
+
+The runner's `structured-errors` branch, https://github.com/iHiD/php-test-runner/pull/3, announces `programs.stdout` and `programs.structured_errors`.
+
+- If the code has a syntax error, the runner sends `@error_raised` with the kind `syntax`, the line, and `file` and `raw`.
+- If the program stops with an error that nothing catches, the runner sends `@error_raised` with the kind `runtime`, then one `@error_frame_added` for each place in `main.php` that was running.
+- The type is the class of what was thrown, or `Fatal error` for a fatal error that isn't an exception, such as a function declared twice, which counts as `syntax`.
+
+The line and the frames cover `main.php` only.
+The interop layer's stop with `exit` sends no error.

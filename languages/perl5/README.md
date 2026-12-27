@@ -1,8 +1,7 @@
 # Perl
 
 Perl runs inside its test runner's image, `worlds/perl5-test-runner`.
-The runner's `bin/run-program.sh` has none of the `programs` features.
-It runs `perl -I. main.pl` and nothing more.
+The runner's features are under "Features" below.
 The image has Perl 5.44.
 Nothing is built, and a scenario takes about 0.01 seconds.
 
@@ -19,3 +18,14 @@ A call written as `goto &move` is reported on the line that called the student's
 
 The interop layer stops the program with `exit`, which `eval` can't catch.
 An `END` block and an object's `DESTROY` still run after the stop.
+
+## Features
+
+The runner's `structured-errors` branch, https://github.com/iHiD/perl5-test-runner/pull/3, announces `programs.stdout` and `programs.structured_errors`.
+
+- If the code has a syntax error, the runner sends `@error_raised` with the kind `syntax`, the line, and `file` and `raw`.
+- If the program stops with an error that nothing catches, the runner sends `@error_raised` with the kind `runtime`, then one `@error_frame_added` for each place in `main.pl` that was running.
+- The type is the class when the program dies with an object, and empty when it dies with text, which is how Perl's own errors come.
+
+The line and the frames cover `main.pl` only.
+The interop layer's stop with `exit` sends no error.

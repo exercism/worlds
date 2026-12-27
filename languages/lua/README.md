@@ -1,8 +1,7 @@
 # Lua
 
 Lua runs inside its test runner's image, `worlds/lua-test-runner`.
-The runner's `bin/run-program.sh` has none of the `programs` features.
-It runs `lua main.lua` and nothing more.
+The runner's features are under "Features" below.
 The image has Lua 5.5.
 Nothing is built, and a scenario takes about 0.02 seconds.
 
@@ -16,3 +15,14 @@ So a call written as `return move()` inside a student's function is reported on 
 
 The interop layer stops the program with `os.exit`, which `pcall` can't catch.
 A `__gc` or `__close` handler doesn't run after the stop.
+
+## Features
+
+The runner's `structured-errors` branch, https://github.com/iHiD/lua-test-runner/pull/3, announces `programs.stdout` and `programs.structured_errors`.
+
+- If the code has a syntax error, the runner sends `@error_raised` with the kind `syntax`, the line, and `file` and `raw`.
+- If the program stops with an error that nothing catches, the runner sends `@error_raised` with the kind `runtime`, then one `@error_frame_added` for each place in `main.lua` that was running.
+- Lua's errors have no type, so the type is empty, and a function that ends with a tail call has no frame.
+
+The line and the frames cover `main.lua` only.
+The interop layer's stop with `os.exit` sends no error.
