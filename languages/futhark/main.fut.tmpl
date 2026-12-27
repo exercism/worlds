@@ -1,0 +1,13 @@
+{{define "name"}}{{.}}{{if eq . "assert" "case" "def" "do" "else" "entry" "false" "for" "if" "import" "in" "include" "let" "local" "loop" "match" "module" "open" "then" "true" "type" "unsafe" "val" "while" "with"}}_{{end}}{{end -}}
+import "{{.World}}"
+
+entry main (w: *world) : *world =
+  -- Write your solution here.
+{{- range .Stub}}
+  let w = {{template "name" .Name}} w
+{{- end}}
+{{- if .Stub}}
+  in w
+{{- else}}
+  w
+{{- end}}

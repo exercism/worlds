@@ -1,0 +1,35 @@
+{{define "name"}}{{.}}{{if eq . "assert" "case" "def" "do" "else" "entry" "false" "for" "if" "import" "in" "include" "let" "local" "loop" "match" "module" "open" "then" "true" "type" "unsafe" "val" "while" "with"}}_{{end}}{{end -}}
+{{define "type"}}{{if eq . "number"}}i64{{else if eq . "boolean"}}bool{{else}}[]u8{{end}}{{end -}}
+{{define "params"}}{{range .Args}}({{template "name" .Name}}: {{template "type" .Type}}) {{end}}{{end -}}
+{{define "arguments"}}{{range $i, $arg := .Args}}{{if $i}} ++ {{end}}interop.{{if eq .Type "number"}}int{{else if eq .Type "boolean"}}bool{{else}}text{{end}} {{template "name" .Name}}{{end}}{{end -}}
+-- Import this file to act in the world.
+--
+-- Your program gets the world as a value, and each function here takes the world
+-- and gives back the world as it is after the call. A function that answers a
+-- question gives back the world and the answer.
+--
+-- Each function has a twin that ends in `_at` and takes the line of the call.
+-- The build writes the twin in place of each use in your code, so every call carries its line.
+
+local import "interop"
+
+-- The world. A function uses up the world you give it (the `*` says so),
+-- so always carry on with the world it gives back.
+type world = interop.world
+{{range .Functions}}
+-- {{.Description}}
+def {{template "name" .Name}}_at (line: i64) {{template "params" .}}(w: *world) : {{if .Returns}}(*world, {{template "type" .Returns}}){{else}}*world{{end}} =
+{{- if eq .Returns "number"}}
+  interop.exec w "{{.Name}}" line {{if .Args}}({{template "arguments" .}}){{else}}""{{end}}
+{{- else if eq .Returns "boolean"}}
+  let (w, value) = interop.exec w "{{.Name}}" line {{if .Args}}({{template "arguments" .}}){{else}}""{{end}}
+  in (w, value != 0)
+{{- else if .Returns}}
+  interop.exec_string w "{{.Name}}" line {{if .Args}}({{template "arguments" .}}){{else}}""{{end}}
+{{- else}}
+  (interop.exec w "{{.Name}}" line {{if .Args}}({{template "arguments" .}}){{else}}""{{end}}).0
+{{- end}}
+
+def {{template "name" .Name}} {{template "params" .}}(w: *world) : {{if .Returns}}(*world, {{template "type" .Returns}}){{else}}*world{{end}} =
+  {{template "name" .Name}}_at 0 {{range .Args}}{{template "name" .Name}} {{end}}w
+{{end -}}

@@ -1,0 +1,15 @@
+{
+  "title": "Futhark",
+  "main": "main.fut",
+  "test_runner": true,
+  "library": {
+    "template": "library.fut.tmpl",
+    "file": "{{.World}}.fut"
+  },
+  "starter": "main.fut.tmpl",
+  "editor": {
+    "keywords": "import open local module type def entry let in if then else loop for while do match case with assert true false",
+    "comment": "--"
+  },
+  "error_line": "(?:Error at |#\\d+\\s+)main\\.fut:(\\d+)"
+}
