@@ -1,12 +1,17 @@
 require_relative "interop"
-{{range .Functions}}
-def {{if eq .Returns "boolean"}}{{.Name.Predicate}}?{{else}}{{.Name}}{{end}}{{if .Args}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name}}{{end}}){{end}}
+
+module {{.World.Pascal}}
+{{- range $i, $function := .Functions}}
+{{- if $i}}
+{{end}}
+  def self.{{if eq .Returns "boolean"}}{{.Name.Predicate}}?{{else}}{{.Name}}{{end}}{{if .Args}}({{range $i, $arg := .Args}}{{if $i}}, {{end}}{{$arg.Name}}{{end}}){{end}}
 {{- if .Returns}}
-  reply = Interop.exec("{{.Name}}"{{range .Args}}, {{.Name}}{{end}})
-  {{if eq .Returns "number"}}Integer(reply){{else if eq .Returns "boolean"}}reply == "true"{{else}}reply{{end}}
+    reply = Interop.exec("{{.Name}}"{{range .Args}}, {{.Name}}{{end}})
+    {{if eq .Returns "number"}}Integer(reply){{else if eq .Returns "boolean"}}reply == "true"{{else}}reply{{end}}
 {{- else}}
-  Interop.exec("{{.Name}}"{{range .Args}}, {{.Name}}{{end}})
-  nil
+    Interop.exec("{{.Name}}"{{range .Args}}, {{.Name}}{{end}})
+    nil
+{{- end}}
+  end
 {{- end}}
 end
-{{end}}

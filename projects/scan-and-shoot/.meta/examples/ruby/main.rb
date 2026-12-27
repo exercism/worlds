@@ -1,6 +1,6 @@
 require_relative "space_invaders"
 
 loop do
-  shoot while alien_above?
-  move_right
+  SpaceInvaders.shoot while SpaceInvaders.alien_above?
+  SpaceInvaders.move_right
 end

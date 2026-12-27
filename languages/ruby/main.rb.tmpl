@@ -1,5 +1,5 @@
 require_relative "{{.World}}"
 
 # Write your solution here.
-{{range .Stub}}{{.Name}}
+{{range .Stub}}{{$.World.Pascal}}.{{.Name}}
 {{end}}

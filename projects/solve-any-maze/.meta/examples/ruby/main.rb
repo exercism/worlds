@@ -1,15 +1,15 @@
 require_relative "maze"
 
 loop do
-  if can_turn_left?
-    turn_left
-  elsif can_move?
+  if Maze.can_turn_left?
+    Maze.turn_left
+  elsif Maze.can_move?
     # Keep going straight.
-  elsif can_turn_right?
-    turn_right
+  elsif Maze.can_turn_right?
+    Maze.turn_right
   else
-    2.times { turn_left }
+    2.times { Maze.turn_left }
   end
 
-  move
+  Maze.move
 end
