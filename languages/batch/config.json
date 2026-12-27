@@ -1,0 +1,14 @@
+{
+  "title": "Batch",
+  "main": "main.bat",
+  "test_runner": true,
+  "library": {
+    "template": "library.bat.tmpl",
+    "file": "{{.World}}.bat"
+  },
+  "starter": "main.bat.tmpl",
+  "editor": {
+    "keywords": "call if else not exist defined errorlevel equ neq lss leq gtr geq for in do goto set setlocal endlocal enabledelayedexpansion echo exit shift rem pause CALL IF ELSE NOT EXIST DEFINED ERRORLEVEL EQU NEQ LSS LEQ GTR GEQ FOR IN DO GOTO SET SETLOCAL ENDLOCAL ECHO EXIT SHIFT REM",
+    "comment": "::"
+  }
+}

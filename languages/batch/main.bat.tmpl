@@ -1,0 +1,6 @@
+@echo off
+call {{.World}}
+
+:: Write your solution here.
+{{range .Stub}}call {{$.World}} {{.Name}}
+{{end}}

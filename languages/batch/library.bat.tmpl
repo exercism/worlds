@@ -1,0 +1,24 @@
+@echo off
+if "%~1"=="" (
+  call "%~dp0interop.bat" number_lines {{.World}}
+  exit /b 0
+)
+setlocal
+set "INTEROP_FUNCTION=%~1"
+if "%INTEROP_FUNCTION:~0,1%"=="@" (
+  set "INTEROP_LINE=%INTEROP_FUNCTION:~1%"
+  shift
+) else set "INTEROP_LINE=0"
+goto %~1
+{{range .Functions}}
+:: {{.Description}}
+:{{.Name}}
+call "%~dp0interop.bat" exec_interop {{.Name}} %INTEROP_LINE%{{if .Args}} %2 %3 %4 %5 %6 %7 %8 %9{{end}}
+{{- if eq .Returns "boolean"}}
+if "%INTEROP_REPLY%"=="true" (exit /b 0) else (exit /b 1)
+{{- else if .Returns}}
+endlocal & set "INTEROP_REPLY=%INTEROP_REPLY%" & exit /b 0
+{{- else}}
+exit /b 0
+{{- end}}
+{{end}}
