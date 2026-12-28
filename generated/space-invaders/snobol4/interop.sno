@@ -1,7 +1,8 @@
 * exec_interop sends one call with the line of the program that made it, and returns the reply's value.
 * It stops the program if the engine replies with an error, or says the scenario is complete.
 * A library passes &LASTLINE and &LASTFILE from the first statement of its function.
-* They name this file when one statement makes a second call, and that call keeps the first call's line.
+* If they name this file, the call keeps the line of the call before.
+* CSNOBOL4's &LASTFILE only compares equal to a string once SUBSTR has copied it.
         DEFINE('exec_interop(name,line,file,args)reply,status')
         interop_tab = CHAR(9)
         OUTPUT(.interop_calls, IO_FINDUNIT(), 'W', HOST(4, 'INTEROP_CALLS'))
@@ -9,7 +10,7 @@
         interop_calls = 'program_started' interop_tab 0
         interop_started = interop_replies                               :(exec_interop_end)
 exec_interop
-        interop_line = DIFFER(file, &FILE) line
+        interop_line = DIFFER(SUBSTR(file, 1), &FILE) line
         interop_calls = name interop_tab interop_line args
         reply = interop_replies                                         :F(exec_interop_stop)
         reply BREAK(interop_tab) . status interop_tab REM . exec_interop  :S(exec_interop_reply)
