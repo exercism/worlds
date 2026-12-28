@@ -28,6 +28,8 @@ If a program defines its own `move`, the build stops with the error "Lock on pac
 
 Loading `interop.lisp` runs no code, because the build loads it too.
 So the interop layer opens the pipes and sends `program_started` on the first call.
+A runner that sends its own events calls `interop:connect` before the program starts, so the events come after `program_started`, and writes each event with `interop:send`.
+Each call flushes the program's output and the events first, so they stay in order with the calls.
 It makes one call at a time, so calls from another thread work.
 
 `interop:exec` stops the program with `(sb-ext:exit :abort t)`, after flushing its output.
@@ -48,3 +50,31 @@ It splits a name at each hyphen, so it colours the `if` in `remove-if` and leave
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/common-lisp-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.
+
+The three feature branches below share one tracer, `program/trace.lisp` in the runner.
+The build compiles `main.lisp` a second time with it, and the run loads that copy.
+Its reader notes the line of each list, and SBCL's code walker puts a call in front of each form read from the file, after every macro has been expanded.
+If the traced copy fails to compile, the program runs untraced, and `@launched` leaves out `programs.executed_lines` and `programs.stdout_per_line`.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/common-lisp-test-runner/pull/3, sits on `features-list` and adds `programs.executed_lines`.
+
+- The program sends `@line_started` before each line, and again each time a form on the line runs again, so each pass of a loop shows, even of a loop written on one line.
+- It sends `@variable_changed` for each variable named in `main.lisp` that a line sets, binds or changes through a place, such as `table` after `(setf (gethash :k table) 1)`.
+  Values are written by `prin1` in lower case, so a string is in quotes.
+  A function's parameters are sent with its `defun` line.
+- A change made inside a function that the program calls, such as `(nreverse items)`, sends no event.
+  The step of a `dotimes` or `loop` is reported on the body's last line.
+- After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/common-lisp-test-runner/pull/4, sits on `executed-lines` and adds `programs.structured_errors`.
+
+- A reader error found by the build, such as a missing bracket, is sent with the kind `syntax`, its line, `file`, `start_column` and `raw`.
+- Any other error or full warning from the compiler, such as a malformed `let` or an undefined variable, is a `compile` error.
+  A style warning, such as a call to a function that is never defined, lets the build pass and isn't sent.
+- An error while the program runs is a `runtime` error with the condition's type, such as `DIVISION-BY-ZERO`, and the line it happened on.
+  It has one `@error_frame_added` for each call in `main.lisp`, the innermost first, and the top level last with no function name.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/common-lisp-test-runner/pull/5, sits on `executed-lines` and adds `programs.stdout_per_line`.
+
+- The run replaces `*standard-output*` with a stream that sends what the program prints as `@stdout_written`, with the line that printed it, before each new line, variable change and call, and when the program ends.
+- A function brings back its caller's line when it returns, so `(format t "~A" (greet))` sends what `greet` prints with `greet`'s lines, and the rest with the caller's line.
