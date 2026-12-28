@@ -102,4 +102,5 @@ Three branches sit on it:
 
 - `programs.structured_errors`, https://github.com/iHiD/objective-c-test-runner/pull/3, sends compile errors (with `syntax` for clang's parse errors), exceptions that nothing catches, and crashes, with their frames in `main.m`.
 - `programs.executed_lines`, https://github.com/iHiD/objective-c-test-runner/pull/4, rewrites `main.m` from clang's syntax tree to send each line and each variable it changed.
-- `programs.stdout_per_line`, https://github.com/iHiD/objective-c-test-runner/pull/5, sends each print to `stdout` with its line. `NSLog` writes to stderr, and is left as it is.
+- `programs.stdout_per_line`, https://github.com/iHiD/objective-c-test-runner/pull/5, sends each print to `stdout` with its line.
+  `NSLog` writes to stderr, and is left as it is.
