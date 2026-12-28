@@ -41,6 +41,8 @@ The runner's `executed-lines` branch, https://github.com/iHiD/elixir-test-runner
 
 The runner's `stdout-per-line` branch, https://github.com/iHiD/elixir-test-runner/pull/5, announces `programs.stdout` and `programs.stdout_per_line`.
 
-- The runner sets its own group leader for the program, which sends each print as `@stdout_written` before it replies, so prints arrive in order with the world calls. Processes the program spawns inherit it.
-- The runner turns each `IO.puts`, `IO.write`, `IO.inspect`, `IO.binwrite` and `:io` print call in `main.exs` into a call that notes its line, because a print in the last position of a function leaves no frame on the stack. Pipes and captures such as `&IO.puts/1` are covered.
+- The runner sets its own group leader for the program, which sends each print as `@stdout_written` before it replies, so prints arrive in order with the world calls.
+  Processes the program spawns inherit it.
+- The runner turns each `IO.puts`, `IO.write`, `IO.inspect`, `IO.binwrite` and `:io` print call in `main.exs` into a call that notes its line, because a print in the last position of a function leaves no frame on the stack.
+  Pipes and captures such as `&IO.puts/1` are covered.
 - A print the rewrite can't see, such as `dbg`, takes the innermost line of `main.exs` on the stack, or an empty line.
