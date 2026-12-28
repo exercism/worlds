@@ -41,3 +41,29 @@ The interop layer stops the program with `os.exit`, which `pcall` can't catch.
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/moonscript-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/moonscript-test-runner/pull/3, sits on `features-list` and adds `programs.executed_lines`.
+
+- The program sends `@line_started` before each statement of `main.moon`, from a copy of the Lua runner's `debug.sethook` tracer.
+- After `main.moon` compiles, the build reads MoonScript's syntax tree and writes `main.trace.lua`, which lists where each function's statements start and every word in `main.moon`.
+  The tracer uses it to send a function's definition and a table written over several lines as one line, and to leave out MoonScript's own variables, such as `_exp_0`.
+- It sends `@variable_changed` for each local or global named in `main.moon` that a line changes, once it has a value.
+  A class shows as its name, and an object as its class's name and its fields, such as `Dog {n = 3}`.
+- A method's lines can be off by a line or two, because `moonc --correlate` puts a class's code on fewer lines.
+- After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
+  A 10,000-line trace takes about 0.2 seconds.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/moonscript-test-runner/pull/4, sits on `features-list` and adds `programs.structured_errors`.
+
+- If a file doesn't compile, the build sends the first error with its line, `file`, `start_column` and `moonc`'s text as `raw`.
+  The kind is `syntax` when MoonScript can't parse the file, and `compile` when it parses but doesn't compile.
+- An error while the program runs is a `runtime` error, with one `@error_frame_added` for each place in `main.moon` that was running, the innermost first.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/moonscript-test-runner/pull/5, sits on `features-list` and adds `programs.stdout_per_line`.
+
+- Each `print`, `io.write` and `io.stdout\write` is sent as `@stdout_written` with the line of `main.moon` that printed it.
+- A subprocess's output, such as from `os.execute`, reaches the output as before, with no line.
+
+All three rely on `files/moonc_transform.lua` for a function's last line.
+Without it, Lua's tail call drops the function's frame, so a call, a print or an error frame on that line names the line that called the function.
+The runner's `lua-without-tail-calls` branch, https://github.com/iHiD/moonscript-test-runner/pull/6, is another way to keep that frame: it runs programs on a Lua built with tail calls turned off.
