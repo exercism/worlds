@@ -52,3 +52,32 @@ The playground's editor colours a comment from `(*` to the end of its line, so t
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/sml-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.
+
+Each of the three feature branches below uses Poly/ML's debugger, which the build already turns on for `main.sml`, so `main.sml` and the interop layer run unchanged.
+Each writes its events with `bin/events.sml`, which opens the calls pipe on the first event and flushes after each one, so the events and the calls reach the engine in order.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/sml-test-runner/pull/3, announces `programs.executed_lines`.
+
+- Poly/ML calls a breakpoint function before each declaration, each expression of a sequence, each `let` body and each branch of `main.sml`.
+  `bin/lines.sml` sets that function, and sends `@line_started` for each one.
+- At each line, the tracer compares the values the innermost function can see with the ones it saw at that function's last line, and sends `@variable_changed` for each name that is new or shows a new value.
+  A function's parameters are sent with its first line.
+- A change to a `ref` or an array is sent with the line that made it, also when a function called from that line made it, as in `List.app (fn x => total := !total + x) xs`.
+- Values are shown as Poly/ML prints them, such as `["a", "b"]` or `ref 3`.
+  Functions and constructors are left out.
+- After 10,000 lines the tracer sends `@lines_stopped` and removes its hooks.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/sml-test-runner/pull/4, announces `programs.structured_errors`.
+
+- The build sends each error in `main.sml` as `@error_raised`, with its line and columns.
+  If Poly/ML could not parse the file, the error is of the kind `syntax`, and only the first one is sent.
+  Any other error, such as a type error, is of the kind `compile`.
+- An error on the `end` that closes the functor goes on the last line of `main.sml`, with no columns.
+- If an exception ends the program, the run sends `@error_raised` of the kind `runtime`, with the exception's name as its type, then one `@error_frame_added` for each function that was running, innermost first, ending with the top level.
+- On this branch an exception raised at the top level, such as `val first = hd []`, has the line the top level had reached.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/sml-test-runner/pull/5, announces `programs.stdout_per_line`.
+
+- `bin/stdout.sml` puts a writer behind `TextIO.stdOut`, which `print` and `TextIO.output` both reach.
+  It sends each print as `@stdout_written`, with the line of `main.sml` that printed it, read from the debugger as `Interop` reads a call's line.
+- The print still reaches stdout, and the engine removes the text that an event has already sent.
