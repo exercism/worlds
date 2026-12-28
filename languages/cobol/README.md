@@ -54,3 +54,25 @@ With `-debug`, a run-time error such as a subscript out of range has the form `l
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/cobol-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.
+
+The three feature branches below share one C file, `bin/worlds_trace.c`, which the build links into the program.
+cobc's `-ftraceall` puts a call to libcob's `cob_trace_statement` before every statement, and `-fdump=WS,LS` writes a block into each program that lists its items.
+The build passes `-D` renames to the C compiler, so those calls, and `DISPLAY`'s `cob_display`, reach the tracer in place of libcob.
+GnuCOBOL and libcob are unchanged, but the renames depend on internal names in GnuCOBOL 3.2.
+Only code in `main.cob` is traced.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/cobol-test-runner/pull/3, sits on `features-list` and adds `programs.executed_lines`.
+
+- The program sends `@line_started` before each statement. Two statements in a row on one line, and the steps of a `PERFORM VARYING`, send the line once, and a statement after a `CALL` sends it again.
+- It sends `@variable_changed` for each item that the statement before changed, in the form `DISPLAY` shows, such as `005` for `PIC 9(3)`. A table entry is named with its subscript, such as `WS-T(2)`.
+- A nested program's items are traced too, and a change it makes through `USING` is sent on the `CALL` line after its lines.
+- After 10,000 lines, it sends `@lines_stopped` and the program goes on untraced.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/cobol-test-runner/pull/4, sits on `executed-lines` and adds `programs.structured_errors`.
+
+- A failed build sends `@error_raised` for each error in `main.cob`, with the kind `compile`, or only the first syntax error with the kind `syntax`. cobc gives no columns. A linker's error, such as a program named `MOVE` in `main.cob`, is sent with no line.
+- A run-time error, such as a subscript out of range, sends `@error_raised` with its line, the exception's name (such as `EC-BOUND-SUBSCRIPT`) and libcob's message, then a frame for each running program in `main.cob`. A paragraph run by `PERFORM` has no frame of its own.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/cobol-test-runner/pull/5, sits on `executed-lines` and adds `programs.stdout_per_line`.
+Each `DISPLAY` to stdout sends `@stdout_written` with its line and exactly the text `DISPLAY` prints, in place of stdout.
+`DISPLAY ... UPON SYSERR` still goes to stderr.
