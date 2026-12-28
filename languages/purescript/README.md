@@ -81,6 +81,15 @@ The runner's `executed-lines` branch, https://github.com/iHiD/purescript-test-ru
 - After 10,000 lines the program sends `@lines_stopped` and stops tracing.
 - If the traced copy doesn't compile, the build tries once more without the lines the compiler names, and then builds without tracing, and `@launched` leaves out `programs.executed_lines`.
 
+The runner's `structured-errors` branch, https://github.com/iHiD/purescript-test-runner/pull/5, sits on `features-list` and adds `programs.structured_errors`.
+
+- If the code doesn't compile, `bin/compile-errors.mjs` sends one `@error_raised` for each error in the compiler's JSON, with the line, `file`, `start_column`, `end_line`, `end_column` and `raw`.
+  The type is the compiler's error code, such as `TypesDoNotUnify`.
+  `ErrorParsingModule` gives the kind `syntax`, and only that first error is sent. Any other code gives `compile`.
+- If the program throws, it sends `@error_raised` with the kind `runtime`, the JavaScript error's name and message, and the line of the first `Main.purs` frame on the source-mapped stack.
+  Then it sends one `@error_frame_added` for each `Main.purs` frame, named by the top-level declaration that holds its line.
+  The source maps name the line that a function or a `do` block starts on, which can be a line or two above the statement that threw.
+
 The runner's `stdout-per-line` branch, https://github.com/iHiD/purescript-test-runner/pull/4, sits on `features-list` and adds `programs.stdout_per_line`.
 
 - The build wraps each `log`, `logShow`, `info`, `infoShow`, `debug` and `debugShow` from `Effect.Console` or `Effect.Class.Console` with the line that names it, as `preprocess.mjs` does for a world's functions.
