@@ -49,3 +49,28 @@ If the program then stops with a run-time error, the engine marks the warning's 
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/raku-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/raku-test-runner/pull/3, sits on `features-list` and also announces `programs.executed_lines`.
+
+- Before each statement of `main.raku` runs, the runner sends `@line_started`.
+- When a statement declares a variable with a value, assigns to one, or uses `++` or `--` on one, it sends `@variable_changed` with the name and its sigil, such as `$total`, and the value as `.raku` shows it, cut to 100 characters.
+- Each time a sub, a method or a loop's block starts, its line starts again and its parameters are sent.
+- After 10,000 lines the runner sends `@lines_stopped`, and the program carries on without being traced.
+
+Rakudo has no hook that is called on each line, so the build parses `main.raku` with RakuAST and writes a copy to `.trace/main.raku` with calls put in on the statements' own lines.
+The runner runs that copy as `main.raku` from `.trace`, so errors name the same lines.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/raku-test-runner/pull/4, sits on `features-list` and also announces `programs.structured_errors`.
+
+- If `main.raku` doesn't compile, the build sends `@error_raised` for each error, with the kind `syntax` for an `X::Syntax` error and `compile` for any other, the line, the class as the type, and `file` and `raw`.
+- If the program stops with an error that nothing catches, the runner sends `@error_raised` with the kind `runtime` and the exception's class, then one `@error_frame_added` for each place in `main.raku` that was running, with the sub's name.
+
+Rakudo hands such an error to the class named by `RAKU_EXCEPTIONS_HANDLER`, and then prints it as always.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/raku-test-runner/pull/5, sits on `features-list` and also announces `programs.stdout_per_line`.
+
+- Each call to `print`, `say`, `put` or `printf` reaches the engine as `@stdout_written`, with the line of `main.raku` that printed it and the text, in order with the world's calls.
+- A print inside a sub names the line in the sub, and a print from another file names the line in `main.raku` that led there.
+- The text goes to the pipe in place of the program's output.
+
+The runner loads a module with `-M` that puts its own handle in place of `$*OUT`.

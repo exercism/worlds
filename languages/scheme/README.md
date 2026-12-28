@@ -42,3 +42,28 @@ It splits a name at each hyphen, so it colours the `if` in `remove-if`.
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/scheme-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/scheme-test-runner/pull/3, sits on `features-list` and also announces `programs.executed_lines`.
+
+- Before each step of `main.scm` runs, the runner sends `@line_started`: a top-level form, each form in a body, each branch of an `if`, each clause of a `cond` and each binding of a `let`.
+- When `define`, `set!` or `let` gives a variable a value, it sends `@variable_changed` with the value as `write` shows it, cut to 100 characters.
+- Each call of a function starts its line again and sends its parameters, so each turn of a `do` or a named `let` sends its variables.
+- After 10,000 lines the runner sends `@lines_stopped`, and the program carries on without being traced.
+
+Guile has no hook that is called on each line of compiled code, so the build expands each top-level form as `guild compile` does and rewrites the expanded code (Tree-IL) with the passes in `bin/pass-*.scm`.
+Procedures, and names that a macro made, are left out.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/scheme-test-runner/pull/4, sits on `features-list` and also announces `programs.structured_errors`.
+
+- If `main.scm` doesn't compile, the build sends `@error_raised` with the kind `syntax`, the line, the type (`read-error` or `syntax-error`), and `file`, `start_column` and `raw`.
+- If the program stops with an error that nothing catches, the runner sends `@error_raised` with the kind `runtime` and the error's key as the type, such as `wrong-type-arg`, then one `@error_frame_added` for each place in `main.scm` that was running.
+
+Guile inlines small procedures, so the frames, like Guile's own backtrace, often have fewer places than the code has calls.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/scheme-test-runner/pull/5, sits on `features-list` and also announces `programs.stdout_per_line`.
+
+- Each print reaches the engine as `@stdout_written`, with the line of `main.scm` that printed it and the text, in order with the world's calls.
+- A print is a call to `display`, `write`, `newline`, `format` or one of Guile's other printing procedures, and each call is one event.
+- The text goes to the pipe in place of the program's output.
+
+The build rewrites each print into a call that carries its line, because a tail call takes a function's frame off Guile's stack.
