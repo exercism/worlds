@@ -73,3 +73,32 @@ MARS ends every run with an empty line there, and `bin/run-program.sh` leaves th
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/mips-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/mips-test-runner/pull/3, announces `programs.executed_lines`.
+
+- `bin/run-program.sh` runs the program through `WorldsRun`, a small Java class that drives MARS as a library.
+  MARS tells it about every instruction it fetches and every store, so the student's code runs as it is, with no rewrite.
+- The program sends `@line_started` before each line of `main.mips` runs, and `@variable_changed` for each register and data label that the line changed.
+- The registers shown are `$v0`, `$v1`, `$a0` to `$a3`, `$t0` to `$t9`, `$s0` to `$s7`, `hi` and `lo`.
+  This choice is provisional, and `SHOWN_REGISTERS` in the runner's `program-support/WorldsLines.java` is the one place to change it.
+  Values are signed decimal numbers.
+- After a world call, no register is sent, because the call's own event holds its result.
+- A store into one of the student's data labels is sent by the label's name, such as `counter`, or with an offset, such as `array+8`.
+- After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/mips-test-runner/pull/4, announces `programs.structured_errors`.
+It sits on `executed-lines`.
+
+- If the code doesn't assemble, the build sends one `@error_raised` for each error, with the line, `file`, `start_column` and `raw`.
+  An undefined or duplicate label has the kind `compile`, and every other assembler error has the kind `syntax`.
+- If the program stops with a runtime error, the runner sends `@error_raised` with the kind `runtime` and MARS's cause as the type, such as `AddressErrorLoad` or `DivideByZero`.
+  Then it sends one `@error_frame_added` for each of the student's functions that was running.
+  An error inside the interop layer or a library is sent with the line of the student's call.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/mips-test-runner/pull/5, announces `programs.stdout_per_line`.
+It sits on `executed-lines`.
+
+- Every print syscall, and syscall 15 to file descriptor 1, is sent as `@stdout_written` with the line of the instruction that printed it, in place of the output.
+  What a world call prints is sent with no line.
+
+Only `main.mips` is traced.
