@@ -48,3 +48,30 @@ Such a crash prints `ERROR: Unhandled input for Main.crash at Main:7:1--7:26` to
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/idris-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/idris-test-runner/pull/3, sits on `features-list` and adds `programs.executed_lines`.
+
+- `bin/build-program.sh` builds the code as it is, then again with the student's declarations wrapped in `%runElab instrument <shift> `[ ... ]`.
+  The compiler hands them to the runner's `trace/WorldsTrace.idr` as data, which adds the tracer's calls with every line where it was.
+- The program sends `@line_started` before each statement of a `do` block, and when a function clause, case alternative, `if` branch, `let` or lambda body on its own line runs.
+- It sends `@variable_changed` for names bound by `<-` and `let`, and by the patterns of function clauses, case alternatives and lambdas.
+  The value is its `show`, cut at 200 characters, and a value with no `Show` implementation is left out.
+- In an IO function the events come when the code runs, and in a pure function when Idris works out the value.
+- Interfaces, implementations and pragmas can't be quoted, so their code isn't traced.
+  If the traced copy doesn't build, for example because of a `do` block in `Maybe` inside an IO function, the plain program runs and `@launched` leaves the feature out.
+- After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
+
+The tracer sends its events with `Interop.event`, which writes a line on the calls pipe under the same lock as the world calls.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/idris-test-runner/pull/4, sits on `executed-lines` and adds `programs.stdout_per_line`.
+The traced copy swaps `putStr`, `putStrLn`, `print`, `printLn` and `putChar` for versions that send `@stdout_written` with the line that names them.
+Other writes, such as `fPutStrLn stdout`, go to stdout with no line.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/idris-test-runner/pull/5, sits on `features-list` and adds `programs.structured_errors`.
+
+- If the code doesn't compile, the build sends one `@error_raised` for each error in `Main.idr`, read from the compiler's text, with the line, the message, and `file`, `start_column`, `end_line`, `end_column` and `raw`.
+  Idris has no error codes, so the type is empty.
+  A parse error has the kind `syntax`, and only the first one is sent. The rest have the kind `compile`.
+- If the program crashes, the runner turns its `ERROR:` line into `@error_raised` with the kind `runtime`.
+  A function with no clause for its input gives the line where its clauses start and one `@error_frame_added`.
+  Dividing an `Int` by zero gives the message `Division by zero` and no line.
