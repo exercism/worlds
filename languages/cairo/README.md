@@ -22,6 +22,10 @@ So `interop::exec` runs one command for each call: `echo` writes the call to the
 Both commands are built into the oracle's shell, so a call starts no process.
 The program opens each pipe again for every call, which works because the engine keeps both ends of each pipe open.
 
+A runner that reads the program's output builds the package with the feature `calls_on_stdout`.
+With it, `interop::exec` prints the call as a line that starts with `#worlds#`, and the oracle's command only reads the reply.
+The runner's script passes the call to the pipe in order with the program's own events and prints.
+
 Cairo has no variable that outlives a function, so the interop layer can't tell its first call from a later one, and it sends no `program_started`.
 The engine doesn't need it.
 
@@ -59,3 +63,30 @@ A loop that never ends runs until the engine's 10 seconds are up.
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/cairo-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.
+
+Each of the three features below sits on the runner's `executed-lines` branch, because each needs the traced copy of `main.cairo` or the `awk` filter that holds the tracer's state.
+Cairo has no state that outlives a function, so the traced copy prints each event as a `#worlds#` line, and `bin/run-program.sh` keeps the current line of each frame, each variable's last value and the count of lines.
+The build always reports the errors and warnings of the code as it was written, and a program that compiles with no warnings is built once.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/cairo-test-runner/pull/3, announces `programs.executed_lines`.
+
+- `worlds_lines`, a small Rust tool built on the Cairo compiler's own parser, writes the traced copy, and keeps every line where it was.
+- The program sends `@line_started` before each statement, and again for a loop's line each time it goes round.
+  Statements on one line send the line once, unless a world call comes between them.
+- It sends `@variable_changed` after each `let`, assignment and compound assignment, for parameters and for `for` variables, with the value's `Debug` text or `<value>`.
+  After a method call on a variable or a `ref` argument, the variable is sent if its value changed.
+- If the traced copy fails to compile, for example on a value that a method took, the build drops the value calls on the lines the compiler named and tries once more.
+  If that fails too, `@launched` leaves out `programs.executed_lines`.
+- After 10,000 lines the runner sends `@lines_stopped` and drops the later line and variable events.
+  The program still prints them, so a very long loop runs slower than it would untraced.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/cairo-test-runner/pull/4, announces `programs.structured_errors`.
+
+- If the build fails, the runner reads the compiler's text and sends each error as `@error_raised` with its code as the type (such as `E0006`), `file`, `start_column`, `end_column` and `raw`.
+- If `worlds_lines` couldn't parse `main.cairo`, only the first error is sent, with the kind `syntax`.
+- If the program panics, the runner sends `@error_raised` with the kind `runtime`, the type `panic`, the panic's text and the tracer's current line, then one `@error_frame_added` for each function that was running.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/cairo-test-runner/pull/5, announces `programs.stdout_per_line`.
+
+- `worlds_lines` turns each `println!` and `print!` in `main.cairo` into a call that sends the text with its line, so a print that a call returned into still names its own line.
+- The runner sends each print as `@stdout_written` and prints it too, and the engine removes the printed copies from the plain output.
