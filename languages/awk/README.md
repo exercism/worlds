@@ -51,3 +51,31 @@ A call to a function that is never defined is found when the program reaches it,
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/awk-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
+
+The three feature branches below need gawk built from source with the runner's tracer in `gawk/`, so the image builds gawk 5.3.2 in a first Docker stage and replaces Ubuntu's binary.
+The tracer registers on gawk's internal hook that runs before each instruction, and is active only when `WORLDS_FD` is set, so the exercise tests run gawk as before.
+Only code in `main.awk` is traced.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/awk-test-runner/pull/3, sits on `features-list` and adds `programs.executed_lines`.
+
+- The program sends `@line_started` before each line, and again each time a loop on one line goes round.
+- It sends `@variable_changed` for each global, parameter, local or array element that a line changed, before the next line starts.
+  A function's parameters are sent with its first line.
+- Array elements are named `parts[1]` or `count["apple"]`.
+  A string is shown in quotes, and a number as awk turns it into a string, through `CONVFMT`.
+- After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/awk-test-runner/pull/4, sits on `executed-lines` and adds `programs.structured_errors`.
+
+- A syntax error found by the build is sent with the kind `syntax`, its line, `file`, `start_column` and `raw`.
+  gawk names the next line when parsing stops at the end of a line, so the error takes the line of the code that gawk shows.
+- Anything else the build finds, such as a function defined twice, is a `compile` error.
+- A fatal error while the program runs is a `runtime` error, with one `@error_frame_added` for each call in `main.awk`, the innermost first, and the rule (`BEGIN`) last.
+- A program stopped for running too long sends a `timeout` error with the line it was on.
+- gawk's errors have no type, so the type is empty.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/awk-test-runner/pull/5, sits on `executed-lines` and adds `programs.stdout_per_line`.
+
+- The program's stdout goes to a temporary file, and the runner sends what it holds as `@stdout_written` before each new line, call and return, with the line that was running.
+- This catches every write, including the output of commands run by `system()`.
+- Output from `print | "cmd"` can arrive after its line has finished, and is sent with the line running then, or with no line at the end.
