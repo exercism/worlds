@@ -33,3 +33,23 @@ The runner's `structured-errors` branch, https://github.com/iHiD/rust-test-runne
 - If the stack overflows, the type is `stack overflow` and the error has no line.
 
 The line and the frames cover `main.rs` only.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/rust-test-runner/pull/4, sits on `features-list` and adds `programs.executed_lines`.
+
+- `build-program.sh` builds the code as it is, then builds it again from a copy of `main.rs` with a call to the tracer before each statement, written by a `syn` rewriter that moves no line.
+- The program sends `@line_started` before each statement, and `@variable_changed` after each `let`, each assignment to a local variable, and for parameters and names bound by `for`, `if let`, `while let` and match arms.
+- A loop's line is sent each time it goes round. Several statements on one line send it once, unless something between them calls a function, so each world call on a line gets its own step.
+- After a method call on a variable (`v.push(1)`) or passing it as `&mut`, the variable is sent if its value changed.
+- Values are the `Debug` text, such as `"bob"`, `[1, 2]` or `Point { x: 1, y: 2 }`, or `<value>` for a type with no `Debug`.
+- The tracer writes to the calls pipe itself, so the lines before the first world call arrive before `program_started`.
+- If the traced copy fails to compile, the build drops the tracing on the lines rustc names and tries once more, then falls back to the plain program.
+- After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
+
+Only `main.rs` is traced.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/rust-test-runner/pull/5, sits on `features-list` and adds `programs.stdout_per_line`.
+
+- `build-program.sh` adds one line to the end of a copy of `main.rs`, which replaces `println!` and `print!` with macros that pass `line!()`.
+- The program sends `@stdout_written` with the line of each print, in place of stdout.
+
+Prints in inline modules, `eprintln!`, and writes that bypass the macros (such as `io::stdout().write_all`) reach stdout or stderr with no line.
