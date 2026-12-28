@@ -1,7 +1,8 @@
 # Arturo
 
 Arturo runs inside its test runner's image, `worlds/arturo-test-runner`, which has Arturo 0.11.0.
-The image is built for x86-64 only, so on an Apple silicon Mac it runs emulated.
+On the runner's `run-program` branch, the image is built for x86-64 only, so on an Apple silicon Mac it runs emulated.
+From the `executed-lines` branch on, the image builds Arturo from source for the machine's own architecture.
 The runner's `bin/run-program.sh` is on the `run-program` branch of https://github.com/iHiD/arturo-test-runner.
 It runs `arturo main.art`, with the replies pipe as the program's standard input.
 Nothing is built, and a scenario takes about 0.14 seconds emulated.
@@ -55,3 +56,28 @@ The playground's editor colours `function`, `if`, `loop` and the other words in 
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/arturo-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
+
+All three of the features below come from one patch to Arturo's VM, `arturo/worlds.patch` on the `executed-lines` branch, which the image builds Arturo with.
+Each kind of event has its own environment variable, which `bin/run-program.sh` sets.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/arturo-test-runner/pull/3, announces `programs.executed_lines`.
+
+- The compiler puts an opcode with the line before each statement that starts a new line, and the VM sends `@line_started` when it runs one from `main.art`.
+  It doesn't send the same line twice in a row unless a call, a print or a change came between.
+- Assignments, loop variables and in-place changes such as `'xs ++ 3` send `@variable_changed`, with the value as Arturo writes it in code.
+  An in-place change is sent at the next statement, and a function's own value is not sent.
+- A function's parameters are sent on its first line.
+- Variables set by the interop layer, the world's functions and the keys of a dictionary are not sent, because that code has no lines in `main.art`.
+- After 10,000 lines the program sends `@lines_stopped` and carries on.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/arturo-test-runner/pull/4, sits on `executed-lines` and announces `programs.structured_errors`.
+
+- An error that stops the program sends `@error_raised` with the kind `syntax` for a `Syntax Error` and `runtime` for the rest, Arturo's label as the type (such as `Arithmetic Error`), the line, the message and `file`.
+- The patch keeps its own stack of calls to user functions, so a runtime error sends one `@error_frame_added` for each place in `main.art` that was running, innermost first.
+- A syntax error stops the run before anything runs, and has no frames.
+- A failed world call ends the program with `panic.unstyled`, which sends no error.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/arturo-test-runner/pull/5, sits on `executed-lines` and announces `programs.stdout_per_line`.
+
+- `print`, `print.lines` and `prints` send their text as `@stdout_written` with the line that printed it, and write nothing to stdout.
+- The message of `panic.unstyled` still goes to stdout.
