@@ -58,8 +58,9 @@ Everything the program printed before the stop is kept.
   The engine marks the line of both, and `error_line` in `config.json` covers the second form.
 - The build script leaves the compiler's warnings out, such as the one for a variable that is never used.
 - If a program throws at run time, the error output is Node's stack with lines of `Main.bs.js`, the compiled JavaScript.
-  The engine marks no line, because nothing maps those lines back to `Main.re`.
-- `Js.log` and `print_endline` print, and the output arrives as one block at the end.
+  On `run-program`, the engine marks no line, because nothing maps those lines back to `Main.re`.
+  The `structured-errors` and `executed-lines` branches below map them together.
+- `Js.log` and `print_endline` print. On `run-program`, the output arrives as one block at the end, and the `stdout-per-line` branch below sends each print with its line.
 
 ## The editor
 
@@ -69,3 +70,36 @@ It colours a `/* */` comment as code.
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/reasonml-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.
+
+The three branches below sit on `features-list`, and each does its work in the runner, so the world's files are unchanged.
+Each one rewrites the build's copy of `Main.re` after the first build, from the syntax tree that `refmt --print ast` prints, and keeps every line where it was.
+The world's `preprocess.js` then runs on the rewritten copy.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/reasonml-test-runner/pull/3, adds `programs.executed_lines`.
+
+- `bin/trace-lines.js` adds a tracer call before each statement and after each variable is set.
+  It reads each variable's type from the first build's `lib/bs/Main.cmt` with the analysis tool of rescript-vscode 1.1.3, which the runner's Dockerfile installs, because the compiled JavaScript loses most of a value's type.
+- The program sends `@line_started` before each statement, `let` that computes a value, function body, `switch` case and `if` branch, and each time a `while` checks its condition.
+  A statement on the same line as the one before it doesn't send the line again.
+- It sends `@variable_changed` for each `let`, parameter, `switch` or `try` case variable and `for` index, after `:=` and a field set, and after a call that returns `unit` changes a local array, `ref`, `Js.Dict` or record with a mutable field.
+- Values are shown as ReasonML writes them, such as `Some([1, 2])`, `{x: 1, y: 6}`, `Rect(1, 6)`, `[|5, 2|]` or `ref(3)`, with records and variants from `Main.re`'s declarations.
+  A value of a type the tracer doesn't know, such as a `Belt.Map`, is shown from its JavaScript form, and functions aren't sent.
+- Top-level values run after `program_started`, so their lines are sent.
+- After 10,000 lines the program sends `@lines_stopped`.
+- If the traced copy doesn't compile, the program is built without the tracer calls, and the run's `@launched` leaves out `programs.executed_lines`.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/reasonml-test-runner/pull/4, adds `programs.structured_errors`.
+
+- If the code doesn't compile, the build sends one `@error_raised` for each error in `Main.re` in the compiler's log, `lib/bs/.compiler.log`, with the line, `file`, `start_column`, `end_column` and `raw`, and `end_line` for a type error.
+  An error from Reason's parser gives the kind `syntax`, and BuckleScript's `We've found a bug for you!` gives `compile`.
+  The errors have no names, so the type is empty.
+- If an exception reaches the top, `bin/worlds-errors.js` sends `@error_raised` with the kind `runtime` and the exception's name as the type, such as `Failure` or `Not_found`.
+- With the `executed-lines` branch merged, each frame in `Main.bs.js` is mapped to the line of the nearest tracer call above it, so the error has a line and one `@error_frame_added` for each frame in `Main.re`.
+  On its own, the branch sends runtime errors with no line.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/reasonml-test-runner/pull/5, adds `programs.stdout_per_line`.
+
+- `bin/trace-prints.js` rewrites each print on line N as `WorldsStdout.at(N, print_endline)`, and the runner sends each print as `@stdout_written` with line N in place of the output.
+  So the line is right after a call returns into it, and for a print passed as a value, as in `List.iter(print_endline, names)`.
+- This covers the `print_*` functions, `Printf.printf`, `Format.printf` and `Js.log` to `Js.log4`.
+  A print the rewrite didn't wrap is sent with no line, or with the tracer's line when `executed-lines` is merged too.
