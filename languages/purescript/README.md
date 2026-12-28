@@ -67,3 +67,22 @@ Everything the program printed before the stop is kept.
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/purescript-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/purescript-test-runner/pull/3, sits on `features-list` and adds `programs.executed_lines`.
+
+- After the build above, `bin/build-program.sh` adds tracer calls to its copy of `Main.purs` and builds it again.
+  It finds each statement, binding and function body from `corefn.json`, and inserts the calls into existing lines, so world calls and errors keep their lines.
+- The program sends `@line_started` as each do statement, function, lambda, `case` branch, `if` branch and guard starts.
+  A body on the same line as the code around it doesn't send its line again.
+- It sends `@variable_changed` for each parameter, name bound by a pattern, `let` and `where` value and `x <- action`, shown much as `show` shows it, such as `(Just 3)` or `{ x: 1 }`.
+  Functions aren't sent, and a `Ref` is sent again whenever its value changes.
+- A function that calls itself in last position still compiles to a loop, so deep tail recursion is safe.
+- Code that runs as the module loads, such as top-level values and `let` statements at the start of `main`, isn't traced.
+- After 10,000 lines the program sends `@lines_stopped` and stops tracing.
+- If the traced copy doesn't compile, the build tries once more without the lines the compiler names, and then builds without tracing, and `@launched` leaves out `programs.executed_lines`.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/purescript-test-runner/pull/4, sits on `features-list` and adds `programs.stdout_per_line`.
+
+- The build wraps each `log`, `logShow`, `info`, `infoShow`, `debug` and `debugShow` from `Effect.Console` or `Effect.Class.Console` with the line that names it, as `preprocess.mjs` does for a world's functions.
+- The runner sends each print as `@stdout_written` in place of the output, so prints arrive in order with the world calls.
+  A print inside a helper function has the helper's line.
