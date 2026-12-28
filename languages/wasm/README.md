@@ -61,6 +61,9 @@ So are the calls inside a function, once a folded instruction such as `(i32.add 
 The two lists are matched up, and the result is a table from a place in the binary to a line.
 The table is made on the first call of each run.
 
+A test runner can give the lines itself, and the runner's feature branches below do.
+If the runner sets `globalThis.worldsRunner`, `interop.mjs` asks it for each call's line, and `lines.mjs` isn't used.
+
 The module is compiled exactly as the student wrote it, with nothing rewritten.
 So `call`, the folded `(call ...)` and `call_indirect` all report the line the instruction is on.
 A call written over several lines reports the line that has the word `call`.
@@ -79,8 +82,10 @@ Tail calls, garbage-collected types and threads are turned off there, so a progr
 
 A compile error has the form `main.wat:5:11: error:`, so the engine marks its line.
 
-A trap, such as `unreachable`, a read outside the memory or a division by zero, stops the program with a message and no line of its own.
-`interop.mjs` adds the line of the function it happened in, as "in the function that starts at main.wat:7", and the engine marks that line.
+A trap, such as `unreachable`, a read outside the memory or a division by zero, stops the program with a message.
+If the runner has its own line table, `interop.mjs` adds the line of the instruction, as "at main.wat:5".
+With no table, it adds the line of the function it happened in, as "in the function that starts at main.wat:7".
+The engine marks that line.
 A program that calls itself forever ends the same way, with "Maximum call stack size exceeded".
 
 Three mistakes stop a run with a message and no line:
@@ -94,3 +99,34 @@ A module's start function runs before `main`, and it can call the world too.
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/wasm-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
+
+Each of the three feature branches below starts with the same commit.
+Once the track's compiler has checked `main.wat`, `wasm-tools parse --generate-dwarf lines` builds the `main.wasm` that runs, and the build writes `main.lines.json` from its DWARF line table.
+The table gives the line of `main.wat` for any WebAssembly frame in a JavaScript stack, so prints, world calls and traps get their exact line.
+`bin/run-program.mjs` sets `globalThis.worldsRunner`, which `interop.mjs` asks for each call's line, and which writes the runner's buffered events before each call.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/wasm-test-runner/pull/3, announces `programs.executed_lines`.
+
+- The build rewrites the module as `wasm-tools print --print-offsets --name-unnamed` prints it, with one instruction on each line and every reference named.
+  It adds a call to a function imported from `"__worlds"` in front of each instruction on a new line of `main.wat`, and after each `local.set`, `local.tee` and `global.set` of a number.
+  The copy runs as `main.wasm`, with its own line table.
+- The tracer sends `@line_started` for each line, and leaves out a repeat of the line that is running, except for the first line of a function and of each turn of a loop.
+  It sends `@variable_changed` for each set, with locals and globals by their names, such as `$count`, and a local with no name as `local 1`.
+  A function's parameters are sent with its first line.
+- In folded instructions the operands run first, so `(local.set $total (call $walk (i32.const 2)))` sends `$walk`'s lines before the change.
+- Stores to memory, and values of type `v128` or a reference type, send nothing.
+- After 10,000 lines the tracer sends `@lines_stopped` and the program carries on untraced.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/wasm-test-runner/pull/4, announces `programs.structured_errors`.
+
+- The build sends each of wabt's errors as `@error_raised`, with its line, column and the error's three lines of text as `raw`.
+  The first error from wabt's parser has the kind `syntax`, and only that one is sent.
+  A name that doesn't exist or is defined twice, and each validation error, has the kind `compile`.
+- A runtime error is sent with the kind `runtime`, the line of the innermost WebAssembly frame and the error's class, such as `RuntimeError`.
+  Then one `@error_frame_added` follows for each WebAssembly frame, innermost first, named by the function's name or the name it is exported as.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/wasm-test-runner/pull/5, announces `programs.stdout_per_line`.
+
+- Every `console` print reaches `console.log` in the track's `WasmRunner`.
+  The runner replaces `console.log`, and sends each print as `@stdout_written` with the line that called it, from the stack and the line table.
+  The print no longer reaches stdout.

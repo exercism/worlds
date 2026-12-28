@@ -37,11 +37,18 @@ function wasmOffset(stack) {
   return frame ? parseInt(frame[1], 16) : -1;
 }
 
+// A test runner that builds main.wasm with its own line table sets
+// globalThis.worldsRunner, which knows the line of every instruction, and
+// sends the runner's events before each call so they stay in order.
+const testRunner = globalThis.worldsRunner;
+
 function callerLine() {
-  return lines().calls.get(wasmOffset(new Error().stack)) ?? 0;
+  const stack = new Error().stack;
+  return testRunner?.line(stack) ?? lines().calls.get(wasmOffset(stack)) ?? 0;
 }
 
 export function exec(name, ...args) {
+  testRunner?.flush();
   writeSync(calls, [name, callerLine(), ...args].join("\t") + "\n");
 
   const reply = readReply();
@@ -59,9 +66,16 @@ export function writeString(runner, offset, capacity, text) {
   return new TextEncoder().encodeInto(text, target).written;
 }
 
-// A trap, such as unreachable or a read outside the memory, has no line of its
-// own in the table, so the message names the function it happened in.
+// A trap, such as unreachable or a read outside the memory, gets its line from
+// the test runner's table. With no table, it has no line of its own, so the
+// message names the function it happened in.
 process.on("uncaughtException", (error) => {
+  const line = testRunner?.line(error?.stack);
+  if (line) {
+    console.error(`${error.name}: ${error.message}`);
+    console.error(`    at main.wat:${line}`);
+    process.exit(1);
+  }
   const offset = wasmOffset(error?.stack);
   const inside = lines().functions.find((f) => f.start <= offset && offset < f.end);
   if (!inside) {
