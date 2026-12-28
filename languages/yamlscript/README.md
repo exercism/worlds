@@ -75,3 +75,33 @@ The playground's editor colours a keyword inside a hyphenated name, such as the 
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/yamlscript-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.
+
+`ys` compiles YS to Clojure with none of the YAML's lines, so each of the three feature branches below runs `bin/layout.clj` in the build.
+It writes `.build/main.clj`, the program's Clojure with each statement on its own line of `main.ys`, and the run starts that file with `ys -C`.
+To find each statement's form, it compiles `main.ys` with a marker above each line that starts a statement, and keeps the markers that land in a body without changing the program.
+Lines are per statement, so the branches of a `cond` have the `cond`'s line.
+If the program can't be laid out, it runs as before.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/yamlscript-test-runner/pull/3, announces `programs.executed_lines`.
+
+- Before each statement, the program sends `@line_started`.
+  The library's `load:` line sends none, so the first line event comes after `program_started`.
+- After each `def` or `let` binding, which is what `=:` compiles to, it sends `@variable_changed`.
+  A function sends its parameters with its own line when it is called, and a loop sends the values it binds on each turn.
+- A statement that changes an atom with `swap!` or `reset!` sends the atom, as `atom(1)`.
+- After 10,000 lines it sends `@lines_stopped`.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/yamlscript-test-runner/pull/4, announces `programs.structured_errors`.
+
+- A YAML error in the build is sent with the kind `syntax`, its line and its column.
+  An error from the YS compiler, such as `Invalid 'if' form`, is sent with the kind `compile` and the line of the first top-level statement that gives it.
+- The run starts `ys` with `-S`, and `bin/errors.pl` turns the call stack it prints into `@error_raised` of the kind `runtime`, with its line, and an `@error_frame_added` for each function that was running.
+  It prints the error as plain `ys` does.
+- An unknown name, such as `Could not resolve symbol: moev`, is sent with the kind `compile` and its statement's line when that statement runs.
+- The arm64 Linux build of `ys` 0.1.96 prints the Java exception and no call stack, so in an arm64 image a run-time error has its class as its type, and no line.
+  The amd64 build has the lines.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/yamlscript-test-runner/pull/5, announces `programs.stdout_per_line`.
+
+- Each call to `say`, `print`, `out` or `pp` becomes a call that sends `@stdout_written` with its statement's line, then prints the same text.
+- The print still reaches stdout, and the engine removes the text that an event has already sent.
