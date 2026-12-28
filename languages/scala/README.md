@@ -42,3 +42,17 @@ It has these limits:
 - A method that changes a field shows no change on that line, and the `val`s and `var`s of an `object` never show.
 - Several statements on one line make one `@line_started`.
 - After 10,000 lines the runner sends `@lines_stopped` and stops tracing.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/scala-test-runner/pull/5, sits on `features-list` and adds `programs.stdout_per_line`.
+`bin/run-program.sh` starts the JVM with an agent from the runner's `stdout-per-line/` folder, the Java runner's, which replaces `System.out`.
+Each print call sends one `@stdout_written` with all its text and the line of `Main.scala` that printed it, which the agent reads from the stack.
+`println`, `print`, `printf` and `Console.out` all go through it.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/scala-test-runner/pull/4, sits on `features-list` and adds `programs.structured_errors`.
+
+- If the code doesn't compile, the runner sends one `@error_raised` for each error, with the kind `syntax` or `compile`, the compiler's error code as the type (such as `E007`), the line, and `file`, `start_column`, `end_line`, `end_column` and `raw`.
+  The runner's own jar runs the compiler with a reporter that writes these events, so they come from the compiler's data, with no parsing of its text.
+- If the program stops with an exception that nothing catches, the runner sends `@error_raised` with the kind `runtime` and the exception's class, then one `@error_frame_added` for each place in `Main.scala` in the stack trace.
+  Each frame has its name in the Scala source, such as `first` for a top-level function, `Counter.first` for a method of an object, and `count` for a lambda inside `count`.
+
+The line and the frames cover `Main.scala` only.
