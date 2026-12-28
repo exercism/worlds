@@ -27,6 +27,10 @@ If a program defines its own `Move`, APL finds that one first and the world's is
 The engine writes `main.apls` and `Interop.apln` next to the student's file.
 `main.apls` fixes `Interop.apln` and calls `Interop.Run`.
 `Run` fixes every other `.apln` file in the folder, then `Main.apln`, sends `program_started`, and calls `Main.Main`.
+A runner can add its own namespaces by naming their files in `INTEROP_SCRIPTS`, separated by spaces.
+`Run` fixes them before `Main.apln`, and calls each one's `Fixed`, `Started`, `Calling`, `Failed` and `Finished`, where it has them.
+`Started` runs after `Run` sets its `⎕TRAP`, so a namespace can add to it.
+They send their events with `Interop.Event`, which escapes each field.
 A student who runs the program by hand needs the two pipes, so the engine's `test` command is the way to run it.
 
 ## How a call finds its line
@@ -61,3 +65,33 @@ Dyalog ends each line it writes to a redirected stdout with a carriage return, a
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/dyalog-apl-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.
+
+The three feature branches below each add one namespace to `program/` in the runner, which `bin/run-program.sh` names in `INTEROP_SCRIPTS`.
+Together they load in the order `Lines.apln`, `Stdout.apln`, `Errors.apln`.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/dyalog-apl-test-runner/pull/3, announces `programs.executed_lines`.
+
+- `program/Lines.apln` puts a stop (`⎕STOP`) on every line of each function of `Main`, and a `⎕TRAP` on event 1001 runs at each stop.
+- The trap sends the variables that changed since the last stop, against the line that set them, then `@line_started`.
+  A tradfn's variables are its header names, and a dfn's include `⍺` and `⍵`.
+  Changes to `Main`'s own variables are sent too.
+- In a tradfn the trap branches back to the line.
+  A dfn can't branch, so it suspends, and `bin/run-program.sh` feeds the session a line that resumes it.
+- Dyalog stops at `:ElseIf` and `:Case` even on its way past them, and resuming there runs the test again.
+  So those lines, `:Else` and the ends of blocks aren't sent.
+  `:EndFor` is sent as its `:For` line.
+- A dfn has no stop at its end, so a change made by its last line isn't sent.
+- After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/dyalog-apl-test-runner/pull/4, announces `programs.structured_errors`.
+
+- `program/Errors.apln` reads back what `⎕FIX` wrote to stderr, and sends each function it couldn't fix as an error of the kind `compile`, with Dyalog's code (such as `AC0040`) as its type.
+- An error the program doesn't trap is of the kind `runtime`, with `⎕DMX.EM` as its type, `⎕DMX.Message` as its message, the caret's column and `⎕DMX.DM` as `raw`.
+  A `SYNTAX ERROR` is found only when its line runs, so it is a runtime error too.
+- One `@error_frame_added` follows for each function of `Main` on the stack, innermost first.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/dyalog-apl-test-runner/pull/5, announces `programs.stdout_per_line`.
+It sits on `executed-lines`.
+
+- `bin/run-program.sh` sends Dyalog's stdout to a file, and `program/Stdout.apln` sends what it has gained at each stop, before each world call, on an error and when `Main` returns, against the line the program was on.
+- What a program prints after its last stop and then ends with `⎕OFF` stays in plain stdout, with no line.
