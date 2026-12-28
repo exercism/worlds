@@ -34,3 +34,23 @@ The runner's `structured-errors` branch, https://github.com/iHiD/swift-test-runn
   The build keeps line tables, and the runner looks each address on the stack up with `addr2line`.
 
 The line and the frames cover `main.swift` only.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/swift-test-runner/pull/5, announces `programs.executed_lines`.
+
+- `bin/build-program.sh` builds the code as it is, then builds it again from a copy of `main.swift` that a SwiftSyntax tool in the image has rewritten, with a call before each statement on the statement's own line.
+- The program sends `@line_started` before each line of `main.swift`, and `@variable_changed` for each variable a line declared, assigned or bound with `if let`.
+  A method call such as `names.append(x)` or an argument such as `&x` sends the variable if its value changed.
+- A function's parameters are sent on the line of its `func`.
+  A `while` or `repeat` line is sent each time it checks its condition, and a `for` line each time the loop goes round.
+- Values are text, as `String(describing:)` gives them, with a string as `"bob"`, an optional as its value or `nil`, and an instance of a class with its properties.
+- After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/swift-test-runner/pull/4, announces `programs.stdout_per_line`.
+
+- The second build adds a file with `print` and `debugPrint` functions that take `line: Int = #line`, so they take the place of the standard library's.
+- Each print is sent as `@stdout_written` with its line, in place of the output.
+  For a call over several lines, Swift gives the line where the call starts.
+
+Only `main.swift` is traced.
+If the second build fails, the runner runs the student's code as it is, and leaves those features out of `@launched`.
+Under emulation on an Apple Silicon Mac, the second build adds about 2 seconds to the build.
