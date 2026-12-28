@@ -31,6 +31,9 @@ The engine writes `run.ijs`, `interop.ijs` and the world's library next to the s
 `run.ijs` loads `interop.ijs` and calls `run_interop_`.
 `run_interop_` opens the two pipes with the C library's `fopen`, sends `program_started`, loads the world's library and `main.ijs`, and calls `main`.
 The interop function is `exec_interop_`, the verb `exec` in the `interop` locale.
+A runner can add its own scripts by naming them in `INTEROP_SCRIPTS`, separated by spaces.
+`run_interop_` loads them after the world's library and before `main.ijs`, in the `interop` locale.
+They send their events with `event_interop_`, which escapes each field.
 A student who runs the program by hand needs the two pipes, so the engine's `test` command is the way to run it.
 
 ## How a call finds its line
@@ -74,3 +77,36 @@ A `try.` can't catch it.
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/j-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
+
+The three feature branches below each add one script to `program/` in the runner, which `bin/run-program.sh` names in `INTEROP_SCRIPTS`.
+Together they load in the order `lines.ijs`, `errors.ijs`, `stdout.ijs`.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/j-test-runner/pull/3, announces `programs.executed_lines`.
+
+- `program/lines.ijs` puts a stop on every line of each verb that `main.ijs` defines, and makes its own verb J's latent expression.
+  At each stop it reads J's stack, sends the changes, then sets J's immex phrase to `13!:4 ''`, which resumes the verb.
+- The program sends `@line_started` before each line of those verbs.
+  A line with control words, such as a one-line `if.`, is sent once, and again after each world call on it.
+- It sends `@variable_changed` for each local that is new or has a new value, against the line that set it, and the same for the base locale's nouns.
+  A verb's arguments are sent on its first line, apart from the `''` of a verb called with no argument.
+  Values are J's own notation, with strings in quotes, cut at 200 characters.
+- After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
+- Sentences outside any verb send no lines, because J has no stops there.
+  Nor do the lines inside a `try.` block, or a change that a verb's last line makes to its own locals.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/j-test-runner/pull/4, announces `programs.structured_errors`.
+
+- `program/errors.ijs` wraps `fail_interop_`, so the error is sent before J's message is printed.
+- `@error_raised` has J's error type, such as `domain error`, and the lines of J's message that explain it as the message.
+  Its line is the one `fail_interop_` prints, and it has `file` and `raw`.
+- An `open quote`, `spelling error` or `control error`, and a `syntax error` outside any verb, are of the kind `syntax`.
+  Every other error is of the kind `runtime`.
+- One `@error_frame_added` follows for each verb of `main.ijs` on J's stack, innermost first.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/j-test-runner/pull/5, announces `programs.stdout_per_line`.
+
+- `program/stdout.ijs` replaces `echo`, `smoutput`, `stdout` and `tmoutput` in the `z` locale.
+  Each sends `@stdout_written` with the text J would show, in place of writing to stdout.
+- The line is the line of the nearest verb of `main.ijs` on J's stack, so a print inside a verb has that verb's line.
+  A print outside any verb has no line.
+- Text written with `1!:2 (2)` reaches stdout with no line.
