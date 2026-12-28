@@ -77,3 +77,38 @@ If the student's code hands the function to Pyret's library, as in `each(move, r
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/pyret-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
+
+The three feature branches below each sit on `features-list`.
+Each adds a file that `bin/build-program.sh` loads into Pyret's compiler with `node -r`, or a file that `bin/run-program.sh` loads in front of the built program, or both.
+Pyret's compiler is plain JavaScript whose modules call each other through their export objects, so these files replace some of its functions, with no change to Pyret itself.
+The build uses the runner's own copy of Pyret's standalone file, `program-support/handalone.js`, which runs the loaded hooks once the runtime exists and when the program fails.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/pyret-test-runner/pull/3, adds `programs.executed_lines`.
+
+- Once `main.arr` has passed the compiler's checks, `program-support/trace-compile.js` puts a call before each statement and after each binding and assignment.
+  The calls compile to direct calls on Pyret's runtime, and every statement keeps its place.
+- The program sends `@line_started` before each statement, and `@variable_changed` after each `x = ...`, `var x = ...`, `rec x = ...` and `x := ...`.
+  Several statements on one line send one `@line_started`, and a one-line `if` sends its line again for the branch.
+- A function's parameters, a method's parameters after `self`, a `for` loop's variables and the names bound by a `cases` branch or a `let` are sent at the start of the body, on the header's line.
+  A change made from a function's result is sent with the calling line, after the function's lines.
+- Values are written as Pyret's `torepr` writes them: `4`, `"two"`, `[list: 1, 2]`, `{x: 1, twice: <method>}`.
+- After 10,000 lines the program sends `@lines_stopped` and no more lines or variables.
+- If the traced build fails, the build compiles `main.arr` as it is, and `@launched` leaves the feature out.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/pyret-test-runner/pull/4, adds `programs.structured_errors`.
+
+- If `main.arr` doesn't parse, the build sends `@error_raised` with the kind `syntax` and Pyret's name for the error as the type, such as `parse-error-next-token`.
+- If it doesn't compile, the build sends one `@error_raised` with the kind `compile` for each error, with its own name, such as `unbound-id`, `duplicate-id` or `block-ending`.
+- Each has Pyret's message, the line, `file`, `start_column`, `end_line` and `end_column`, with columns counted from 1.
+  The messages name `main.arr` without its folder.
+- If the program fails, it sends `@error_raised` with the kind `runtime`, the type of Pyret's exception (such as `message-exception` for a division by zero, or `user-exception` for `raise`), and the innermost place in `main.arr`.
+  One `@error_frame_added` follows for each place in Pyret's stack, innermost first, each naming the student's function around it.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/pyret-test-runner/pull/5, adds `programs.stdout_per_line`.
+
+- `print` and `display` write through one function on Pyret's runtime, which `program-support/stdout.js` replaces.
+  Each print is sent as `@stdout_written` in place of reaching stdout.
+- The line comes from the JavaScript stack and the source map of `main.arr`, as each world call finds its line, so a print inside a function has its own line.
+- A print from the world's library has no line.
+
+Combined, the traced build runs without the calls pipe, and a failed traced build is followed by a plain build that sends the errors, so each error is sent once.
