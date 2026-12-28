@@ -38,3 +38,24 @@ The runner's `structured-errors` branch, https://github.com/iHiD/nim-test-runner
 - If a signal stops the program, the type is the signal, such as `SIGSEGV`.
 
 The line and the frames cover `main.nim` only.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/nim-test-runner/pull/4, announces `programs.stdout` and `programs.executed_lines`.
+
+- `build-program.sh` builds a generated `.trace/main.nim`, whose macro reads `main.nim` at compile time and adds a call to the tracer before each statement, keeping the student's lines.
+  If that copy doesn't compile, the build compiles `main.nim` as it is, and `@launched` leaves out `programs.executed_lines`.
+- The program sends `@line_started` before each statement of `main.nim`, in procs and lambdas as well as at the top level.
+  A `for` or `while` line is sent each time the loop goes round, with the `for` loop's variables.
+- `@variable_changed` follows each `var` or `let`, each assignment, and each call statement that changed a variable passed to it, such as `inc x` or `x.add(1)`.
+  A proc's parameters are sent on the proc's own line.
+- Values are Nim's `$`, with strings quoted, cut at 100 bytes.
+- After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
+
+The block passed to a template, such as unittest's `check:`, and code that runs while compiling send no lines.
+Only `main.nim` is traced.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/nim-test-runner/pull/5, announces `programs.stdout` and `programs.stdout_per_line`.
+
+- Every module imports the runner's `worlds_stdout.nim`, whose `echo` template replaces `system.echo` and knows the line that called it.
+- Each `echo` in `main.nim` sends `@stdout_written` with its line, then writes the text to stdout as well, and the engine cuts it out of stdout.
+
+Prints in other files, and writes that bypass `echo` (such as `stdout.write`), reach stdout with no line.
