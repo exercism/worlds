@@ -77,3 +77,31 @@ A misspelt name is a compile error, so no scenario runs.
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/uiua-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.
+
+The three feature branches below share one program, `worlds-uiua`, in the runner's `host/` folder.
+It is built on the `uiua` 0.19.0 crate, and the scripts use it in place of `uiua build` and `uiua run`.
+Before it runs a program, it adds Rust functions to the compiled tree, which leave the stack as it was.
+It reads the compiled tree, whose nodes change between versions of Uiua.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/uiua-test-runner/pull/3, sits on `features-list` and adds `programs.executed_lines`.
+
+- The program sends `@line_started` before the first node of each line of `main.ua`, in every function and every modifier's body.
+  A loop's body sends its line on each pass.
+  A line that would send its number twice with nothing in between, such as a loop on one line with no world call, sends it once.
+- It sends `@variable_changed` for each top-level binding of `main.ua` that holds a value, with the value as `&s` shows it.
+  Uiua works out a binding such as `Steps ← 2` while it compiles, and the host sends it with its line before the first node of a later line.
+  Values on the stack aren't sent.
+- Code with no side effects, such as `⍥(+1) 5 0`, is worked out while Uiua compiles, so its line sends nothing.
+- After 10,000 lines, it sends `@lines_stopped` and the program goes on with no line events.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/uiua-test-runner/pull/4, sits on `executed-lines` and adds `programs.structured_errors`.
+
+- A failed build sends `@error_raised` with the kind `syntax` for its first parse error, or `compile` for each other error, in the order of their lines.
+  A syntax error's type is the parse error's kind, such as `Expected`.
+- A run-time error sends `@error_raised` with the kind `runtime`, then a frame for each function it was inside, innermost first.
+  An error from `⍤` has the type `assert`, and other run-time errors have no type.
+- Each error has `file`, `start_column`, `end_line` and `end_column`.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/uiua-test-runner/pull/5, sits on `executed-lines` and adds `programs.stdout_per_line`.
+Each `&p`, `&pf` and `&s` sends `@stdout_written` with the line it is written on, then prints as before.
+A print in another file is sent with no line, and text written with `&w` or `?` has no event.
