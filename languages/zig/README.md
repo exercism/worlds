@@ -55,3 +55,30 @@ The runner's `structured-errors` branch, https://github.com/iHiD/zig-test-runner
 - If `main` returns an error, the type is `error` and the message is the error's name.
 
 The line and the frames cover `main.zig` only.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/zig-test-runner/pull/4, sits on `features-list` and adds `programs.executed_lines`.
+
+- `bin/build-program.sh` builds the code as it is, then builds it again from a copy of `main.zig` with tracer calls, written by a rewriter that uses Zig's own parser, `std.zig.Ast`.
+  Every line and column of the student's code stays where it was, so world calls and panics keep their places.
+- The program sends `@line_started` before each statement, and again each time a loop goes round.
+  Several statements on one line send it once, unless one of them calls a function, so each world call on a line gets its own step.
+- It sends `@variable_changed` after each `var`, `const` and assignment, for parameters on the `fn` line, and for names captured by `for`, `while`, `if` and `switch`.
+  After a call that may change a variable, such as `list.append(gpa, 4)` or `fill(&grid)`, the variable is sent if its value changed.
+- Values are numbers, strings in quotes, `.left`, `null`, `error.TooFar`, or Zig's `{any}` text, such as `{ 1, 7, 3 }`.
+  Allocators, `std.Io`, writers and `std.process.Init` aren't sent.
+- The tracer writes to the calls pipe itself, so the lines before the first world call arrive before `program_started`.
+- If the traced copy fails to compile, the build drops the variable calls on the lines Zig names and tries once more, then falls back to the plain program.
+- After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
+
+Only `main.zig` is traced.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/zig-test-runner/pull/5, sits on `features-list` and adds `programs.stdout_per_line`.
+
+- `bin/build-program.sh` builds the program again with a root file that gives `std.debug.print`, and a `main` that takes `std.process.Init`, an `std.Io` that sends every write to stdout or stderr as `@stdout_written`, in place of the output.
+  The student's file is unchanged.
+- The line is the first place in `main.zig` on the stack, so a print in a helper has the helper's line.
+- `std.debug.print`, aliases of it, `std.log` and writers on `std.Io.File.stdout()` are all caught.
+  A buffered writer's text comes at the line of its `flush`.
+- A panic's report still goes to stderr.
+
+A program that makes its own `Io` writes to stdout or stderr with no line.
