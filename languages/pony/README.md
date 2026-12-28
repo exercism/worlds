@@ -78,3 +78,22 @@ A crash from a signal, such as one caused by a C call, has no line.
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/pony-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.
+Three branches on it add the other `programs` features, each with a ponyc plugin.
+ponyc loads a plugin with `--plugin`, and hands it the parsed program after the syntax pass.
+The plugins use ponyc's internal headers, so the image builds them against ponyc's source at its own version.
+
+- `executed-lines`, https://github.com/iHiD/pony-test-runner/pull/3, adds `programs.executed_lines`.
+  Its plugin adds calls to a line tracer to the parsed `main.pony`, copied from Pony templates, so every line comes from the student's own code.
+  The program sends `@line_started` before each statement, and `@variable_changed` after each assignment and after a method call on a variable.
+  Each method sends its parameters on its own line.
+  Strings, numbers, Bools, None and arrays of those are shown as Pony writes them, and other values, such as the world, send no change.
+  After 10,000 lines the program sends `@lines_stopped` and stops tracing.
+  If the traced build fails, the plain program runs untraced.
+- `stdout-per-line`, https://github.com/iHiD/pony-test-runner/pull/4, adds `programs.stdout_per_line`.
+  Its plugin sends each `X.out.print(...)`, `write`, `printv` and `writev` in `main.pony` through a class that writes `@stdout_written` with the print's line straight to the calls pipe.
+  So hooked prints keep their place among the world calls, which `env.out` alone can't do.
+  A print through another name, such as `let o = env.out`, still goes to stdout.
+- `structured-errors`, https://github.com/iHiD/pony-test-runner/pull/5, adds `programs.structured_errors`.
+  Its plugin reads ponyc's list of errors when ponyc unloads it, and the build sends each as `@error_raised` with its line, column, message and the compiler's text.
+  If the program has a syntax error, only the first one is sent.
+  A crash from a signal is sent as a `runtime` error with no line.
