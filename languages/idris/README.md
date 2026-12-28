@@ -71,7 +71,8 @@ The runner's `structured-errors` branch, https://github.com/iHiD/idris-test-runn
 
 - If the code doesn't compile, the build sends one `@error_raised` for each error in `Main.idr`, read from the compiler's text, with the line, the message, and `file`, `start_column`, `end_line`, `end_column` and `raw`.
   Idris has no error codes, so the type is empty.
-  A parse error has the kind `syntax`, and only the first one is sent. The rest have the kind `compile`.
+  A parse error has the kind `syntax`, and only the first one is sent.
+  The rest have the kind `compile`.
 - If the program crashes, the runner turns its `ERROR:` line into `@error_raised` with the kind `runtime`.
   A function with no clause for its input gives the line where its clauses start and one `@error_frame_added`.
   Dividing an `Int` by zero gives the message `Division by zero` and no line.
