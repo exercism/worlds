@@ -51,3 +51,41 @@ An error that names two places in the code is marked on the first one Nushell pr
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/nushell-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.
+
+The three feature branches below each change how `bin/run-program.sh` starts `nu`.
+Together, the runner runs `nu -c` with a `use` of each feature's file, then `source` of `main.nu` (or its traced copy) inside `try`.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/nushell-test-runner/pull/3, announces `programs.executed_lines`.
+
+- `program-support/trace.nu` writes a traced copy of `main.nu`, using Nushell's own `ast --json`.
+  It puts `__wl <line>;` before each statement and `; __wv <line> "x" $x` after each `let`, `mut` and assignment, on the statement's own line, so no line moves.
+- The program sends `@line_started` before each statement, and `@variable_changed` after each `let`, `mut` and assignment.
+  Several statements on one line, such as `turn-left; walk 2`, send one `@line_started`.
+- A command's parameters, a closure's parameters and a `for` variable are sent at the start of the body, on the line where the body starts.
+  A change made by a command's result is sent with the line that called it, after the command's lines.
+- Values are written as `to nuon` writes them: `4`, `"abc"`, `[2, 4]`, `{a: 1}`.
+  A closure is written as its code.
+- After 10,000 lines the program sends `@lines_stopped` and no more lines or variables.
+- A `while` condition is sent once, with the loop's first line.
+- If `main.nu` doesn't parse, or the traced copy doesn't, the program runs as it is and `@launched` leaves out `programs.executed_lines`.
+- Nushell's warnings, and its error text on stderr, show the traced copy's code.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/nushell-test-runner/pull/4, announces `programs.structured_errors`.
+
+- `program-support/check.nu` checks `main.nu` with `nu-check` before it runs.
+  If it doesn't parse, it sends one `@error_raised` with the code (such as `nu::parser::unexpected_eof`), the message, the line, `file`, `start_column`, and where the error ends.
+  A code that means the code can't be read is of the kind `syntax`, and every other parser code, such as `nu::parser::type_mismatch`, is of the kind `compile`.
+- The program runs inside `try`.
+  A run-time error is sent as `@error_raised` of the kind `runtime`, with the code (such as `nu::shell::division_by_zero`), the message and the columns.
+  One `@error_frame_added` follows for each place that led to it, innermost first, each naming the command that was running there.
+- `NU_BACKTRACE=1` gives those places, but it also changes the message of an error that a program catches itself after it passed through a command, to "oops".
+  So a program with `try` in it runs without it, and its errors have one frame.
+- Once the branches are combined, an error in the traced copy is sent with the columns of the student's own `main.nu`.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/nushell-test-runner/pull/5, announces `programs.stdout_per_line`.
+
+- `program-support/worlds_stdout.nu` replaces `print`.
+  Each print sends `@stdout_written` with the text the built-in `print` would write, in place of writing it.
+- The line comes from the place Nushell gives the replacement's rest argument, which is the call's place, so a print inside a command has its own line.
+  A print from the world's library has no line.
+- `print --stderr` still writes to stderr, and the value of the program's last line still reaches stdout with no line.
