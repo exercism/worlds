@@ -100,3 +100,31 @@ The number in it counts the replies the program has read.
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/jq-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
+
+jq has no tracing hook and no parser library, so the runner's rewriter is written in jq.
+The build runs it after the world's `preprocess.jq`, and writes a traced copy in which every line keeps its number.
+If the traced copy doesn't compile, the program runs untraced, and `@launched` leaves out `programs.executed_lines` and `programs.stdout_per_line`.
+An awk relay reads jq's stdout and stderr together and sends the calls and events on.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/jq-test-runner/pull/3, sits on `features-list` and adds `programs.executed_lines`.
+
+- The program sends `@line_started` at the start of each pipe stage, `then` or `else` branch, argument after a `;`, and function body.
+  jq runs a stage once for each value that reaches it, so a line is sent once, and again after a call or a binding.
+- It sends `@variable_changed` for each binding of a `$name`: an `as` pattern, a `reduce` or `foreach` variable at the start of each update, and a function's `$` parameters at the start of its body.
+  Values are shown as JSON, cut to 200 characters.
+- The runner doesn't report `.`, the current input, which holds most of a jq program's state.
+- After 10,000 lines the program sends `@lines_stopped`.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/jq-test-runner/pull/4, sits on `executed-lines` and adds `programs.structured_errors`.
+
+- A compile error found by the build is sent with its line, `file`, `start_column`, `end_column` and `raw`.
+  A message that starts with `syntax error` has the kind `syntax`, and only the first syntax error is sent.
+- A runtime error is sent with the line that was running, because jq's own message names no line.
+- A program stopped for running too long sends a `timeout` error with the line it was on.
+- jq's errors have no type and no stack, so the type is empty and no frames are sent.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/jq-test-runner/pull/5, sits on `executed-lines` and adds `programs.stdout_per_line`.
+
+- Each line the program prints is sent as `@stdout_written` with the line that was running, and also reaches stdout.
+  That covers each value the program outputs, and the texts from `debug` and `stderr`.
+- An output printed over several lines, such as an object, is one event for each line.
