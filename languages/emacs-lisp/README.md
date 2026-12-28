@@ -27,6 +27,8 @@ A program that is loaded from `main.el` without being compiled reports line 0 fo
 If a program defines its own `move`, Emacs uses the program's definition from that line on and gives no error.
 
 The first call starts `cat` on the replies pipe and sends `program_started`, because Emacs can't read a named pipe one line at a time.
+A runner that sends its own events calls `interop-connect` before the program starts, so the events come after `program_started`.
+It adds a function to `interop-before-call-hook`, which each call runs first, so the events stay in order with the calls.
 Emacs stops `cat` when the program ends.
 Each call opens the calls pipe, writes one line and closes it.
 
@@ -53,3 +55,33 @@ It splits a name at each hyphen, so it colours the `if` in `cl-remove-if` and le
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/emacs-lisp-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.
+
+The three feature branches below share one tracer, `program/worlds-trace.el` in the runner.
+The build compiles `main.el` a second time with it, to `main-traced.elc`, and the run loads that copy.
+While the byte compiler reads the file, an advice wraps each top-level form in a macro that expands it one macro at a time, and puts a call in front of each form read from the file.
+If the traced copy fails to compile, the program runs untraced, and `@launched` leaves out `programs.executed_lines` and `programs.stdout_per_line`.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/emacs-lisp-test-runner/pull/3, sits on `features-list` and adds `programs.executed_lines`.
+
+- The program sends `@line_started` before each line, and again each time the first form on the line runs again, so each pass of a loop shows.
+  The step of a `dotimes` or `dolist` shows its first line again.
+- It sends `@variable_changed` for each variable named in `main.el` that a line sets with `setq` or binds with `let`, and for a variable whose contents a line changes through `setf`, `push`, `cl-incf`, `puthash` or `aset`.
+  Values are written by `prin1`, so a string is in quotes, and a function is written as `#<function>`.
+  A function's parameters are sent with its `defun` line, and a variable that ends a body on its own line runs as a line.
+- A change made inside a function that the program calls, such as `(nreverse items)`, sends no event.
+- After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/emacs-lisp-test-runner/pull/4, sits on `executed-lines` and adds `programs.structured_errors`.
+
+- Each error the compiler shows is sent with its line, `file`, `start_column` and `raw`, and the error's symbol as its type.
+  A reader error is a `syntax` error, and a missing `)` names the line and column of the form it leaves open.
+  Any other error from the compiler is a `compile` error on the line where its top-level form starts.
+  A warning, such as a call to a function that is never defined, lets the build pass and isn't sent.
+- An error while the traced program runs is a `runtime` error with the line it happened on.
+  It has one `@error_frame_added` for each call in `main.el`, the innermost first, and the top level last with no function name.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/emacs-lisp-test-runner/pull/5, sits on `executed-lines` and adds `programs.stdout_per_line`.
+
+- The run makes `standard-output` a function that sends what `princ`, `print`, `prin1`, `terpri` and `pp` print as `@stdout_written`, with the line that printed it.
+- A function brings back its caller's line when it returns, so `(princ (greet))` sends what `greet` prints with `greet`'s lines, and the rest with the caller's line.
+- Text printed with `(princ x t)`, and text from `message`, reach the output as before, with no line.
