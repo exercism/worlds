@@ -47,3 +47,11 @@ The runner's `executed-lines` branch, https://github.com/iHiD/go-test-runner/pul
 - After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
 
 Only `main.go` is traced.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/go-test-runner/pull/4, sits on `executed-lines` and adds `programs.stdout_per_line`.
+
+- The traced copy of `main.go` turns each `fmt.Print`, `Printf` and `Println` into an `Fprint` to a writer that knows the print's line, and does the same for an `Fprint` to `os.Stdout`.
+- The program sends `@stdout_written` with the line of the print's statement, then writes the text to stdout as well, and the engine cuts it out of stdout.
+- Prints are still sent after `@lines_stopped`.
+
+Prints in other files, writes that bypass `fmt`'s print functions (such as `os.Stdout.WriteString`), and every print when the traced build fails reach stdout with no line.
