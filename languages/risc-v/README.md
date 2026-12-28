@@ -54,8 +54,37 @@ A call made with `jalr` reports the line that has the `jalr`, and a call inside 
 Nothing in the student's code can catch that.
 
 An assembler error has the form `main.S:5:9: error:`, so the engine marks its line.
-A program that crashes, for example by reading a bad address, ends with no message and no line.
+On the `run-program` branch, a program that crashes, for example by reading a bad address, ends with no message and no line.
+The `structured-errors` branch below catches the crash in the program itself and sends its line.
 
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/risc-v-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/risc-v-test-runner/pull/3, announces `programs.executed_lines`.
+
+- `bin/build-program.sh` builds the code as it is, then builds it again from a copy of `main.S` with `__worlds_line <line>;` in front of each instruction, on the instruction's own line.
+  The copy is built with `-include`, which brings in the macro without changing the student's line 1.
+  The macro calls a routine that saves every integer and floating-point register, calls the tracer, and puts them back.
+- The program sends `@line_started` before each instruction line of `main.S`, and `@variable_changed` for each register and data label that the line changed.
+- The registers shown are `t0` to `t6`, `s0` to `s11` and `a0` to `a7`, by their ABI names, as the Arm64 Assembly runner shows the same kinds of register.
+  This choice is provisional, and `shown_registers` in the runner's `program-support/worlds_trace.c` is the one place to change it.
+  Values are signed decimal numbers.
+- After a call into C, only its result is sent: nothing for a world function that returns `void`, and `a0` for anything else.
+- A data label such as `counter: .word 0` is sent by its name, and a label with several numbers as `{1, 2, 3}`.
+- After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/risc-v-test-runner/pull/4, announces `programs.structured_errors`.
+
+- If the code doesn't build, the build sends one `@error_raised` with the kind `compile` for each error from the assembler or the linker, with the line, `file`, `raw` and, for an assembler error, `start_column`.
+  The column is moved back to the student's own text, because the C preprocessor squeezes the spaces in each line first.
+- If the program crashes, the runner sends `@error_raised` with the kind `runtime` and the signal as the type, such as `SIGSEGV`, then one `@error_frame_added` for each function in `main.S` that was running.
+  A crash inside the C library is sent with the line of the student's call.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/risc-v-test-runner/pull/5, announces `programs.stdout_per_line`.
+
+- `zig cc` has no `--wrap` linker option, so the build passes `-include` with a header that renames `printf`, `puts`, `putchar` and `write` in the student's assembly.
+  Each of the student's calls to them is sent as `@stdout_written` with its line, in place of the output.
+
+Only `main.S` is traced, and only its calls to those four functions carry a line.
+If the traced build fails, the runner runs the student's code as it is, and leaves `programs.executed_lines` out of `@launched`.
