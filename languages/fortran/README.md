@@ -54,3 +54,28 @@ A crash such as a segmentation fault prints a backtrace with `main.f90:9` in it,
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/fortran-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/fortran-test-runner/pull/3, announces `programs.executed_lines`.
+
+- `bin/build-program.sh` builds the code as it is, then builds it again from a copy of `main.f90` that tree-sitter has rewritten, with each call on the line of its statement, joined with `;`.
+- The program sends `@line_started` before each line of `main.f90`, and `@variable_changed` after a line assigns or reads a variable or passes it to a subroutine, if its value changed.
+- A procedure's arguments are sent on the line that names it.
+  A counted `do` line is sent each time the loop goes round, and a `do while` or `else if` line each time it checks its condition.
+- Values are text: a number, `.true.` or `.false.`, a string as `"bob"`, and a one-dimensional array as `[1, 2, 3]`.
+  Derived types are left out.
+- Nothing is traced inside a `pure` or `elemental` procedure, a `do concurrent`, a `forall` or a `where`.
+- After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
+- If the copy doesn't build, the runner runs the student's code as it is, and leaves the feature out of `@launched`.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/fortran-test-runner/pull/4, announces `programs.structured_errors`.
+
+- If the code doesn't compile, the build sends one `@error_raised` for each error, from the SARIF that gfortran writes, with the line, `file`, `start_column`, `end_line`, `end_column` and `raw`.
+  An error is of the kind `syntax` if its message starts with words such as `Syntax error`, and `compile` otherwise.
+- If gfortran's runtime stops the program, the runner sends `@error_raised` with the kind `runtime` and the type `Fortran runtime error`, `ERROR STOP` or the signal, then one `@error_frame_added` for each place in `main.f90` in the backtrace.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/fortran-test-runner/pull/5, announces `programs.stdout_per_line`.
+
+- gfortran passes each `print` and `write` statement's file and line to libgfortran's `_gfortran_st_write`.
+  The runner links in its own `_gfortran_st_write` and `_gfortran_st_write_done`, which call libgfortran's and then send what the statement printed as `@stdout_written` with its line.
+- The text reaches stdout too, and the engine removes the copies.
+  A print from the world's library is sent with no line.
