@@ -127,3 +127,32 @@ The message has Node's stack trace of the built JavaScript after it.
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/elm-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/elm-test-runner/pull/3, sits on `features-list` and adds `programs.executed_lines`.
+
+- `bin/build-program.sh` builds the code as it is, then builds a copy of `Main.elm` with tracer calls, written by a tool that parses the code with `stil4m/elm-syntax`.
+  Every line and column of the student's code stays where it was, so world calls and errors keep their lines.
+- The program sends `@line_started` as each function, lambda, `if` branch, `case` branch and `let` body starts.
+  A body on the same line as the code around it doesn't send its line again.
+- It sends `@variable_changed` for each parameter, lambda argument, name bound by a pattern and `let` value, with Elm's own text of the value, such as `True`, `"hi"` or `Just 3`.
+  Functions and actions aren't sent.
+- Top-level values with no arguments run as the program loads, before it starts, and their lines are left out.
+  So a program that is only `sequence [ move, walk 2, turnLeft ]` reports its calls and no lines, and the lines come from functions and lambdas that run after a reply.
+- Elm still turns a function that calls itself into a loop, so deep tail recursion is safe.
+- After 10,000 lines the program sends `@lines_stopped`.
+- If the traced copy doesn't build, the program is built without the tracer calls, and the run's `@launched` leaves out `programs.executed_lines`.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/elm-test-runner/pull/4, sits on `features-list` and adds `programs.structured_errors`.
+
+- If the code doesn't compile, the build sends one `@error_raised` for each error in `elm make --report=json`, with the line, `file`, `start_column`, `end_line`, `end_column` and `raw`.
+  The type is the compiler's title, such as `TYPE MISMATCH`.
+  A title from the compiler's parser, such as `UNFINISHED LIST`, gives the kind `syntax`, and any other gives `compile`.
+- If the program throws, the runner sends `@error_raised` with the kind `runtime`, then one `@error_frame_added` for each `Main.elm` function on the JavaScript stack, at the line that defines it.
+  `Debug.todo` has the type `Debug.todo` and the line it names.
+  `modBy 0` and a stack overflow have the JavaScript error's type and message.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/elm-test-runner/pull/5, sits on `features-list` and adds `programs.stdout_per_line`.
+
+- The build rewrites each `Debug.log` in its copy of `Main.elm` so that it prints its line, and the runner sends that print as `@stdout_written` in place of the output.
+  It follows the imports, so `D.log` and an exposed `log` are caught too.
+- A print from a value built as the program loads comes before `program_started`.
