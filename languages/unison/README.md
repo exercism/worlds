@@ -78,3 +78,35 @@ It needs the network while it builds, to download UCM and install `base` and `js
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/unison-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.
+
+Each of the three feature branches below writes its events with `bin/worlds/events.u`, which opens the calls pipe on the first event and keeps that handle for the run, so the events and the calls reach the engine in order.
+Each one builds a changed copy of `main.u` after the plain build.
+If a copy doesn't compile, the build uses the one before it, and the run announces only the features of the copy it runs.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/unison-test-runner/pull/3, announces `programs.executed_lines`.
+
+- A compiled Unison program keeps no line numbers, so `bin/worlds/lines.awk` writes a copy of `main.u` with new lines in it.
+  Before each statement of a block, on a line of its own, the copy has `_ = Worlds.line 7`, and after a statement that binds `x`, it has `_ = Worlds.var 7 "x" x`.
+- A function's parameters are sent with the line of its definition, before its first line.
+- The condition of an `else if`, and the code of an inline `else`, send their own line.
+- The tracer is pure, through `unsafe.coerceAbilities`, so the copy calls it in any function without changing its type.
+- Values are shown with `Debug.toDebugText`, on one line, such as `Some (Circle 2)` or `[1, 2]`.
+  The build looks up the hash of each constructor that `main.u` declares, and of `Some`, `None`, `Left` and `Right`, because a compiled program shows a constructor by its hash.
+- A top-level value with no parameters runs while the build adds it, so its lines aren't sent, apart from code inside a `do`.
+- After 10,000 lines the program sends `@lines_stopped` and sends no more lines or variables.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/unison-test-runner/pull/4, announces `programs.structured_errors`.
+
+- If the program doesn't compile, the build sends UCM's error as `@error_raised`, with its line, UCM's words as the message, `start_column` and `end_column`, and `raw`.
+  The columns come from the colours of an interactive UCM, which loads the program a second time.
+- The kind is `syntax` if UCM's parser reported the error, and `compile` for the rest.
+  UCM reports one error for each load.
+- The build compiles `Worlds.main`, which runs `main` inside `catchAll`.
+  If a failure ends the program, it sends `@error_raised` of the kind `runtime`, with the failure's type, such as `ArithmeticFailure`, and its message, and the program exits with 1.
+- On that branch a runtime error has no line and no frames, because a compiled program has no line numbers and a failure has no stack.
+  With `executed-lines` merged too, it has the line that was running.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/unison-test-runner/pull/5, announces `programs.stdout_per_line`.
+
+- `bin/worlds/stdout.awk` rewrites `printLine` on line 7 into `(Worlds.printLine 7)`, and `print` into `(Worlds.print 7)`, in the same way as `files/preprocess.awk`, so each print sends its text as `@stdout_written` with its line, in place of printing it.
+- A write that doesn't go through those two, such as `putText stdOut`, still reaches the output, with no line.
