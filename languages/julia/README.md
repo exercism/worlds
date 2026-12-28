@@ -23,3 +23,14 @@ A function that the program registered with `atexit` still runs after the stop.
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/julia-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/julia-test-runner/pull/3, sits on `features-list` and adds `programs.structured_errors`.
+`bin/run-program.sh` starts `bin/run-program.jl`, which parses all of `main.jl` before it runs any of it.
+
+- If the code has a syntax error, the runner sends `@error_raised` with the kind `syntax`, the line, and `file`, `start_column` and `raw`, and nothing runs.
+- If the program stops with an error that nothing catches, the runner sends `@error_raised` with the kind `runtime`, then one `@error_frame_added` for each place in `main.jl` that was running.
+- The type is the error's type without its module, such as `MethodError` or `ErrorException`.
+- A frame's function is empty at the top level, and `anonymous function` for a function with no name.
+
+The line and the frames cover `main.jl` only.
+The interop layer's stop with `exit` sends no error.
