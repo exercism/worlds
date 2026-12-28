@@ -269,6 +269,16 @@ Install Rust another way, for example with Homebrew:
 brew install rust
 ```
 
+### Vim script
+
+Install Vim 9.1.0984 or later.
+To have syntax errors found before the program runs, clone vim-vimlparser beside your test runner, and point `VIMLPARSER_DIR` at it in the terminal where you start the page:
+
+```
+git clone https://github.com/vim-jp/vim-vimlparser.git ../vim-vimlparser
+export VIMLPARSER_DIR="$PWD/../vim-vimlparser"
+```
+
 ### WebAssembly
 
 ```
