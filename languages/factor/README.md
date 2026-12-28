@@ -73,3 +73,32 @@ The editor splits a name at each hyphen, so it colours the `if` in `if-empty`.
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/factor-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
+
+The three feature branches below share one parser hook.
+Before the build parses `main.factor`, it loads the runner's `lib/parser-hook.factor`, which replaces Factor's `(parse-until)` and a few other words of the parser, so that the code parsed from `main.factor` calls the tracer in `lib/worlds-trace`.
+Every other file parses as before.
+Each call it adds leaves the stack as it was, and the saved `program.image` holds the traced code.
+The hook depends on the parser's internals in Factor 0.102.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/factor-test-runner/pull/3, sits on `features-list` and adds `programs.executed_lines`.
+
+- The program sends `@line_started` before the first word called on each line, and before a line of plain values in a word's body or at the top level.
+  A line that only pushes a quotation, such as `[ move ]` above an `if`, sends nothing.
+- It sends `@variable_changed` for each local bound with `:>` or set with `x!`, and for each parameter of a `::` word or a `[|` quotation on the line that names them, with the value as Factor prints it.
+  Values on the data stack aren't sent.
+- A call at the end of a quotation stays a tail call, so deep recursion works as it does untraced.
+- After 10,000 lines, it sends `@lines_stopped` and the program goes on untraced.
+- If the traced build fails, the build runs again without the tracer, and the program runs untraced.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/factor-test-runner/pull/4, sits on `executed-lines` and adds `programs.structured_errors`.
+
+- A failed build sends `@error_raised` for its parse error or for each word with a wrong stack effect.
+  A word that Factor can't find, or finds twice, has the kind `compile`, and other parse errors have the kind `syntax`.
+  Parse errors have `file`, `start_column` and `raw`.
+  A wrong stack effect is sent on the line the word's definition starts on.
+- A run-time error sends `@error_raised` with its line, the error's class (such as `bounds-error` or `divide-by-zero-error`) and Factor's message, then a frame for each of the program's words on Factor's call stack.
+  A frame's line is the line it called the next word from, and is missing when that call came through a combinator such as `each`.
+  A word that made a tail call has no frame.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/factor-test-runner/pull/5, sits on `executed-lines` and adds `programs.stdout_per_line`.
+Everything the program prints goes to a buffer in place of stdout, and is sent as `@stdout_written` with the line that printed it before the next line starts and before each world call.
