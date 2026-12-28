@@ -38,3 +38,26 @@ Things a student would trip over:
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/abap-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/abap-test-runner/pull/3, announces `programs.executed_lines`.
+
+- `bin/build-program.sh` transpiles the code with a copy of the transpiler that puts a call before each statement of `zcl_main.clas.abap`, on the statement's own line.
+- The program sends `@line_started` before each line, and `@variable_changed` for each variable whose value changed since the method's last line.
+  So a change by `APPEND` or through a field symbol is sent too.
+- A method's parameters are sent on its first line, with the class's attributes the first time they are seen.
+  An `IF`, `ELSEIF`, `WHEN` or `WHILE` line is sent each time its condition is tested, and a `DO` or `LOOP` line before the loop and on each pass after the first.
+- Several statements on one line are one run of the line.
+- Values are text: a number as `3`, a string or character field as `"abc"`, a table as `["a", "b"]`, a structure as `{name: "Bob"}` and an object as `<zcl_robot>`.
+- After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/abap-test-runner/pull/4, announces `programs.structured_errors`.
+
+- If the code doesn't build, the build sends one `@error_raised` for each error abaplint reports, with the kind `syntax` for a parser error and `compile` for the rest, abaplint's rule as the type (such as `check_syntax`), the line, and `file`, `start_column`, `end_line`, `end_column` and `raw`.
+- If the transpiler can't turn a statement into JavaScript, the error has the kind `compile` and the transpiler's message, with the line if exactly one line of `zcl_main.clas.abap` holds the statement.
+- If an exception stops the program, the runner sends `@error_raised` with the kind `runtime`, the exception's class (such as `cx_sy_zerodivide`) and its text, then one `@error_frame_added` for each place in `zcl_main.clas.abap` that was running.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/abap-test-runner/pull/5, announces `programs.stdout_per_line`.
+
+- `WRITE` and `out->write( )` send each print as `@stdout_written` with the line of `zcl_main.clas.abap` that printed it, found from the JavaScript stack.
+- `WRITE /` sends its new line as a print of its own.
+- Every print still reaches stdout, and the engine cuts the sent text out of it.
