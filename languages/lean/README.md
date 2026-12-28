@@ -57,3 +57,31 @@ An `#eval` that never ends uses up the build's 10 seconds.
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/lean-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
+
+Each of the three features below sits on `features-list`.
+`executed-lines` and `stdout-per-line` each put a Lean file from the runner's `program/` folder next to the program, and add an import of it at the top of the folder's `Interop.lean`, so that its macro sees `Main.lean`.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/lean-test-runner/pull/3, announces `programs.executed_lines`.
+
+- A macro on `do` blocks, which runs while `Main.lean` compiles, puts a `dbg_trace` before each step and after each `let`, reassignment and `for`.
+  The build compiles `Main.c` with `lean_dbg_trace` renamed, so each message goes to a C file of the runner's, which writes it to the calls pipe.
+- The program sends `@line_started` before each step of a `do` block, and `@variable_changed` for each variable a step sets, with the value from `Repr`, or `<value>` for a type with no `Repr`.
+  A `for` loop's variable is sent on the `for` line.
+- Code outside a `do` block, such as a function defined by pattern matching, sends no lines, and nor do the student's other files.
+- If `Main.lean` doesn't compile with the macro, the build compiles it without it, and `@launched` leaves out `programs.executed_lines`.
+- After 10,000 lines the program sends `@lines_stopped` and carries on.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/lean-test-runner/pull/4, announces `programs.structured_errors`.
+
+- The build checks each file with `lean --json`, and sends each error as `@error_raised` with the kind `compile`, Lean's name for the error as the type (such as `lean.unknownIdentifier`), `file`, the columns and `raw`.
+- If a file has a syntax error, the build sends only the first one, with the kind `syntax`, because Lean's later errors follow from it.
+- An uncaught exception is sent with the kind `runtime` and the `IO.Error` constructor as the type, such as `IO.Error.userError`. It has no line.
+- A panic stops the program with exit code 1, and is sent with the type `panic`.
+  A `panic!` in `Main.lean` gives its line. A panic in Lean's library, such as `Option.get!`, gives no line.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/lean-test-runner/pull/5, announces `programs.stdout_per_line`.
+
+- A macro turns each `IO.println` and `IO.print` in `Main.lean` into a print that knows its place in the file, and sends `@stdout_written` with its line.
+- Other prints, such as `(← IO.getStdout).putStrLn` or a bare `println` after `open IO`, go to the output with no line.
+
+With all three merged, an uncaught exception has the line that was running.
