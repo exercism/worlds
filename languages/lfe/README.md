@@ -35,7 +35,7 @@ The escript reads the rest of the code as text and not as LFE, which has these c
 
 ## Running and stopping
 
-LFE runs no code before `main:main/0`, so the interop layer opens the pipes and sends `program_started` on the first call.
+LFE runs no code before `main:main/0`, so the interop layer opens the pipes and sends `program_started` on the first call, or when the runner calls `interop:connect/0` before the program starts.
 One process holds both pipes and makes one call at a time, so calls from a spawned process work.
 Erlang's line readers wait for a full buffer or the end of the file, so the interop layer reads each reply a byte at a time.
 
@@ -56,3 +56,33 @@ On such a machine, build from a copy of the Dockerfile with `RUN chmod 755 /usr/
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/lfe-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
+
+The three features below put the runner's own Erlang modules in `program/` on the branch, which `bin/build-program.sh` compiles into the program's `build/worlds` folder.
+LFE's compiler gives every expression in a function the line of its `defun`, so all three take their lines from one walk of the code, on the `executed-lines` branch.
+The other two branches sit on that one.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/lfe-test-runner/pull/3, announces `programs.executed_lines`.
+
+- The build compiles `main.lfe` as written, then again from a copy in which every form that starts a line is wrapped with its line, as `(worlds-at <line> ...)`.
+  A walk that knows LFE's special forms turns each wrapper in an expression into a call that sends the line, and adds calls that send the variables bound by parameters, `let`, `let*` and patterns.
+- A parse transform then gives the generated Erlang code the lines of those calls, so stack frames show the student's lines too.
+- Values are printed as LFE prints them, such as `"maze"` and `#(point 1 2)`.
+- Code inside a macro, a backquote, `lc`, `bc` or a threading macro gets no line calls of its own, and runs as part of the line that holds it.
+- Nothing is added after a body's last expression, so a recursive call in last position stays a tail call.
+- If the traced compile fails, the plain build runs, and `@launched` leaves out `programs.executed_lines`.
+- After 10,000 lines the program sends `@lines_stopped` and carries on.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/lfe-test-runner/pull/4, announces `programs.structured_errors`.
+
+- If `main.lfe` doesn't compile, the build compiles it again with `return` and sends each error as `@error_raised`, with `file` and `raw` and no `start_column`, because LFE gives no columns.
+- LFE gives each error the line of its top-level form.
+  When the error names a function or a symbol, the build sends the first line of that form where the name appears instead.
+- Errors from `lfe_scan` and `lfe_parse` have the kind `syntax`, and only the first is sent.
+  Other errors have the kind `compile`, with a type such as `undefined_function`.
+- If the program crashes, the runner sends `@error_raised` with the kind `runtime`, LFE's description of the error, and one `@error_frame_added` for each frame in `main.lfe`, on the lines of the calls.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/lfe-test-runner/pull/5, announces `programs.stdout_per_line`.
+
+- The runner gives the program a group leader that sends each print as `@stdout_written` before it replies, so prints arrive in order with the world calls.
+- The walk turns each `io` and `lfe_io` print into a call that notes its line, because a print in the last position of a function leaves no frame on the stack.
+- A print inside a macro takes the last line that started.
