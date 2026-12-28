@@ -74,3 +74,30 @@ The x86-64 image has not been built with the scripts.
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/roc-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/roc-test-runner/pull/3, sits on `features-list` and adds `programs.executed_lines`.
+
+- After the world's `preprocess.awk`, `bin/build-program.sh` puts a `dbg` line call in front of each statement of its copy of `main.roc`.
+  Roc needs no separator between two statements on one line, so no line moves.
+- The program sends `@line_started` as each statement of a function starts, and as a one-line `match` branch or one-line function runs.
+  `while` and `else if` conditions send no line of their own.
+- It sends `@variable_changed` for each name set by a statement or a pattern, each parameter and each `for` loop name, shown by `Str.inspect`, so a number with no type shows as `2.0`.
+- `dbg` works in pure functions, so a helper's lines come in the order they run.
+  A function that calls itself in last position still compiles to a loop.
+- Top-level values aren't traced, because Roc works them out while it compiles.
+- basic-cli prints each `dbg` to the error output, so the traced program sends its world calls there too, and the runner's relay passes everything to the calls pipe in order.
+- After 10,000 lines the relay sends `@lines_stopped`.
+- If the traced copy doesn't compile, the build tries once more without the lines the compiler names, then builds without tracing, and `@launched` leaves out `programs.executed_lines`.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/roc-test-runner/pull/4, sits on `features-list` and adds `programs.structured_errors`.
+
+- A compile error is sent with its report's title as the type, its first paragraph as the message, and the columns from the report.
+  If `roc fmt --check` can't parse the file, only the first error is sent, with the kind `syntax`.
+- A `crash`, a failed check such as an integer overflow, an error returned from `main!`, and a stack overflow are sent as runtime errors.
+  Roc gives them no line, so they get the last line that started if the program is traced, and no line otherwise.
+  No frames are sent.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/roc-test-runner/pull/5, sits on `features-list` and adds `programs.stdout_per_line`.
+
+- The build swaps `import pf.Stdout` for the runner's `WorldsStdout` module, whose `line!`, `write!` and `write_bytes!` send `@stdout_written` and then print.
+- The world's `preprocess.awk` gives each print its line, as it does for the world's functions.
