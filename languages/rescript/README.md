@@ -61,8 +61,9 @@ Everything the program printed before the stop is kept.
 - A compile error is in the form `Main.res:4:14-16`, and the engine marks its line.
 - The build script leaves the compiler's warnings out, such as the one for a variable that is never used.
 - If a program throws at run time, the error output is Node's stack with lines of `Main.res.js`, the compiled JavaScript.
-  The engine marks no line, because nothing maps those lines back to `Main.res`.
-- `Console.log` prints, and the output arrives as one block at the end.
+  Without `programs.structured_errors`, the engine marks no line, because nothing maps those lines back to `Main.res`.
+- `Console.log` prints.
+  Without `programs.stdout_per_line`, the output arrives as one block at the end.
 
 ## The editor
 
@@ -72,3 +73,34 @@ It colours a `/* */` comment as code.
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/rescript-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/rescript-test-runner/pull/3, sits on `features-list` and adds `programs.executed_lines`.
+
+- After the first build, `bin/trace-lines.js` adds tracer calls to the copy of `Main.res`, before `preprocess.js` runs.
+  It finds each statement with the compiler's typed tree, `bsc -bs-loc -dtypedtree`, which gives the place of every expression and what every name refers to.
+- The calls go on the lines they report, so every world call and error keeps its line.
+  ReScript uses braces, so text added inside a line can't move a statement into another block.
+- The program sends `@line_started` as each statement starts, and each time an `if` or `while` condition runs.
+- It sends `@variable_changed` for each parameter, `for` variable, name bound in a `switch` or `catch` case and `let` value, and after `x := e` and `r.field = e`, with the value as ReScript writes it, such as `Rect(1, 6)`, `{x: 1, y: 6}`, `list{1, 2}` or `ref(3)`.
+  Some values have the same JavaScript form, so `Some(3)` shows as `3` and a tuple as an array.
+  Functions aren't sent.
+- A function that calls itself as its last expression still compiles to a loop, so deep tail recursion is safe.
+- After 10,000 lines the program sends `@lines_stopped`.
+- If the traced copy doesn't compile, the program is built without the tracer calls, and the run's `@launched` leaves out `programs.executed_lines`.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/rescript-test-runner/pull/4, sits on `features-list` and adds `programs.stdout_per_line`.
+
+- `bin/trace-prints.js` uses the same typed tree to replace each `Console.log`, `Console.info`, `Console.debug` and `Js.log` in the copy of `Main.res` with a function that knows its line.
+  The compiler has resolved each name, so a function of the student's own called `log` is left alone.
+- The runner sends each print as `@stdout_written` in place of the output, with the line where the print is named.
+  So the line is right after a call returns into it, and for a print passed as a value, as in `xs->Array.forEach(Console.log)`.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/rescript-test-runner/pull/5, sits on `features-list` and adds `programs.structured_errors`.
+
+- If the code doesn't compile, the build sends one `@error_raised` for each error in the compiler's log, `lib/bs/.compiler.log`, with the line, `file`, `start_column`, `end_line`, `end_column` and `raw`.
+  `Syntax error!` gives the kind `syntax`, and only the first is sent.
+  `We've found a bug for you!` gives `compile`.
+  The type is empty, because ReScript's errors have no names.
+- If the program throws, the runner sends `@error_raised` with the kind `runtime` and the exception's name as the type, such as `TooFar`, then one `@error_frame_added` for each frame of `Main.res`, innermost first.
+- With the line tracer's calls in the build, the nearest call before each frame gives its exact line.
+  Without them, each frame has the line that defines its function, and the top level has no line.
