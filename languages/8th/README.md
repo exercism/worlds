@@ -10,6 +10,7 @@ A scenario takes about 0.2 seconds in the image emulated on a Mac, because the i
 
 The runner's Dockerfile unzips 8th with a password held in the repo's secrets, so the image can't be built from a checkout alone.
 To build it on your machine, start from the deployed image and add the script, with a Dockerfile of two lines: `FROM <the deployed 8th test runner image>` and `COPY bin/run-program.sh bin/run-program.sh`.
+On a branch with features, such as `all-features`, add a third line, `COPY bin/worlds-*.8th bin/`.
 
 A program starts with `"maze.8th" f:include`, with the world's name in place of `maze`.
 A world's functions are words in kebab case, such as `move` and `turn-left`.
@@ -51,3 +52,28 @@ A word that the program added with `onexit` still runs after the stop.
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/8th-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.
+
+Each feature branch adds one file, `bin/worlds-*.8th`, which `bin/run-program.sh` loads before `main.8th`.
+Each file defines a `user:eval`, which the library's `eval` finds first, so it can change the program's text before 8th runs it.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/8th-test-runner/pull/3, announces `programs.executed_lines`.
+
+- The runner puts a call at the start of each line of `main.8th`.
+  Inside a word, 8th compiles the call into the word, so it runs each time the word runs.
+- The program sends `@line_started` before each line, and `@variable_changed` for each `var` or `var,` whose value has changed.
+  A string is shown in quotes, and other values as `>s` shows them.
+  Values on the data stack aren't sent.
+- Each of the program's words tells the runner when it starts and ends, so a variable set by the line that called a word is sent with that line.
+- After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/8th-test-runner/pull/4, announces `programs.structured_errors`.
+
+- An exception or a crash is sent as `@error_raised`, with an empty type, because 8th's errors have no class.
+- `Unknown <word>` is a `compile` error, a string or JSON literal with no end is a `syntax` error, and anything else is a `runtime` error.
+- A crash, such as a stack underflow, has no line unless the executed lines feature is there too.
+  With it, a runtime error gets the line that was running and one `@error_frame_added` for each word that was running.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/8th-test-runner/pull/5, announces `programs.stdout_per_line`.
+
+- The runner puts the line in front of each `.`, `cr`, `space`, `puts` and `putc`, and sends each print as `@stdout_written` with that line.
+- A print through `G:.` or `G:puts` is sent with no line, and one through `G:cr`, `con:` words or `f:stdout` isn't sent.
