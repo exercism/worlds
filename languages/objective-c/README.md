@@ -1,7 +1,7 @@
 # Objective-C
 
 Objective-C runs inside its test runner's image, `worlds/objective-c-test-runner`.
-The runner's scripts are on the `run-program` branch of https://github.com/iHiD/objective-c-test-runner.
+The runner's scripts are on the `all-features` branch of https://github.com/iHiD/objective-c-test-runner.
 `bin/build-program.sh` builds every `.m` file in the folder once with `clang`, with ARC and blocks turned on, and leaves the program in the folder as `program`.
 `bin/run-program.sh` runs that program for each scenario.
 The build takes about 0.3 seconds in the image and a scenario takes about 0.015 seconds.
@@ -38,6 +38,7 @@ Foundation here is GNUstep's and differs from Apple's in places:
 - `NSURLSession`, XML parsing and TLS are left out of the build.
 - Text conversion covers only the encodings GNUstep has built in, such as UTF-8, UTF-16, ASCII and Latin-1, because the build has no iconv.
 - `NSLog` writes to stderr with a date and a process number in front, as it does on a Mac.
+- A program that writes through `[NSFileHandle fileHandleWithStandardOutput]`, or asks a caught exception for its `description`, ends with a segmentation fault after `main` returns, even with no Worlds code in it.
 
 ## Running and stopping
 
@@ -46,13 +47,13 @@ It stops the program with `_exit`, after flushing its output.
 Nothing in the student's code can stop that: no `@catch` or `@finally` block and no `atexit` handler runs.
 
 A compile error has the form `main.m:5:23: error:`, and the engine marks that line.
-An uncaught exception prints its name and reason, such as `Uncaught exception NSRangeException, reason: Index 3 is out of range 1`, and has no line.
-A crash such as a write through a null pointer prints nothing and has no line.
-If the build printed a warning, the engine marks the warning's line for either of these, which can be the wrong line.
+An uncaught exception prints its name and reason, such as `Uncaught exception NSRangeException, reason: Index 3 is out of range 1`.
+With `programs.structured_errors`, the runner sends it with the line in `main.m` that threw and the frames above it, and does the same for a crash such as a write through a null pointer.
+Without it, neither has a line, and if the build printed a warning, the engine marks the warning's line, which can be the wrong line.
 
 ## Building the image
 
-Build the image with this Dockerfile, using a checkout of the fork's `run-program` branch as the build's folder:
+Build the image with this Dockerfile, using a checkout of the fork's `all-features` branch as the build's folder:
 
 ```
 FROM alpine:3.22 AS gnustep
@@ -75,10 +76,11 @@ RUN git clone --depth 1 --branch base-1_31_1 https://github.com/gnustep/libs-bas
  && make install debug=no strip=yes
 
 FROM alpine:3.22
-RUN apk add --no-cache jq coreutils clang lld musl-dev libffi icu-libs libcurl
+RUN apk add --no-cache jq coreutils clang lld musl-dev libffi icu-libs libcurl python3
 COPY --from=gnustep /usr/local /usr/local
 WORKDIR /opt/test-runner
 COPY . .
+RUN for script in bin/prepare-*.sh; do [ ! -e "${script}" ] || "${script}" || exit 1; done
 ENTRYPOINT ["/opt/test-runner/bin/run.sh"]
 ```
 
@@ -86,12 +88,18 @@ ENTRYPOINT ["/opt/test-runner/bin/run.sh"]
 docker build -t worlds/objective-c-test-runner -f <path to that Dockerfile> <path to the test runner's checkout>
 ```
 
-The build takes about five minutes, and the image is about 490 MB, most of it `clang`.
+The build takes about five minutes, and the image is about 530 MB, most of it `clang`.
 The `sed` line changes one condition in libobjc2.
 On Alpine for arm64 the unwinder returns a meaningless value when no code catches an exception, so libobjc2 never calls GNUstep's handler and the program aborts without a message.
 With the change, libobjc2 calls the handler whenever a throw returns.
 GNUstep needs GNU `tar` to install and needs libcurl to configure with this runtime, although `NSURLSession` is left out.
+The runner's feature branches need Python 3, and each `bin/prepare-*.sh` script compiles the code those branches link into programs, once.
 
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/objective-c-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.
+Three branches sit on it:
+
+- `programs.structured_errors`, https://github.com/iHiD/objective-c-test-runner/pull/3, sends compile errors (with `syntax` for clang's parse errors), exceptions that nothing catches, and crashes, with their frames in `main.m`.
+- `programs.executed_lines`, https://github.com/iHiD/objective-c-test-runner/pull/4, rewrites `main.m` from clang's syntax tree to send each line and each variable it changed.
+- `programs.stdout_per_line`, https://github.com/iHiD/objective-c-test-runner/pull/5, sends each print to `stdout` with its line. `NSLog` writes to stderr, and is left as it is.
