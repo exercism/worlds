@@ -140,8 +140,9 @@ func TestAWorldErrorFailsTheScenarioOnItsLine(t *testing.T) {
 
 // record runs a test runner's events and world calls through a scenario of
 // the first maze, and returns the lines_executed that the engine writes. A
-// line that starts with "@" is an event, and any other is a call.
-func record(t *testing.T, exitCode int, lines ...string) (string, Features) {
+// line that starts with "@" is an event, and any other is a call. stdout is
+// the program's plain output.
+func record(t *testing.T, exitCode int, stdout string, lines ...string) (string, Features) {
 	script, err := embedded(t).script("maze")
 	if err != nil {
 		t.Fatal(err)
@@ -165,7 +166,7 @@ func record(t *testing.T, exitCode int, lines ...string) (string, Features) {
 	var finished struct {
 		LinesExecuted json.RawMessage `json:"lines_executed"`
 	}
-	if err := script.invokeInto(&finished, "finish", runEnd{ExitCode: exitCode, Stdout: "everything printed\n"}); err != nil {
+	if err := script.invokeInto(&finished, "finish", runEnd{ExitCode: exitCode, Stdout: stdout}); err != nil {
 		t.Fatal(err)
 	}
 	return string(finished.LinesExecuted), features
@@ -181,7 +182,7 @@ func expectRecord(t *testing.T, got string, entries ...string) {
 // A test runner sends each event as fields with tabs between them, and says
 // which line made each change. The record has one entry for each run of a line.
 func TestTheRecordOfATracedRun(t *testing.T) {
-	got, features := record(t, 1,
+	got, features := record(t, 1, "",
 		"@launched\ttests.results_per_test\tprograms.stdout\tprograms.executed_lines",
 		"@line_started\t3",
 		"@variable_changed\t3\tname\t\"a\\tb\\\\\"",
@@ -218,7 +219,7 @@ func TestTheRecordOfATracedRun(t *testing.T) {
 // A runner that doesn't report lines gets an entry for each world call. What
 // it printed arrives as one block at the end, with no line.
 func TestTheRecordOfARunWithNoLines(t *testing.T) {
-	got, _ := record(t, 0, "move\t3", "move\t3", "turn_left\t4")
+	got, _ := record(t, 0, "everything printed\n", "move\t3", "move\t3", "turn_left\t4")
 	expectRecord(t, got,
 		`{"line":3,"events":[{"type":"call","name":"move","events":[{"type":"moved","row":1,"col":0}]}]}`,
 		`{"line":3,"events":[{"type":"call","name":"move","events":[{"type":"moved","row":2,"col":0}]}]}`,
@@ -228,7 +229,7 @@ func TestTheRecordOfARunWithNoLines(t *testing.T) {
 
 // A syntax or compile error stays out of the list, because nothing ran.
 func TestAnErrorBeforeTheRunIsBesideTheList(t *testing.T) {
-	got, _ := record(t, 1, "@launched\tprograms.structured_errors", "@error_raised\tsyntax\t2\tSyntaxError\tunexpected end")
+	got, _ := record(t, 1, "everything printed\n", "@launched\tprograms.structured_errors", "@error_raised\tsyntax\t2\tSyntaxError\tunexpected end")
 	expectRecord(t, got, `{"line":null,"events":[{"type":"stdout","text":"everything printed\n"}]}`)
 }
 
@@ -236,7 +237,7 @@ func TestAnErrorBeforeTheRunIsBesideTheList(t *testing.T) {
 // line after the one that made it, or by itself when no line follows. That
 // form gives the same record.
 func TestTheRecordFromTheEarlierEvents(t *testing.T) {
-	got, features := record(t, 1,
+	got, features := record(t, 1, "",
 		"@launched\t0\t{\"features\":{\"tests\":[],\"programs\":[\"executed_lines\"]}}",
 		"@line\t5\t{\"depth\":0}",
 		"@line\t{\"line\":1,\"depth\":1,\"variables\":{\"count\":\"2\"}}",
@@ -254,6 +255,28 @@ func TestTheRecordFromTheEarlierEvents(t *testing.T) {
 	if !slices.Equal(features.Programs, []string{"executed_lines"}) {
 		t.Errorf("unexpected features: %+v", features)
 	}
+}
+
+// A print sent as an event goes to the pipe in place of the program's output,
+// so whatever is left in the output came from elsewhere, such as a subprocess.
+// It joins the record at the end.
+func TestOutputThatNoEventHoldsIsKept(t *testing.T) {
+	got, _ := record(t, 0, "from ls\n", "@line_started\t3", "@stdout_written\t3\thello\\n", "@line_started\t4")
+	expectRecord(t, got,
+		`{"line":3,"events":[{"type":"stdout","text":"hello\n"}]}`,
+		`{"line":4,"events":[{"type":"stdout","text":"from ls\n"}]}`,
+	)
+}
+
+// A runner that also lets each print reach the output has every event's text
+// there. Those texts are cut out, and only the rest joins the record.
+func TestOutputThatEventsHoldIsNotRecordedTwice(t *testing.T) {
+	got, _ := record(t, 0, "hello\nfrom ls\nbye\n",
+		"@line_started\t3", "@stdout_written\t3\thello\\n", "@stdout_written\t3\tbye\\n")
+	expectRecord(t, got, `{"line":3,"events":[{"type":"stdout","text":"hello\n"},{"type":"stdout","text":"bye\n"},{"type":"stdout","text":"from ls\n"}]}`)
+
+	got, _ = record(t, 0, "hello\n", "@line_started\t3", "@stdout_written\t3\thello\\n")
+	expectRecord(t, got, `{"line":3,"events":[{"type":"stdout","text":"hello\n"}]}`)
 }
 
 func TestFieldsAreEscaped(t *testing.T) {

@@ -23,7 +23,8 @@ export class Session {
   private traced = false;
   private calls = 0;
   private over = false;
-  private printed = false;
+  // The text of each stdout event the runner sent.
+  private readonly printed: string[] = [];
   private failedCall: RunError | null = null;
   // Every error a test runner reported, in order.
   private readonly errors: RunError[] = [];
@@ -79,7 +80,7 @@ export class Session {
   }
 
   stdoutWritten(line: number | null, text: string): void {
-    this.printed = true;
+    this.printed.push(text);
     this.entryFor(line).events.push({ type: "stdout", text });
   }
 
@@ -127,7 +128,8 @@ export class Session {
   }
 
   finish(end: RunEnd): ScenarioResult {
-    if (end.stdout && !this.printed) this.stdoutWritten(null, end.stdout);
+    const uncovered = uncoveredOutput(end.stdout ?? "", this.printed);
+    if (uncovered) this.stdoutWritten(null, uncovered);
 
     const result: ScenarioResult = {
       slug: this.scenario.slug,
@@ -252,6 +254,24 @@ export class Session {
     });
     return { outcome: this.rules.call(name, args), args };
   }
+}
+
+// The part of the program's plain output that no stdout event holds, such as a
+// subprocess's output. Most runners send a print to the pipe in place of the
+// output, so the whole output is left. A runner that also lets the print reach
+// the output has every event's text in the output, in order, and those texts
+// are cut out: with "a\n" and "b\n" sent, "a\nls says hi\nb\n" leaves "ls says hi\n".
+export function uncoveredOutput(stdout: string, printed: string[]): string {
+  let left = "";
+  let from = 0;
+  for (const text of printed) {
+    if (!text) continue;
+    const at = stdout.indexOf(text, from);
+    if (at === -1) return stdout;
+    left += stdout.slice(from, at);
+    from = at + text.length;
+  }
+  return left + stdout.slice(from);
 }
 
 export function startSession(world: World, scenarioSlug: string, offered: string[]): Session {

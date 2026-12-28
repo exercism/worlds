@@ -83,7 +83,8 @@ var Bundle = (() => {
       __publicField(this, "traced", false);
       __publicField(this, "calls", 0);
       __publicField(this, "over", false);
-      __publicField(this, "printed", false);
+      // The text of each stdout event the runner sent.
+      __publicField(this, "printed", []);
       __publicField(this, "failedCall", null);
       // Every error a test runner reported, in order.
       __publicField(this, "errors", []);
@@ -127,7 +128,7 @@ var Bundle = (() => {
       this.entryFor(line).events.push({ type: "variable_changed", name, value });
     }
     stdoutWritten(line, text) {
-      this.printed = true;
+      this.printed.push(text);
       this.entryFor(line).events.push({ type: "stdout", text });
     }
     // A syntax or compile error stops the program before any of it runs, so it stays out of the list.
@@ -172,8 +173,9 @@ var Bundle = (() => {
       }
     }
     finish(end) {
-      var _a;
-      if (end.stdout && !this.printed) this.stdoutWritten(null, end.stdout);
+      var _a, _b;
+      const uncovered = uncoveredOutput((_a = end.stdout) != null ? _a : "", this.printed);
+      if (uncovered) this.stdoutWritten(null, uncovered);
       const result = {
         slug: this.scenario.slug,
         name: this.scenario.name,
@@ -193,7 +195,7 @@ var Bundle = (() => {
       } else if (end.timedOut) {
         result.status = "error";
         result.timed_out = true;
-        result.message = `Your code ran for more than ${(_a = end.timeoutSeconds) != null ? _a : 10} seconds, so it was stopped.`;
+        result.message = `Your code ran for more than ${(_b = end.timeoutSeconds) != null ? _b : 10} seconds, so it was stopped.`;
         result.error = this.timeout(result.message);
       } else if (end.exitCode !== 0) {
         result.status = "error";
@@ -292,6 +294,18 @@ var Bundle = (() => {
       return { outcome: this.rules.call(name, args), args };
     }
   };
+  function uncoveredOutput(stdout, printed) {
+    let left = "";
+    let from = 0;
+    for (const text of printed) {
+      if (!text) continue;
+      const at = stdout.indexOf(text, from);
+      if (at === -1) return stdout;
+      left += stdout.slice(from, at);
+      from = at + text.length;
+    }
+    return left + stdout.slice(from);
+  }
   function startSession(world2, scenarioSlug, offered) {
     const scenario = world2.scenarios.find((candidate) => candidate.slug === scenarioSlug);
     if (!scenario) throw new Error(`The ${world2.slug} world has no scenario called ${scenarioSlug}.`);

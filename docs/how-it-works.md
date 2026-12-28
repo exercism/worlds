@@ -145,6 +145,9 @@ The session in `core/session.ts` builds the list by these rules:
 - An event with no line joins the current entry.
   If there is no entry yet, it starts one with `"line": null`.
 - A runner with no `executed_lines` feature reports no lines, so each world call gets an entry of its own.
+- At the end of the run, the program's plain output joins the record as one `stdout` event with no line, with the text of the `stdout` events left out.
+  A runner sends each print to the pipe in place of the program's output, so the plain output holds only what the runner didn't catch, such as a subprocess's output or a build's warnings.
+  If a runner also lets each print reach the output, the session finds every event's text there in order and cuts it out, so no print is recorded twice.
 - A syntax or compile error stops the program before any of it runs, so it stays out of the list.
   It is in the scenario's `error`, beside the list.
   The scenario's `error` also holds any other error that stopped the run, so that a summary needs no list.
