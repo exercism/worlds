@@ -29,9 +29,11 @@ None has one today.
 ## Pipes
 
 Godot's `FileAccess` refuses to open a named pipe.
-So `interop.gd` starts one `/bin/sh` with `OS.execute_with_pipe`, and that shell passes lines on.
-It sends each line it reads from Godot to the pipe in `INTEROP_CALLS`, reads one reply from the pipe in `INTEROP_REPLIES`, and sends it back.
-When Godot ends, the shell reads the end of its input and ends too.
+So `interop.gd` starts one `/bin/sh` with `OS.execute_with_pipe`, and that shell runs two `cat`s.
+One passes everything Godot writes to the pipe in `INTEROP_CALLS`, and the other passes every reply from the pipe in `INTEROP_REPLIES` back to Godot.
+Events need no reply, so they go out in the same stream as the calls and stay in order.
+`interop.gd` keeps events until the next call, and then writes them all at once.
+When Godot ends, the first `cat` reads the end of its input, and the shell stops the second one.
 
 ## How a call finds its line
 
@@ -65,3 +67,37 @@ The playground's editor colours `func`, `if`, `while` and the other words in `co
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/gdscript-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.
+
+The three features below sit on `features-list`.
+The world's `interop.gd` does the work at run time, and each runner branch turns on its own feature by listing it in `WORLDS_FEATURES`.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/gdscript-test-runner/pull/3, adds `programs.executed_lines`.
+
+- `bin/build-program.sh` writes a copy of `main.gd` into `.worlds-traced` with `bin/trace.gd`, a rewriter written in GDScript, so the image needs nothing new.
+  It puts a call to `interop.gd`'s tracer in front of each statement, on the statement's own line, so every line keeps its number.
+- The program sends `@line_started` before each statement in a function of `main.gd`.
+  `elif` and `while` take the call in their condition, so a loop sends its line each time it checks it, and a `for` loop sends its line again at the start of each pass.
+- Each call passes the variables in scope: the function's parameters and locals, and the script's `var` members.
+  The tracer sends `@variable_changed` for each one that changed since the last line of the same function, so changes made through calls, such as `names.append("c")`, are caught.
+  A function sends its parameters on its first line, and the first blank line after a function sends the changes of its last line.
+- Values are shown as `print` shows them, and a string in quotes.
+- A line that runs again with nothing sent in between, such as `while i < 3: i += 1`, sends its line once.
+- Statements in inner classes and lambdas aren't traced.
+- If the copy fails to load, the program runs untraced, and `@launched` leaves the feature out.
+- After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/gdscript-test-runner/pull/4, adds `programs.structured_errors`.
+
+- `bin/build-program.sh` loads a copy of `main.gd` with `bin/check.gd`, and sends one `@error_raised` for each error, with its line and `file`.
+  Godot gives no error names or columns.
+- Godot calls every error a "Parse Error".
+  The copy has one more function that can never be analysed, and Godot only analyses a script that parses, so that function's error tells a `compile` error from a `syntax` error.
+- A script error at run time is a `runtime` error with Godot's message, and one `@error_frame_added` for each frame in `main.gd`.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/gdscript-test-runner/pull/5, adds `programs.stdout_per_line`.
+
+- The `Logger` in `interop.gd` receives every print, and sends `@stdout_written` with the line in `main.gd` that printed it, from `Engine.capture_script_backtraces()`.
+  A print inside a function has the function's own line.
+- The print still reaches stdout, and `printerr` stays on stderr.
+
+With all three, the build starts Godot twice and takes about 3.2 seconds in the image emulated on a Mac, inside the engine's 10 seconds.
