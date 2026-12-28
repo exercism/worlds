@@ -64,8 +64,10 @@ The runner's `executed-lines` branch, https://github.com/iHiD/arm64-assembly-tes
 - `bin/build-program.sh` builds the code as it is, then builds it again from a copy of `main.s` with `__worlds_line <line>;` in front of each instruction, on the instruction's own line.
   The macro calls a routine that saves every register and the flags, calls the tracer, and puts them back.
 - The program sends `@line_started` before each instruction line of `main.s`, and `@variable_changed` for each register and data label that the line changed.
-- The registers shown are `x0` to `x28` and the flags. This choice is provisional, and `shown_registers` in the runner's `program-support/worlds_trace.c` is the one place to change it.
-  A register that the line names as `wN` is sent as `wN` with its 32-bit value. Values are signed decimal numbers.
+- The registers shown are `x0` to `x28` and the flags.
+  This choice is provisional, and `shown_registers` in the runner's `program-support/worlds_trace.c` is the one place to change it.
+  A register that the line names as `wN` is sent as `wN` with its 32-bit value.
+  Values are signed decimal numbers.
 - After a call into C, only its result is sent: nothing for a world function that returns `void`, and `w0` for one that returns a number or a boolean.
 - A data label such as `counter: .word 0` is sent by its name, and a label with several numbers as `{1, 2, 3}`.
 - After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
