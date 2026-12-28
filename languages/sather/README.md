@@ -61,8 +61,38 @@ An uncaught `raise` prints `Uncaught STR exception:` and its text with no line.
 
 A run-time error ends a Sather program with `abort`, which writes out nothing that is still in the output buffer.
 On the first call `interop.c` gives the program's output a buffer of one line, so what the program printed before the error is kept.
-A program that prints and fails before its first call to the world loses what it printed.
+Without `programs.stdout_per_line`, a program that prints and fails before its first call to the world loses what it printed.
 
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/sather-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
+
+The three feature branches below share a patch to `sacomp` and a C tracer, which the build links into the program.
+The runner's patch `worlds-lines.patch` adds the option `-worlds_trace main.sa`.
+With it, `sacomp` puts a call to `worlds_line` before each statement of `main.sa`, and a call to `worlds_return` wherever one of its routines returns.
+Both pass the routine's frame, which points at its arguments and named locals.
+A table that `sacomp` already writes for its own debugger gives each one's name, type and line.
+Only code in `main.sa` is traced, so a routine of the world's class that `include MAZE;` copies into `MAIN` isn't.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/sather-test-runner/pull/3, sits on `features-list` and adds `programs.executed_lines`.
+
+- The program sends `@line_started` before each statement.
+  Several statements on one line send the line once, and a statement after a call to a routine of `main.sa` sends it again.
+- It sends `@variable_changed` for each argument or local that the line before changed, as Sather writes it, such as `5`, `"text"` or `void`.
+  A list shows as `[1, 2]`, and any other object as `POINT(x=1, y=2)`.
+- A routine's arguments are sent on its first line, and a local once the line that declares it has run.
+  An iter's arguments are sent again each time the loop calls it.
+- After 10,000 lines, it sends `@lines_stopped` and the program goes on untraced.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/sather-test-runner/pull/4, sits on `executed-lines` and adds `programs.structured_errors`.
+
+- A failed build sends `@error_raised` for each error in `main.sa`, with the kind `compile`, or only the first syntax error with the kind `syntax`.
+  Each error has its line and the columns of the word or string it points at.
+- A failed check, such as an index out of bounds, sends `@error_raised` with its line and message.
+  A raise that nothing catches sends the line that raised it, the exception's class, and its text if it is a `STR`.
+  A crash, such as a stack overflow, sends the line that was running.
+- After each run-time error, the program sends a frame for each routine of `main.sa` that was running, up to 50.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/sather-test-runner/pull/5, sits on `executed-lines` and adds `programs.stdout_per_line`.
+Each write to stdout sends `@stdout_written` with the line the tracer is on, in place of stdout.
+A print such as `#OUT + "moved " + n + "\n";` sends one event for each part.
