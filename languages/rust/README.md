@@ -38,7 +38,8 @@ The runner's `executed-lines` branch, https://github.com/iHiD/rust-test-runner/p
 
 - `build-program.sh` builds the code as it is, then builds it again from a copy of `main.rs` with a call to the tracer before each statement, written by a `syn` rewriter that moves no line.
 - The program sends `@line_started` before each statement, and `@variable_changed` after each `let`, each assignment to a local variable, and for parameters and names bound by `for`, `if let`, `while let` and match arms.
-- A loop's line is sent each time it goes round. Several statements on one line send it once, unless something between them calls a function, so each world call on a line gets its own step.
+- A loop's line is sent each time it goes round.
+  Several statements on one line send it once, unless something between them calls a function, so each world call on a line gets its own step.
 - After a method call on a variable (`v.push(1)`) or passing it as `&mut`, the variable is sent if its value changed.
 - Values are the `Debug` text, such as `"bob"`, `[1, 2]` or `Point { x: 1, y: 2 }`, or `<value>` for a type with no `Debug`.
 - The tracer writes to the calls pipe itself, so the lines before the first world call arrive before `program_started`.
