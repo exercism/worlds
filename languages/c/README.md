@@ -30,14 +30,17 @@ The runner's `executed-lines` branch, https://github.com/iHiD/c-test-runner/pull
 
 - `bin/build-program.sh` builds the code as it is, then builds it again from a copy of `main.c` that tree-sitter has rewritten, with a call before each statement on the statement's own line.
 - The program sends `@line_started` before each line of `main.c`, and `@variable_changed` for each variable a line assigned, incremented or passed to a function, if its value changed.
-- A function's parameters are sent on the line that names the function. A `while` or `do` line is sent each time it checks its condition, and a `for` line each time the loop goes round.
-- Values are text: a number, `true` or `false`, a `char` as `'q'`, a string as `"bob"`, and an array of `int` or `double` as `{1, 2, 3}`. Structs and other pointers are left out.
+- A function's parameters are sent on the line that names the function.
+  A `while` or `do` line is sent each time it checks its condition, and a `for` line each time the loop goes round.
+- Values are text: a number, `true` or `false`, a `char` as `'q'`, a string as `"bob"`, and an array of `int` or `double` as `{1, 2, 3}`.
+  Structs and other pointers are left out.
 - After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
 
 The runner's `stdout-per-line` branch, https://github.com/iHiD/c-test-runner/pull/5, announces `programs.stdout_per_line`.
 
 - The second build puts a header before `main.c` that turns `printf`, `puts`, `putchar`, `fprintf`, `fputs`, `fputc`, `putc`, `vprintf`, `vfprintf` and `fwrite` into macros that pass `__LINE__`.
-- Each print to `stdout` is sent as `@stdout_written` with its line, in place of the output. For a call over several lines, gcc gives the line of the call's name.
+- Each print to `stdout` is sent as `@stdout_written` with its line, in place of the output.
+  For a call over several lines, gcc gives the line of the call's name.
 
 Only `main.c` is traced, and only its prints carry a line.
 If the second build fails, the runner runs the student's code as it is, and leaves those features out of `@launched`.
