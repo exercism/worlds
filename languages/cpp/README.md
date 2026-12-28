@@ -28,3 +28,27 @@ The runner's `structured-errors` branch, https://github.com/iHiD/cpp-test-runner
   If an `assert` fails, the type is `SIGABRT` and the message is `Assertion failed:` and the assertion.
 
 The line and the frames cover `main.cpp` only.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/cpp-test-runner/pull/4, announces `programs.executed_lines`.
+
+- `bin/build-program.sh` builds the code as it is, then builds it again from a copy of `main.cpp` that tree-sitter has rewritten, with a call before each statement on the statement's own line, and a watcher after each declaration.
+- The program sends `@line_started` before each line of `main.cpp`, and `@variable_changed` for each local variable or parameter whose value changed since the last line.
+  So a change through a reference, or by a call such as `v.push_back(4)`, is sent too.
+- A function's parameters are sent on the line that names the function.
+  A `for` or `while` line is sent each time it checks its condition, and a range `for` line on each pass.
+- Values are text: a string as `"bob"`, a `char` as `'q'`, a container as `{1, 2}`, a map as `{"a": 1}`, and a struct or class defined in `main.cpp` as `Robot{moves: 1}`.
+  Any other value shows through `<<` if it can be printed, or as `?`.
+- After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
+
+A member changed inside a method is sent as a change to the variable that holds the object, on the caller's line.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/cpp-test-runner/pull/5, sits on `executed-lines` and announces `programs.stdout_per_line`.
+
+- `std::cout` writes through a stream buffer that sends each print as `@stdout_written` with the line that is running.
+  The second build links with `--wrap` for `printf`, `vprintf`, `puts` and `putchar`, which send their prints the same way.
+- In `std::cout << "Start: " << greet()`, the text before the call is sent on the caller's line, `greet`'s own prints on their lines, and the rest on the caller's line again.
+- Every print still reaches stdout, and the engine cuts the sent text out of it.
+
+Only `main.cpp` is traced.
+Writes to `std::cerr`, and writes through other C functions such as `fprintf(stdout, ...)`, reach stdout with no line.
+If the second build fails, the runner runs the student's code as it is, and leaves those features out of `@launched`.
