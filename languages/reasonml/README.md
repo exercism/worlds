@@ -60,7 +60,8 @@ Everything the program printed before the stop is kept.
 - If a program throws at run time, the error output is Node's stack with lines of `Main.bs.js`, the compiled JavaScript.
   On `run-program`, the engine marks no line, because nothing maps those lines back to `Main.re`.
   The `structured-errors` and `executed-lines` branches below map them together.
-- `Js.log` and `print_endline` print. On `run-program`, the output arrives as one block at the end, and the `stdout-per-line` branch below sends each print with its line.
+- `Js.log` and `print_endline` print.
+  On `run-program`, the output arrives as one block at the end, and the `stdout-per-line` branch below sends each print with its line.
 
 ## The editor
 
