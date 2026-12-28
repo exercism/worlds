@@ -41,3 +41,41 @@ A division by zero has no line on AArch64, which is what the image is on an Appl
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/free-pascal-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test`, `tests.task_ids` and `programs.stdout`.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/free-pascal-test-runner/pull/5, sits on `features-list` and adds `programs.executed_lines`.
+
+- After the plain build, `bin/build-program.sh` builds a copy of `main.pas` with calls to a line tracer added as text, using fcl-passrc, Free Pascal's own parser, so every statement keeps its line.
+  The build loads the tracer with `-Fa`, so `main.pas` needs no change to its uses clause.
+- The program sends `@line_started` before each statement, and each time a `while` or `until` checks its condition.
+  A line with several statements, or a loop or an `if` with its body on one line, sends its line once until a variable changes or another routine runs.
+- It sends `@variable_changed` for the parameters, local variables and `Result` of the routine that is running, and for the global variables, by comparing each one's value with its value at the last line.
+  Parameters are reported on the routine's first line, and a statement that assigns to a variable reports it even if the value is the same.
+  Values are written as in Pascal, such as `'it''s'`, `true`, `[1, 2]` and `(Row: 0; Col: 3)`, and cut at 200 characters.
+- After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
+- If the traced copy doesn't build, the build tries a copy with lines only, then falls back to the plain program, and `@launched` leaves the feature out.
+  A program in a mode without exceptions, such as `{$mode TP}`, runs untraced.
+
+Only `main.pas` is traced. Objects' fields and variables changed through a pointer aren't reported.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/free-pascal-test-runner/pull/4, sits on `features-list` and adds `programs.structured_errors`.
+
+- If the code doesn't compile, the build sends one `@error_raised` for each error from the compiler's `-vq` output, with the line, `file`, `start_column`, the message and `raw`.
+  The type is the compiler's message number, such as `4001`.
+  Messages numbered 2000 to 2999 come from the scanner and have the kind `syntax`, and the rest are `compile`.
+  The events stop after the first syntax error.
+- If an exception escapes the program, a replaced `ExceptProc` sends `@error_raised` with the kind `runtime`, the exception's class (such as `ERangeError`) and its message, then one `@error_frame_added` for each place in `main.pas` on its stack.
+  `SysUtils` turns every run-time error into an exception, so this covers range checks, division by zero, access violations and failed assertions.
+  Free Pascal's crash report then goes to error output.
+
+On AArch64, a range check error or a division by zero has no line, and the caller of a function that raises is missing from the stack. A stack overflow hangs before any handler runs.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/free-pascal-test-runner/pull/3, sits on `features-list` and adds `programs.stdout_per_line`.
+
+- The build loads a unit with `-Fa` that puts its own driver on `Output` and `StdOut`.
+  Free Pascal calls the driver at the end of every `Write` and `WriteLn` statement, and the driver finds the line of `main.pas` that printed from the frames above it.
+  Each statement sends one `@stdout_written` with that line, in place of writing to stdout.
+- A print inside a function names the function's line.
+
+A unit that replaces `Output` itself, such as `Crt`, sends its prints to plain stdout with no line.
+
+All three branches write their events on file descriptor 9, which `bin/run-program.sh` opens on the calls pipe, and put the compiled units in `.worlds-units` in the program's folder.
