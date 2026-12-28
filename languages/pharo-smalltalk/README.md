@@ -67,3 +67,37 @@ The Tab key types a tab.
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/pharo-smalltalk-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.
+
+`Interop event:` sends an event from the runner, such as `@line_started`, on the calls pipe.
+Events wait in the pipe's buffer until the next call or `Interop flush`, which the runner sends before the program ends.
+A `@line_started` that repeats the last thing sent is dropped, so a loop's condition on the loop's own line isn't sent twice.
+`Interop stdout:line:` joins what the program prints on one line into one `@stdout_written`.
+It sends that event when the text ends a line, when the program prints on another line, or before any other event or call.
+The first event opens the pipes and sends `program_started`, as the first call does.
+
+The three feature branches below each load their classes from `bin/program/` in the runner into the program's image at build.
+`WorldsEvents` sends their events through `Interop`.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/pharo-smalltalk-test-runner/pull/3, announces `programs.executed_lines`.
+
+- The build compiles `main.st` a second time with `WorldsLinesPlugin` as an Opal parse plugin, which adds calls to `WorldsLines` to the parsed program before the compiler binds any names.
+  Every node of the student's code keeps its place in `main.st`.
+  If that compile fails, the plain program is kept and the run doesn't announce the feature.
+- The program sends `@line_started` before the first statement of each line, in `main.st` and in every block.
+- An assignment sends `@variable_changed` with the value's `printString`, cut at 200 characters.
+  A block's arguments are sent as it starts, against its first line.
+- A statement that sends a message to a variable, such as `list add: 3`, sends the variable if its `printString` has changed.
+  Messages that only read their receiver, such as `printString`, `do:` and arithmetic, send nothing.
+- After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/pharo-smalltalk-test-runner/pull/4, announces `programs.structured_errors`.
+
+- A syntax error or an unknown capitalised name in the build sends `@error_raised` of the kind `syntax` or `compile`, with the line, the message, `file`, `start_column` and `raw`.
+- An `Error` or a `Halt` that stops the run sends `@error_raised` of the kind `runtime`, with the error's class as its type.
+- One `@error_frame_added` follows for each context of `main.st` on the stack, innermost first, as `main` or `block in main`.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/pharo-smalltalk-test-runner/pull/5, announces `programs.stdout_per_line`.
+
+- The run puts a `WorldsTranscript` in the `Transcript` global, which sends every print through `Interop stdout:line:` in place of printing it.
+- The line is the line of `main.st` that the program was running, found from the stack, so a print inside a block has the block's line.
+- Text written to `Stdio stdout` reaches stdout with no line.
