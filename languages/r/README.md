@@ -46,3 +46,11 @@ The runner's `executed-lines` branch, https://github.com/iHiD/r-test-runner/pull
 - A parameter is sent on the function's first line only if its argument is a constant or simple arithmetic, because reading any other argument early could call the world out of order.
 - Values are written as `deparse()` writes them, such as `"text"` or `c(1, 4)`.
 - After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/r-test-runner/pull/5, sits on `executed-lines` and announces `programs.stdout`, `programs.stdout_per_line` and `programs.executed_lines`.
+
+- `bin/trace-lines.R` sinks the program's output into a raw connection, and each call it adds before a statement sends what has built up as `@stdout_written`, with the line that printed it.
+- A print inside a function gets the function's line, and `print(f())` gets its own line.
+- The interop layer calls `getOption("worlds.before_call")` before each call, and the runner sets it, so text printed earlier in the same statement arrives before the call.
+- The runner also sends the output before an error stops R, at the end of the run, and from a finalizer when `quit()` stops the program.
+- Output that bypasses R's connections, such as a subprocess's, still reaches stdout, and the engine shows it at the end.
