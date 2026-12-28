@@ -75,9 +75,11 @@ The runner's `structured-errors` branch, https://github.com/iHiD/lean-test-runne
 
 - The build checks each file with `lean --json`, and sends each error as `@error_raised` with the kind `compile`, Lean's name for the error as the type (such as `lean.unknownIdentifier`), `file`, the columns and `raw`.
 - If a file has a syntax error, the build sends only the first one, with the kind `syntax`, because Lean's later errors follow from it.
-- An uncaught exception is sent with the kind `runtime` and the `IO.Error` constructor as the type, such as `IO.Error.userError`. It has no line.
+- An uncaught exception is sent with the kind `runtime` and the `IO.Error` constructor as the type, such as `IO.Error.userError`.
+  It has no line.
 - A panic stops the program with exit code 1, and is sent with the type `panic`.
-  A `panic!` in `Main.lean` gives its line. A panic in Lean's library, such as `Option.get!`, gives no line.
+  A `panic!` in `Main.lean` gives its line.
+  A panic in Lean's library, such as `Option.get!`, gives no line.
 
 The runner's `stdout-per-line` branch, https://github.com/iHiD/lean-test-runner/pull/5, announces `programs.stdout_per_line`.
 
