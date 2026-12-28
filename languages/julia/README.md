@@ -34,3 +34,21 @@ The runner's `structured-errors` branch, https://github.com/iHiD/julia-test-runn
 
 The line and the frames cover `main.jl` only.
 The interop layer's stop with `exit` sends no error.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/julia-test-runner/pull/4, sits on `features-list` and adds `programs.executed_lines`.
+
+- `bin/trace-lines.jl` parses `main.jl` and runs it one top-level statement at a time, as `include` does, with calls added to each statement's parsed code.
+- The program sends `@line_started` before each line of `main.jl`, and `@variable_changed` straight after each assignment.
+- A `for` line is sent each time the loop goes round, with the new value of its variable, and so is each check of a `while` condition.
+- A function's parameters are sent on its signature's line each time it is called.
+- A call to a function whose name ends in `!`, such as `push!(list, 2)`, sends its first argument.
+- Values are written as `repr` writes them, such as `"two"` or `[1, 4, 9]`, and a function as its name or `anonymous function`.
+- After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
+- The tracer adds about 1.4 seconds to each scenario under emulation, most of it Julia compiling the tracer.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/julia-test-runner/pull/5, sits on `features-list` and adds `programs.stdout_per_line`.
+
+- `bin/stdout-per-line.jl` replaces Julia's `stdout` with a stream that sends each print as `@stdout_written`, with the line of `main.jl` that printed it.
+- The stream reads the stack for the line, so a print inside a function gets the function's line, and `println(greet("bob"))` gets its own line.
+- One call to `print`, `println` or `display` sends one event.
+- Output that bypasses Julia's `stdout`, such as `Core.println` or a subprocess, reaches stdout with no line.
