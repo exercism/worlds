@@ -115,6 +115,7 @@ A function that returns a string gives back the world and the string.
 
 Futhark has no way to print.
 `#[trace] e` writes the value of `e` to the error output when it runs, and it works here.
+With line tracing, the relay passes the student's own traces through to the error output.
 
 A compile error has the form `Error at main.fut:7:3-9`, and the engine marks its line.
 A warning has the form `Warning at main.fut:7:3-9` and comes first in the output, so `error_line` in `config.json` reads only errors and backtraces.
@@ -124,3 +125,34 @@ The columns in a backtrace are those of the rewritten copy, so they can be a few
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/futhark-test-runner/pull/2, sends `@launched` before the program starts, with `tests.results_per_test` and `programs.stdout`.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/futhark-test-runner/pull/3, sits on `features-list` and adds `programs.executed_lines`.
+
+- The program runs in Futhark's interpreter, `futhark run`, because Futhark's compiler may drop, merge and move the lines it traces.
+  The interpreter runs every expression in the order it is written.
+- The interpreter can't call C, so `host.sh` and `interop.c` aren't used.
+  The build runs `files/interpret.sh` after `preprocess.sh`, and it replaces the copy of `interop.fut` with a version for the interpreter.
+  That version traces each call with `#[trace]`, which the interpreter prints to its error output, and reads the reply with `io.loadbytes` from a named pipe.
+  The runner's relay reads the error output, passes the calls to the engine and writes each reply to its pipe.
+  The world is a record with one field, `worlds_world`, so the relay can leave it out of the variables.
+- The build adds a trace to the start of each line of the copy of `main.fut`, as a `let` that binds nothing, so every line stays where it was.
+  Each line sends `@line_started` as it starts.
+  A value that a `let` names is sent as `@variable_changed` with that `let`'s line, at the next `let` or `in` at its depth.
+  A function's parameters are sent with its first line, and a loop's variables are sent at the start of each turn, with the loop's line.
+- The build reads the code as lines and tokens and not as Futhark, so it relies on the code being laid out as Futhark code usually is.
+  If the traced copy doesn't compile, the build compiles the program as before, and the run sends no lines.
+- Values show as the interpreter prints them, with no types, so a string shows as its bytes, such as `[104, 105]`.
+  A `let` with its `in` on the same line, and a name that starts with `_`, aren't sent.
+- After 10,000 lines the relay sends `@lines_stopped` and the program carries on.
+  The interpreter is slower than compiled code: 100,000 turns of a loop take about 10 seconds in the image on an Apple Silicon Mac, under emulation.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/futhark-test-runner/pull/4, sits on `features-list` and adds `programs.structured_errors`.
+
+- An error from `futhark check` is sent as `@error_raised` with its line, its columns, its message, and the text Futhark prints as `raw`.
+  The kind is `syntax` if `futhark fmt` can't parse the code, and `compile` if it can.
+- A runtime error, such as an index out of bounds, is sent as `@error_raised` of the kind `runtime` after the program stops, with the line of the innermost frame in `main.fut`.
+  Then one `@error_frame_added` follows for each frame in `main.fut`, innermost first.
+  Futhark's frames have no function names, and their columns are those of the build's copy of the code, so neither is sent.
+  The compiler inlines functions, so a compiled program's backtrace can leave out a frame.
+
+Futhark has no way to print, so the runner has no `programs.stdout_per_line`.
