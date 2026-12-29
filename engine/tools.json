@@ -1,0 +1,45 @@
+{
+  "elixir_test_runner": {
+    "network": "internal",
+    "max_memory": "3GB"
+  },
+  "gleam_test_runner": {
+    "network": "internal",
+    "max_memory": "3GB"
+  },
+  "ruby_analyzer": {
+    "network": "none",
+    "max_memory": "1GB"
+  },
+  "ruby_representer": {
+    "network": "none",
+    "max_memory": "1GB"
+  },
+  "ruby_test_runner": {
+    "network": "none",
+    "max_memory": "1GB",
+    "timeout": 6
+  },
+  "clojurescript_test_runner": {
+    "network": "none",
+    "max_memory": "3GB"
+  },
+  "kotlin_test_runner": {
+    "timeout": 30
+  },
+  "haskell_test_runner": {
+    "timeout": 30
+  },
+  "fsharp_test_runner": {
+    "timeout": 30
+  },
+  "chapel_test_runner": {
+    "timeout": 30
+  },
+  "javascript_test_runner": {
+    "timeout": 30
+  },
+  "batch_test_runner": {
+    "network": "internal"
+  }
+}

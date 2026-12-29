@@ -489,3 +489,21 @@ func TestAWorkFolderHasNoLinkInItsPath(t *testing.T) {
 		t.Errorf("%s is really %s", dir, resolved)
 	}
 }
+
+func TestAContainerGetsTheSettingsProductionGivesItsTestRunner(t *testing.T) {
+	cases := map[string]ContainerSettings{
+		"gleam":       {Network: "internal", MaxMemory: "3GB"},
+		"ruby":        {Network: "none", MaxMemory: "1GB"},
+		"kotlin":      {Network: "none", MaxMemory: "3GB"},
+		"common-lisp": {Network: "none", MaxMemory: "3GB"},
+	}
+	for slug, want := range cases {
+		got, err := (&Language{Slug: slug}).ContainerSettings()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got != want {
+			t.Errorf("%s gets %+v, and production gives it %+v", slug, got, want)
+		}
+	}
+}

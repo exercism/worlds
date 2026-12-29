@@ -258,7 +258,11 @@ So for a language with `"test_runner": true` in its `config.json`, the engine on
 1. It builds itself for Linux with `go build`, once, and keeps the binary in your cache folder.
    Each checkout of the repo keeps its own binary, so two checkouts at different commits can run at the same time.
    This step needs the engine to be started from inside the repo, as `go run ./cmd/engine`, `go run ./cmd/playground` and `go test ./...` are.
-2. It creates a container from the image named `worlds/<slug>-test-runner`, with no network.
+2. It creates a container from the image named `worlds/<slug>-test-runner`, with the network and memory limit that production gives that test runner.
+   Production's tooling invoker reads them from its `tools.json`, and `engine/tools.json` is a copy of that file, so copy it again from https://github.com/exercism/tooling-invoker whenever it changes there.
+   A test runner with no entry there gets no network and 3 GB, as it does in production.
+   A runner with `"network": "internal"`, such as Gleam's, joins Docker's `internal` network, which the engine creates with `docker network create --internal internal` if it doesn't exist yet.
+   That network reaches no other machine.
    If `WORLDS_IMAGE_PREFIX` is set, its value replaces `worlds` in that name.
    With `WORLDS_IMAGE_PREFIX=worlds-lines`, the engine runs `worlds-lines/python-test-runner`, so a build from one branch can sit beside another branch's build.
    It copies three things into it: the Linux engine, the student's folder at `/solution`, and a copy of `languages/`, `projects/` and each world's script.
