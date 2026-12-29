@@ -41,7 +41,10 @@ Phix names the line where it gave up, which can be the line after the mistake.
 The compiler ends its messages with `Press Enter, or d for diagnostics...`, and `-nopause` stops it waiting for the key.
 
 After a run-time error Phix prints the error to stdout and writes `ex.err` to the program's folder.
-The engine looks for the line in stderr, so the interop layer registers a `crash_routine` that copies the line that names it from `ex.err` to stderr.
+The interop layer registers a `crash_routine` that reads `ex.err`.
+It copies the line that names `main.exw` to stderr, where the engine looks for it.
+It also sends `@error_raised` with the kind `runtime`, the line in `main.exw` and the message, then one `@error_frame_added` for each routine that was running, innermost first.
+Phix closes every file before it calls a crash routine, so the routine opens the calls pipe again.
 With a crash routine registered, Phix also skips its `Press Enter...` prompt.
 If the program can't write `ex.err`, the error has no line.
 
@@ -58,3 +61,30 @@ So the runner's own golden tests, which interpret each solution, don't run on su
 ## Features
 
 The runner's `features-list` branch, https://github.com/iHiD/phix-test-runner/pull/2, sends `@launched` before the program starts, with `programs.stdout`.
+
+The three feature branches below need a rebuilt `p`, so the image patches the Phix source in the zip with `program/phix-1.0.5a-worlds.patch` and rebuilds `p` with `p -c p`.
+Phix's debugger, `builtins/VM/pTrace.e`, is part of `p`, and only an interpreted program reaches it, so `bin/run-program.sh` runs `p -batch main.exw` in place of the compiled `main`.
+The patched `p` exits with the code an interpreted program passes to `abort()`, which Phix 1.0.5 drops.
+Under emulation on an Apple Silicon Mac the interpreter crashes, because neither Rosetta nor QEMU's user mode honours `MAP_32BIT`, so the branches were checked under `qemu-x86_64` with a `p` that adds an address hint for those allocations.
+
+The runner's `executed-lines` branch, https://github.com/iHiD/phix-test-runner/pull/3, sits on `features-list` and adds `programs.executed_lines`.
+
+- With `WORLDS_TRACE` set, the patched compiler puts a trace call at the start of every line of `main.exw`, and none in the world's files or `interop.e`.
+- The patched debugger sends `@line_started` for each line, and `@variable_changed` for each variable of the running routine, or of `main.exw` at file level, that the previous line changed.
+  It keeps each frame's last line, so `total = walk(2)` names the caller's line after `walk`'s lines.
+- A routine's parameters are sent on the line that declares it.
+  An `end for` line reports the `for` line, and every other `end` line is skipped.
+- A file-level variable that is set without any code, such as `integer steps = 0`, isn't reported.
+- After 10,000 lines the debugger sends `@lines_stopped` and turns tracing off.
+
+The runner's `structured-errors` branch, https://github.com/iHiD/phix-test-runner/pull/4, sits on `features-list` and adds `programs.structured_errors`.
+
+- If the build fails, `program/compile-error.awk` sends `@error_raised` with the line, the message, the file, the column and the error as printed.
+  The kind is `syntax` for messages such as `illegal use of reserved word`, and `compile` for others such as `undefined identifier foo`.
+- Runtime errors come from the interop layer's crash routine, described above.
+  The type is empty, because Phix gives errors no class.
+
+The runner's `stdout-per-line` branch, https://github.com/iHiD/phix-test-runner/pull/5, sits on `executed-lines` and adds `programs.stdout_per_line`.
+
+- Before each write to stdout, the patched `::puts1` sends `@stdout_written` with the text and the line of `main.exw` that is printing it, found from the frames that are running.
+- The text still goes to stdout, and the engine removes the parts that an event already covers.
