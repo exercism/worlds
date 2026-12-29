@@ -70,6 +70,7 @@ RUN git clone --depth 1 --branch make-2_9_3 https://github.com/gnustep/tools-mak
  && make install
 RUN git clone --depth 1 --branch base-1_31_1 https://github.com/gnustep/libs-base.git /src/base \
  && cd /src/base \
+ && sed -i 's/^#ifdef __va_copy$/#if 1/; s/__va_copy (ap_save, ap)/__builtin_va_copy (ap_save, ap)/' Source/GSFormat.m \
  && . /usr/local/share/GNUstep/Makefiles/GNUstep.sh \
  && ./configure --disable-tls --disable-xml --disable-xslt --disable-zeroconf --disable-iconv --disable-nsurlsession \
  && make -j2 debug=no \
@@ -89,9 +90,12 @@ docker build -t worlds/objective-c-test-runner -f <path to that Dockerfile> <pat
 ```
 
 The build takes about five minutes, and the image is about 530 MB, most of it `clang`.
-The `sed` line changes one condition in libobjc2.
+The image builds on amd64 and on arm64.
+The first `sed` line changes one condition in libobjc2.
 On Alpine for arm64 the unwinder returns a meaningless value when no code catches an exception, so libobjc2 never calls GNUstep's handler and the program aborts without a message.
 With the change, libobjc2 calls the handler whenever a throw returns.
+The second `sed` line makes GNUstep's `GSFormat.m` copy its `va_list` with clang's `__builtin_va_copy`.
+On Alpine, `__va_copy` isn't defined when that file is compiled, so without the change it assigns one `va_list` to another, which fails on amd64, where `va_list` is an array.
 GNUstep needs GNU `tar` to install and needs libcurl to configure with this runtime, although `NSURLSession` is left out.
 The runner's feature branches need Python 3, and each `bin/prepare-*.sh` script compiles the code those branches link into programs, once.
 
