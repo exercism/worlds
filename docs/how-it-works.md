@@ -389,6 +389,18 @@ It runs the code in the folder each time you press "Run code".
 go run ./cmd/playground -folder ~/my-maze
 ```
 
+## Using the worlds from the website
+
+The website imports this repo as the package `@exercism/worlds`.
+`package.json` makes `web/index.ts` the package's entry, which exports the record of a run, the timeline, each world's rules and animator, the browser host and the player.
+The package also exports the browser's worker as `@exercism/worlds/worker.js`, and each world's stylesheet and images under `@exercism/worlds/worlds/`.
+`go run ./cmd/build` writes the worker to `dist/browser/worker.js`.
+
+In development, the website's page at `/temp/worlds` gets each project and each run from the playground's API.
+The API answers the playground's own page and `http://local.exercism.io:3020`, which is the website in development.
+To let another page call it, start the playground with `-origin <the page's origin>`.
+The API refuses a request from any other site's page, because a run executes code on your machine.
+
 ## Adding things
 
 To add a project, add a folder under `projects/` with a `config.json`, an `instructions.md`, and an example solution for each language in `.meta/examples/`.
@@ -408,7 +420,7 @@ To add a language, add its folder under `languages/`.
 
 - The engine runs on macOS and Linux only, because it uses Unix named pipes.
 - A test runner that has no `bin/build-program.sh` yet builds the program again for each scenario.
-- Nothing connects it to the Exercism website or the `exercism` CLI.
+- Nothing connects it to the `exercism` CLI.
 - Arguments and return values are numbers, strings and booleans.
   No world has a function that takes or returns a string yet, so no language's interop layer has had to escape one.
 - In the browser, the worker stops a run after 10 seconds, between two lines, and keeps what happened up to then.

@@ -21,17 +21,20 @@ import (
 type server struct {
 	folder  string
 	runners string
+	origin  string
 	running sync.Mutex
 }
 
 // Serve listens on the port. With a folder, the page runs the solution in that
 // folder, which was made by `engine new`. A local run looks for each test
 // runner's checkout in runners, and beside the repo when runners is empty.
-func Serve(port int, folder, runners string) error {
+// The API answers the playground's own page and pages from origin, which is
+// the website in development.
+func Serve(port int, folder, runners, origin string) error {
 	if _, err := os.Stat(filepath.Join("worlds", "index.ts")); err != nil {
 		return errors.New("run the playground from the root of the repo")
 	}
-	s := &server{folder: folder, runners: runners}
+	s := &server{folder: folder, runners: runners, origin: origin}
 	if folder != "" {
 		if _, _, _, err := s.readFolder(); err != nil {
 			return err
@@ -43,10 +46,10 @@ func Serve(port int, folder, runners string) error {
 	mux.HandleFunc("/app.js", script(func() (string, error) { return bundler.Browser(".", "playground/app.ts") }))
 	mux.HandleFunc("/worker.js", script(func() (string, error) { return bundler.Worker(".", "playground/worker.ts") }))
 	mux.Handle("/worlds/", noCache(http.HandlerFunc(worldFile)))
-	mux.HandleFunc("/api/catalog", s.catalogInfo)
-	mux.HandleFunc("/api/project", s.projectFiles)
-	mux.HandleFunc("/api/run", s.runCode)
-	mux.HandleFunc("/api/run-folder", s.runFolder)
+	mux.Handle("/api/catalog", s.allowOrigin(s.catalogInfo))
+	mux.Handle("/api/project", s.allowOrigin(s.projectFiles))
+	mux.Handle("/api/run", s.allowOrigin(s.runCode))
+	mux.Handle("/api/run-folder", s.allowOrigin(s.runFolder))
 
 	listener, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
 	if err != nil {
@@ -59,6 +62,28 @@ func Serve(port int, folder, runners string) error {
 // The catalog is read afresh each time, with each world's script bundled from its TypeScript.
 func catalog() (*engine.Catalog, error) {
 	return engine.Load(os.DirFS("."), func(world string) (string, error) { return bundler.Engine(".", world) })
+}
+
+// Refuse a request from any other site's page, because a run executes code on
+// this machine. Let the website in development call the API from its own page.
+func (s *server) allowOrigin(next http.HandlerFunc) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		origin := r.Header.Get("Origin")
+		if origin != "" && origin != "http://"+r.Host && origin != s.origin {
+			http.Error(w, "The playground only answers its own page and "+s.origin+". Start it with -origin to allow another.", http.StatusForbidden)
+			return
+		}
+		if origin == s.origin {
+			w.Header().Set("Access-Control-Allow-Origin", origin)
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+			w.Header().Set("Vary", "Origin")
+		}
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		next(w, r)
+	})
 }
 
 func noCache(next http.Handler) http.Handler {

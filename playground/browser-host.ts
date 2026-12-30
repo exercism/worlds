@@ -20,6 +20,8 @@ export interface BrowserRun {
   functions: string[];
   tasks: TaskConfig[];
   code: string;
+  // Where the page serves the worker's script, which `go run ./cmd/build` writes to dist/browser/worker.js.
+  workerUrl?: string;
 }
 
 export async function runInBrowser(run: BrowserRun): Promise<RunResult> {
@@ -35,7 +37,7 @@ export async function runInBrowser(run: BrowserRun): Promise<RunResult> {
 
 function runScenario(run: BrowserRun, scenario: string): Promise<ScenarioResult> {
   return new Promise((resolve) => {
-    const worker = new Worker("/worker.js");
+    const worker = new Worker(run.workerUrl ?? "/worker.js");
     const finish = (result: ScenarioResult) => {
       clearTimeout(timer);
       worker.terminate();

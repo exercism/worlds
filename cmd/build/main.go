@@ -1,6 +1,6 @@
 // Command build writes the files that are made from others: each world's
-// script for the engine in dist/, and each world's library in each language
-// in generated/. With -check it writes nothing and fails if either is out of date.
+// script for the engine and the browser's worker in dist/, and each world's
+// library in each language in generated/. With -check it writes nothing and fails if either is out of date.
 package main
 
 import (
@@ -62,6 +62,12 @@ func built(root string) (map[string]string, error) {
 		}
 		files[path.Join("dist", "worlds", world+".js")] = script
 	}
+
+	worker, err := bundler.Worker(root, "playground/worker.ts")
+	if err != nil {
+		return nil, err
+	}
+	files[path.Join("dist", "browser", "worker.js")] = worker
 
 	catalog, err := engine.Load(os.DirFS(root), func(world string) (string, error) {
 		return files[path.Join("dist", "worlds", world+".js")], nil

@@ -1,0 +1,11 @@
+{
+  "name": "@exercism/worlds",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./web/index.ts",
+    "./worker.js": "./dist/browser/worker.js",
+    "./worlds/*": "./worlds/*"
+  }
+}
