@@ -70,7 +70,7 @@ func (c *Catalog) runInImage(project *Project, language *Language, dir string) (
 	if err != nil {
 		return nil, err
 	}
-	contents, err := c.containerContents(binary, dir)
+	contents, err := c.containerContents(binary, project, language, dir)
 	if err != nil {
 		return nil, err
 	}
@@ -121,11 +121,11 @@ func docker(stdin io.Reader, args ...string) (string, error) {
 }
 
 // containerContents is a tar archive of what a container needs, laid out from
-// its root: the engine, what Built reads (the languages, the projects and each
-// world's script) and the student's folder. The playground's catalog bundles a
-// world afresh each time, so the engine in the container gets the world as it
-// is now.
-func (c *Catalog) containerContents(binary, dir string) (io.Reader, error) {
+// its root: the engine, what Load reads (the languages, the projects, each
+// world's script and the language's library for the project's world) and the
+// student's folder. The playground gives the engine files that it has just
+// built, so the engine in the container gets the world as it is now.
+func (c *Catalog) containerContents(binary string, project *Project, language *Language, dir string) (io.Reader, error) {
 	var archive bytes.Buffer
 	contents := tar.NewWriter(&archive)
 
@@ -136,17 +136,8 @@ func (c *Catalog) containerContents(binary, dir string) (io.Reader, error) {
 	if err := addFile(contents, containerEngine, engine); err != nil {
 		return nil, err
 	}
-	for _, name := range []string{"languages", "projects"} {
+	for _, name := range []string{"languages", "projects", path.Dir(worldScriptPath(project.WorldSlug)), libraryDir(project.World, language)} {
 		if err := addTree(contents, path.Join(containerFiles, name), c.Files, name); err != nil {
-			return nil, err
-		}
-	}
-	for _, world := range c.Worlds() {
-		script, err := c.Bundle(world.Slug)
-		if err != nil {
-			return nil, err
-		}
-		if err := addFile(contents, path.Join(containerFiles, "dist", "worlds", world.Slug+".js"), []byte(script)); err != nil {
 			return nil, err
 		}
 	}

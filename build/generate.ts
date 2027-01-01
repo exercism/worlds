@@ -4,7 +4,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { FunctionSpec } from "../core/world";
-import type { Catalog, LanguageConfig, ProjectInfo, WorldInfo } from "./catalog";
+import { type Catalog, type LanguageConfig, type ProjectInfo, runsInBrowser, type WorldInfo } from "./catalog";
 import { GoString, render } from "./template";
 
 // A snake_case name from a world's functions, with the ways a template can write it.
@@ -110,4 +110,21 @@ export function libraryFile(world: WorldInfo, language: LanguageConfig): string 
 export function starter(catalog: Catalog, project: ProjectInfo, language: LanguageConfig): string {
   const world = catalog.worlds.find((candidate) => candidate.slug === project.world)!;
   return renderFile(catalog, language, language.starter, dataFor(world, project.stub));
+}
+
+// What generated/catalog.json holds, for the website: each world with its
+// scenarios, each project, and each language with its library's file in each world.
+export function catalogFile(catalog: Catalog) {
+  return {
+    worlds: catalog.worlds,
+    projects: catalog.projects,
+    languages: catalog.languages.map((language) => ({
+      slug: language.slug,
+      title: language.title,
+      main: language.main,
+      host: runsInBrowser(language) ? "browser" : "engine",
+      editor: language.editor,
+      library_files: Object.fromEntries(catalog.worlds.map((world) => [world.slug, libraryFile(world, language)]))
+    }))
+  };
 }

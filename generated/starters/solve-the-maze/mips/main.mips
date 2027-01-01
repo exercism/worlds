@@ -1,0 +1,15 @@
+.text
+.globl solution
+
+solution:
+        addiu   $sp, $sp, -4
+        sw      $ra, 0($sp)             # Save the return address, because jal replaces it.
+
+        # Write your solution here.
+        jal     move_
+        jal     move_
+        jal     turn_left
+
+        lw      $ra, 0($sp)
+        addiu   $sp, $sp, 4
+        jr      $ra

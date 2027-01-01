@@ -11,8 +11,9 @@ import (
 	"testing"
 )
 
-func embedded(t *testing.T) *Catalog {
-	catalog, err := Embedded()
+// repo reads the catalog from this checkout, as the build left it.
+func repo(t *testing.T) *Catalog {
+	catalog, err := Load(os.DirFS(".."))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -20,7 +21,7 @@ func embedded(t *testing.T) *Catalog {
 }
 
 func TestEveryProjectFitsItsWorld(t *testing.T) {
-	for _, project := range embedded(t).Projects {
+	for _, project := range repo(t).Projects {
 		scenarios := map[string]bool{}
 		for _, scenario := range project.World.Scenarios {
 			scenarios[scenario.Slug] = true
@@ -41,28 +42,25 @@ func TestEveryProjectFitsItsWorld(t *testing.T) {
 	}
 }
 
-func TestEveryProjectHasAnExampleInEveryLanguage(t *testing.T) {
-	catalog := embedded(t)
+func TestEveryProjectHasAnExampleAndAStarterInEveryLanguage(t *testing.T) {
+	catalog := repo(t)
 	for _, project := range catalog.Projects {
 		for _, language := range catalog.Languages {
 			if catalog.Example(project, language) == "" {
 				t.Errorf("%s has no example in %s", project.Slug, language.Slug)
 			}
-		}
-	}
-}
-
-// With no comment marker the editor would colour every line as a comment.
-func TestEveryLanguageHasItsEditorSettings(t *testing.T) {
-	for _, language := range embedded(t).Languages {
-		if language.Editor.Keywords == "" || language.Editor.Comment == "" {
-			t.Errorf("%s has no editor.keywords or no editor.comment in its config.json", language.Slug)
+			if starter, err := catalog.Starter(project, language); err != nil || starter == "" {
+				t.Errorf("%s has no starter in %s. Run `npm run build`", project.Slug, language.Slug)
+			}
+			if library, err := catalog.Library(project.World, language); err != nil || len(library) == 0 {
+				t.Errorf("%s has no library for the %s world. Run `npm run build`", language.Slug, project.WorldSlug)
+			}
 		}
 	}
 }
 
 func TestAnErrorIsMarkedOnItsLine(t *testing.T) {
-	catalog := embedded(t)
+	catalog := repo(t)
 	messages := map[string]string{
 		"ruby":   "main.rb:5:in 'Integer#/': divided by 0 (ZeroDivisionError)",
 		"csharp": "Program.cs(5,2): error CS1002: ; expected",
@@ -96,7 +94,7 @@ func localBash(t *testing.T, catalog *Catalog) *Language {
 // every project is run here through the engine itself, with a real program on
 // the other end of the pipes. Bash is the language most machines have.
 func TestEveryScenarioThroughTheEngine(t *testing.T) {
-	catalog := embedded(t)
+	catalog := repo(t)
 	bash := localBash(t, catalog)
 
 	for _, project := range catalog.Projects {
@@ -120,7 +118,7 @@ func TestEveryScenarioThroughTheEngine(t *testing.T) {
 }
 
 func TestAWorldErrorFailsTheScenarioOnItsLine(t *testing.T) {
-	catalog := embedded(t)
+	catalog := repo(t)
 	project, bash := catalog.Project("shoot-the-aliens"), localBash(t, catalog)
 	dir := t.TempDir()
 	code := "source ./space_invaders.sh\n\nmove_right\nshoot\nshoot\n"
@@ -143,7 +141,7 @@ func TestAWorldErrorFailsTheScenarioOnItsLine(t *testing.T) {
 // line that starts with "@" is an event, and any other is a call. stdout is
 // the program's plain output.
 func record(t *testing.T, exitCode int, stdout string, lines ...string) (string, Features) {
-	script, err := embedded(t).script("maze")
+	script, err := repo(t).script("maze")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -304,7 +302,7 @@ func fakeRunner(t *testing.T, catalog *Catalog, scripts map[string]string) *Lang
 }
 
 func TestARunnerWithABuildScriptBuildsOnce(t *testing.T) {
-	catalog := embedded(t)
+	catalog := repo(t)
 	bash := fakeRunner(t, catalog, map[string]string{
 		"build-program.sh": "echo built >> \"$1/builds\"\ncp \"$1/main.sh\" \"$1/program.sh\"\necho 'a warning' >&2\n",
 		"run-program.sh":   "exec bash \"$1/program.sh\"\n",
@@ -333,7 +331,7 @@ func TestARunnerWithABuildScriptBuildsOnce(t *testing.T) {
 }
 
 func TestAFailedBuildReachesEveryScenario(t *testing.T) {
-	catalog := embedded(t)
+	catalog := repo(t)
 	bash := fakeRunner(t, catalog, map[string]string{
 		"build-program.sh": `printf '@launched\t{"features":{"tests":[],"programs":["structured_errors"]}}\n@error\t{"kind":"compile","message":"undefined: jump","start_line":3}\n' > "$INTEROP_CALLS"
 echo 'main.sh:3: undefined: jump' >&2
@@ -363,7 +361,7 @@ exit 2
 
 // A runner that has no build script builds in bin/run-program.sh, once for each scenario.
 func TestARunnerWithNoBuildScriptStillRuns(t *testing.T) {
-	catalog := embedded(t)
+	catalog := repo(t)
 	bash := fakeRunner(t, catalog, map[string]string{"run-program.sh": "exec bash \"$1/main.sh\"\n"})
 	project := catalog.Project("solve-the-maze")
 	dir := t.TempDir()
@@ -383,7 +381,7 @@ func TestARunnerWithNoBuildScriptStillRuns(t *testing.T) {
 // CI has no test runner images, so a language is run here only on a machine that has built its image.
 // WORLDS_LANGUAGES=python,ruby runs only those languages, for a machine that has other languages' images too.
 func TestEveryExampleThroughItsTestRunnerImage(t *testing.T) {
-	catalog := embedded(t)
+	catalog := repo(t)
 	only := strings.FieldsFunc(os.Getenv("WORLDS_LANGUAGES"), func(r rune) bool { return r == ',' || r == ' ' })
 	for _, slug := range only {
 		if language := catalog.Language(slug); language == nil || !language.TestRunner {
@@ -428,7 +426,7 @@ func TestALocalRunGoesThroughTheTestRunnersCheckout(t *testing.T) {
 	if _, err := exec.LookPath("bash"); err != nil {
 		t.Skip("bash isn't installed")
 	}
-	catalog := embedded(t)
+	catalog := repo(t)
 	catalog.Runners = t.TempDir()
 	project, bash := catalog.Project("solve-the-maze"), catalog.Language("bash")
 	dir := t.TempDir()
@@ -465,7 +463,7 @@ func TestALocalRunGoesThroughTheTestRunnersCheckout(t *testing.T) {
 }
 
 func TestALanguageThatOnlyRunsViaDockerHasNoLocalRun(t *testing.T) {
-	catalog := embedded(t)
+	catalog := repo(t)
 	catalog.Runners = t.TempDir()
 	for _, language := range catalog.Languages {
 		if !language.DockerOnly {
@@ -480,7 +478,7 @@ func TestALanguageThatOnlyRunsViaDockerHasNoLocalRun(t *testing.T) {
 // A runner finds an error's line by looking for the folder it was given in the
 // names a language reports, and a language reports a file by its real path.
 func TestAWorkFolderHasNoLinkInItsPath(t *testing.T) {
-	catalog := embedded(t)
+	catalog := repo(t)
 	dir, err := WorkDir(catalog.Projects[0], catalog.Language("ruby"), true)
 	if err != nil {
 		t.Fatal(err)

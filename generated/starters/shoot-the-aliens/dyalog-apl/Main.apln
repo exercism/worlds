@@ -1,0 +1,9 @@
+:Namespace Main
+    ⎕PATH←'#.SpaceInvaders'
+
+    ∇ Main
+      ⍝ Write your solution here.
+      MoveRight
+    ∇
+
+:EndNamespace

@@ -1,32 +1,38 @@
-// Writes the files that are made from others: each world's script for the
-// engine and the browser's worker in dist/, and each world's library in each
-// language in generated/. With --check it writes nothing, and fails if either is out of date.
+// Writes the files that are made from others. dist/ gets each world's script
+// for the engine and the browser's worker. generated/ gets each world's library
+// in each language, each project's starter file in each language, and
+// catalog.json, which lists the worlds, projects and languages. With --check
+// it writes nothing, and fails if either folder is out of date.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { engineScript, workerScript, worldSlugs } from "./bundle";
-import { loadCatalog } from "./catalog";
-import { library } from "./generate";
+import { workerScript } from "./bundle";
+import { bundleCatalog } from "./catalog";
+import { catalogFile, library, starter } from "./generate";
 
 const OUTPUTS = ["dist", "generated"];
 
 export async function built(root: string): Promise<Record<string, string>> {
   const files: Record<string, string> = {};
-  const scripts: Record<string, string> = {};
-  for (const world of worldSlugs(root)) {
-    scripts[world] = await engineScript(root, world);
-    files[`dist/worlds/${world}.js`] = scripts[world];
-  }
+  const { catalog, scripts } = await bundleCatalog(root);
+  for (const [world, script] of Object.entries(scripts)) files[`dist/worlds/${world}.js`] = script;
   files["dist/browser/worker.js"] = await workerScript(root, "playground/worker.ts");
 
-  const catalog = loadCatalog(root, scripts);
   for (const world of catalog.worlds) {
     for (const language of catalog.languages) {
       for (const [name, content] of Object.entries(library(catalog, world, language))) {
-        files[`generated/${world.slug}/${language.slug}/${name}`] = content;
+        files[`generated/libraries/${world.slug}/${language.slug}/${name}`] = content;
       }
     }
   }
+  for (const project of catalog.projects) {
+    for (const language of catalog.languages) {
+      files[`generated/starters/${project.slug}/${language.slug}/${language.main}`] = starter(catalog, project, language);
+    }
+  }
+  files["generated/catalog.json"] = JSON.stringify(catalogFile(catalog), null, 2) + "\n";
+  // Keep the Go files in generated/, such as Go's starter files, out of the repo's own Go module.
+  files["generated/go.mod"] = "module github.com/exercism/worlds/generated\n";
   return files;
 }
 

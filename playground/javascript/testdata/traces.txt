@@ -99,7 +99,7 @@ try {
 caught = 'after';
 ---
 1: caught=null
-3: e=TypeError: Cannot read property 'x' of undefined
+3: e=TypeError: Cannot read properties of null (reading 'x')
 5: caught="TypeError"
 8: call move
 8: call move

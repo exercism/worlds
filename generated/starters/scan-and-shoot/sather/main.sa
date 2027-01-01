@@ -1,0 +1,8 @@
+class MAIN is
+   include SPACE_INVADERS;
+
+   main is
+      -- Write your solution here.
+   end;
+
+end; -- class MAIN

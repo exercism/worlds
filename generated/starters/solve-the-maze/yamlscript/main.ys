@@ -1,0 +1,8 @@
+!YS-v0
+
+load: 'maze.ys'
+
+# Write your solution here.
+move:
+move:
+turn-left:

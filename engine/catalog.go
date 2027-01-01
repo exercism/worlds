@@ -7,55 +7,19 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"os"
 	"path"
 	"regexp"
 	"sort"
-	"strings"
-
-	worlds "github.com/exercism/worlds"
 )
 
-// Name is a snake_case name from a world's functions.
-type Name string
-
-func (n Name) Camel() string {
-	parts := strings.Split(string(n), "_")
-	for i := 1; i < len(parts); i++ {
-		parts[i] = capitalise(parts[i])
-	}
-	return strings.Join(parts, "")
-}
-
-func (n Name) Pascal() string { return capitalise(n.Camel()) }
-
-func (n Name) Kebab() string { return strings.ReplaceAll(string(n), "_", "-") }
-
-// UpperKebab is for languages that write names as COBOL does, such as TURN-LEFT.
-func (n Name) UpperKebab() string { return strings.ToUpper(n.Kebab()) }
-
-// UpperSnake is for languages that write a class's name in capitals, such as SPACE_INVADERS in Sather.
-func (n Name) UpperSnake() string { return strings.ToUpper(string(n)) }
-
-// Flat is for languages that write a package's name as one lowercase word, such as spaceinvaders in Go.
-func (n Name) Flat() string { return strings.ReplaceAll(string(n), "_", "") }
-
-// Predicate drops a leading "is_", for languages that mark a boolean function another way.
-func (n Name) Predicate() Name { return Name(strings.TrimPrefix(string(n), "is_")) }
-
-func capitalise(text string) string {
-	if text == "" {
-		return text
-	}
-	return strings.ToUpper(text[:1]) + text[1:]
-}
-
 type Arg struct {
-	Name Name   `json:"name"`
+	Name string `json:"name"`
 	Type string `json:"type"`
 }
 
 type Function struct {
-	Name        Name   `json:"name"`
+	Name        string `json:"name"`
 	Args        []Arg  `json:"args"`
 	Returns     string `json:"returns"`
 	Description string `json:"description"`
@@ -79,7 +43,7 @@ type World struct {
 
 func (w *World) Function(name string) *Function {
 	for i := range w.Functions {
-		if string(w.Functions[i].Name) == name {
+		if w.Functions[i].Name == name {
 			return &w.Functions[i]
 		}
 	}
@@ -115,11 +79,6 @@ func (p *Project) ScenarioSlugs() []string {
 	return slugs
 }
 
-type TemplateFile struct {
-	Template string `json:"template"`
-	File     string `json:"file"`
-}
-
 type Language struct {
 	Slug  string `json:"slug"`
 	Title string `json:"title"`
@@ -132,36 +91,21 @@ type Language struct {
 	TestRunner bool `json:"test_runner"`
 	// DockerOnly says that the test runner's scripts depend on files that
 	// exist only in its image, so the language has no run on the machine itself.
-	DockerOnly bool           `json:"docker_only,omitempty"`
-	Build      []string       `json:"build"`
-	Run        []string       `json:"run"`
-	Library    TemplateFile   `json:"library"`
-	Starter    string         `json:"starter"`
-	Extra      []TemplateFile `json:"extra"`
-	Editor     Editor         `json:"editor"`
+	DockerOnly bool     `json:"docker_only,omitempty"`
+	Build      []string `json:"build"`
+	Run        []string `json:"run"`
 	// ErrorLine is a regular expression for a form of error message that the
 	// engine's general forms don't cover. Its first group is the line number.
 	ErrorLine string `json:"error_line,omitempty"`
 	errorLine *regexp.Regexp
 }
 
-// Editor is what the playground's editor needs to know about a language.
-type Editor struct {
-	// Keywords are separated by spaces.
-	Keywords string `json:"keywords"`
-	// Comment starts a comment that runs to the end of the line.
-	Comment string `json:"comment"`
-	// Indent is what the Tab key types. It is two spaces when a language leaves it out.
-	Indent string `json:"indent,omitempty"`
-}
-
 func (l *Language) RunsInBrowser() bool { return l.Host == "browser" }
 
 type Catalog struct {
-	// Files holds languages/ and projects/.
+	// Files holds a checkout of the repo after a build: languages/, projects/,
+	// each world's script in dist/worlds/, and generated/.
 	Files fs.FS
-	// Bundle returns a world's script.
-	Bundle func(world string) (string, error)
 	// TestRunner is the folder of the test runner that the engine sits inside,
 	// such as /opt/test-runner. It is empty on a developer's machine.
 	TestRunner string
@@ -174,19 +118,21 @@ type Catalog struct {
 	worlds    map[string]*World
 }
 
-// Embedded is the catalog built into the engine.
-func Embedded() (*Catalog, error) { return Built(worlds.Files) }
-
-// Built is a catalog read from files that hold each world's script in dist/, as the repo does after a build.
-func Built(files fs.FS) (*Catalog, error) {
-	return Load(files, func(world string) (string, error) {
-		script, err := fs.ReadFile(files, path.Join("dist", "worlds", world+".js"))
-		return string(script), err
-	})
+// Open reads the catalog from a checkout of the repo. With no folder, it reads the checkout that the engine was started from.
+func Open(folder string) (*Catalog, error) {
+	if folder == "" {
+		repo, err := checkout()
+		if err != nil {
+			return nil, err
+		}
+		folder = repo
+	}
+	return Load(os.DirFS(folder))
 }
 
-func Load(files fs.FS, bundle func(world string) (string, error)) (*Catalog, error) {
-	catalog := &Catalog{Files: files, Bundle: bundle, worlds: map[string]*World{}}
+// Load reads a catalog from files laid out as the repo is after a build.
+func Load(files fs.FS) (*Catalog, error) {
+	catalog := &Catalog{Files: files, worlds: map[string]*World{}}
 
 	entries, err := fs.ReadDir(files, "projects")
 	if err != nil {
@@ -270,12 +216,14 @@ func (c *Catalog) Worlds() []*World {
 }
 
 func (c *Catalog) script(slug string) (*worldScript, error) {
-	bundle, err := c.Bundle(slug)
+	bundle, err := fs.ReadFile(c.Files, worldScriptPath(slug))
 	if err != nil {
 		return nil, fmt.Errorf("the %s world has no script: %w", slug, err)
 	}
-	return loadWorld(slug, bundle)
+	return loadWorld(slug, string(bundle))
 }
+
+func worldScriptPath(slug string) string { return path.Join("dist", "worlds", slug+".js") }
 
 func (c *Catalog) readJSON(name string, into any) error {
 	content, err := fs.ReadFile(c.Files, name)

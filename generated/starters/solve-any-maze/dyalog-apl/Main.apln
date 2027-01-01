@@ -1,0 +1,8 @@
+:Namespace Main
+    ⎕PATH←'#.Maze'
+
+    ∇ Main
+      ⍝ Write your solution here.
+    ∇
+
+:EndNamespace

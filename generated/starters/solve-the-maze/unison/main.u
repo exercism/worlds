@@ -1,0 +1,6 @@
+main : '{IO, Exception} ()
+main = do Maze.run do
+  -- Write your solution here.
+  move
+  move
+  turnLeft

@@ -24,6 +24,10 @@ const usage = `Usage:
 test and examples run each language in its test runner's Docker image. With -local they
 run it on this machine, through the checkout of its test runner beside the worlds repo.
 -runners <folder> names another folder that holds the checkouts.
+
+Every command reads the worlds, projects and languages from the checkout of the worlds
+repo that it was started in. -files <folder> names another checkout, or a folder laid out
+as one after npm run build.
 `
 
 func main() {
@@ -31,33 +35,22 @@ func main() {
 		fmt.Print(usage)
 		os.Exit(2)
 	}
-	if os.Args[1] == "run" {
-		if err := run(os.Args[2:]); err != nil {
-			fail(err)
-		}
-		return
-	}
-	catalog, err := engine.Embedded()
-	if err != nil {
-		fail(err)
-	}
-
-	switch os.Args[1] {
-	case "list":
-		list(catalog)
-	case "new":
-		err = newFolder(catalog, os.Args[2:])
-	case "test":
-		err = test(catalog, os.Args[2:])
-	case "examples":
-		err = examples(catalog, os.Args[2:])
-	default:
+	commands := map[string]func([]string) error{"list": list, "new": newFolder, "test": test, "examples": examples, "run": run}
+	command, ok := commands[os.Args[1]]
+	if !ok {
 		fmt.Print(usage)
 		os.Exit(2)
 	}
-	if err != nil {
+	if err := command(os.Args[2:]); err != nil {
 		fail(err)
 	}
+}
+
+// parse reads the command's flags, then the catalog from the folder that -files names.
+func parse(flags *flag.FlagSet, args []string) (*engine.Catalog, error) {
+	files := flags.String("files", "", "a checkout of the worlds repo to read in place of the one the engine was started in")
+	flags.Parse(args)
+	return engine.Open(*files)
 }
 
 func fail(err error) {
@@ -65,7 +58,11 @@ func fail(err error) {
 	os.Exit(1)
 }
 
-func list(catalog *engine.Catalog) {
+func list(args []string) error {
+	catalog, err := parse(flag.NewFlagSet("list", flag.ExitOnError), args)
+	if err != nil {
+		return err
+	}
 	fmt.Println("Projects:")
 	for _, project := range catalog.Projects {
 		fmt.Printf("  %-22s %s\n", project.Slug, project.Blurb)
@@ -78,9 +75,16 @@ func list(catalog *engine.Catalog) {
 		}
 		fmt.Printf("  %-22s %s%s\n", language.Slug, language.Title, note)
 	}
+	return nil
 }
 
-func newFolder(catalog *engine.Catalog, args []string) error {
+func newFolder(args []string) error {
+	flags := flag.NewFlagSet("new", flag.ExitOnError)
+	catalog, err := parse(flags, args)
+	if err != nil {
+		return err
+	}
+	args = flags.Args()
 	if len(args) != 3 {
 		return fmt.Errorf("new needs a project, a language and a folder, for example: new solve-any-maze ruby ./my-maze")
 	}
@@ -110,11 +114,15 @@ func newFolder(catalog *engine.Catalog, args []string) error {
 	return nil
 }
 
-func test(catalog *engine.Catalog, args []string) error {
+func test(args []string) error {
 	flags := flag.NewFlagSet("test", flag.ExitOnError)
 	asJSON := flags.Bool("json", false, "print the result as JSON")
-	local := localFlags(flags, catalog)
-	flags.Parse(args)
+	local, runners := localFlags(flags)
+	catalog, err := parse(flags, args)
+	if err != nil {
+		return err
+	}
+	catalog.Runners = *runners
 	dir := "."
 	if flags.NArg() > 0 {
 		dir = flags.Arg(0)
@@ -145,18 +153,12 @@ func test(catalog *engine.Catalog, args []string) error {
 func run(args []string) error {
 	flags := flag.NewFlagSet("run", flag.ExitOnError)
 	runner := flags.String("runner", "/opt/test-runner", "the folder of the test runner in this container")
-	files := flags.String("files", "", "a folder that holds languages/, projects/ and dist/, to use in place of the ones built into the engine")
-	flags.Parse(args)
-	if flags.NArg() != 3 {
-		return fmt.Errorf("run needs a project, a language and a folder")
-	}
-
-	catalog, err := engine.Embedded()
-	if *files != "" {
-		catalog, err = engine.Built(os.DirFS(*files))
-	}
+	catalog, err := parse(flags, args)
 	if err != nil {
 		return err
+	}
+	if flags.NArg() != 3 {
+		return fmt.Errorf("run needs a project, a language and a folder")
 	}
 	catalog.TestRunner = *runner
 	project, language := catalog.Project(flags.Arg(0)), catalog.Language(flags.Arg(1))
@@ -212,9 +214,9 @@ func printResult(project *engine.Project, language *engine.Language, result *eng
 }
 
 // localFlags adds the flags that choose where a language runs.
-func localFlags(flags *flag.FlagSet, catalog *engine.Catalog) *bool {
-	flags.StringVar(&catalog.Runners, "runners", "", "the folder that holds the test runners' checkouts, when they aren't beside the worlds repo")
-	return flags.Bool("local", false, "run on this machine, through the checkout of the language's test runner, with no Docker")
+func localFlags(flags *flag.FlagSet) (*bool, *string) {
+	runners := flags.String("runners", "", "the folder that holds the test runners' checkouts, when they aren't beside the worlds repo")
+	return flags.Bool("local", false, "run on this machine, through the checkout of the language's test runner, with no Docker"), runners
 }
 
 func runIn(catalog *engine.Catalog, local bool, project *engine.Project, language *engine.Language, dir string) (*engine.Result, error) {
@@ -224,10 +226,14 @@ func runIn(catalog *engine.Catalog, local bool, project *engine.Project, languag
 	return catalog.Run(project, language, dir)
 }
 
-func examples(catalog *engine.Catalog, args []string) error {
+func examples(args []string) error {
 	flags := flag.NewFlagSet("examples", flag.ExitOnError)
-	local := localFlags(flags, catalog)
-	flags.Parse(args)
+	local, runners := localFlags(flags)
+	catalog, err := parse(flags, args)
+	if err != nil {
+		return err
+	}
+	catalog.Runners = *runners
 	slugs := flags.Args()
 
 	languages := []*engine.Language{}

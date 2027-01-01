@@ -1,0 +1,11 @@
+class MAIN is
+   include MAZE;
+
+   main is
+      -- Write your solution here.
+      move;
+      move;
+      turn_left;
+   end;
+
+end; -- class MAIN

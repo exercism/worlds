@@ -4,7 +4,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { FunctionSpec } from "../core/world";
-import { loadEngineScript } from "./bundle";
+import { engineScript, loadEngineScript, worldSlugs } from "./bundle";
 
 export interface ScenarioInfo {
   slug: string;
@@ -108,6 +108,13 @@ export function loadCatalog(root: string, scripts: Record<string, string>): Cata
 
   const ordered = [...new Set(projects.map((project) => project.world))].map(world);
   return { root, worlds: ordered, projects, languages };
+}
+
+// Bundle each world's engine script afresh, and read the catalog with them.
+export async function bundleCatalog(root: string): Promise<{ catalog: Catalog; scripts: Record<string, string> }> {
+  const scripts: Record<string, string> = {};
+  for (const world of worldSlugs(root)) scripts[world] = await engineScript(root, world);
+  return { catalog: loadCatalog(root, scripts), scripts };
 }
 
 export function runsInBrowser(language: LanguageConfig): boolean {

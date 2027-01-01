@@ -9,8 +9,9 @@
     "./worlds/*": "./worlds/*"
   },
   "scripts": {
+    "start": "tsx playground/server/main.ts",
     "build": "tsx build/main.ts",
-    "test": "tsx --test \"build/**/*.test.ts\"",
+    "test": "tsx --test \"build/**/*.test.ts\" \"playground/**/*.test.ts\"",
     "typecheck": "tsc -p ."
   },
   "devDependencies": {

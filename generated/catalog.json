@@ -1,0 +1,2536 @@
+{
+  "worlds": [
+    {
+      "slug": "maze",
+      "title": "Maze",
+      "blurb": "Guide a character through a maze, one step at a time.",
+      "functions": [
+        {
+          "name": "move",
+          "args": [],
+          "returns": null,
+          "description": "Moves the character one cell forward."
+        },
+        {
+          "name": "turn_left",
+          "args": [],
+          "returns": null,
+          "description": "Turns the character 90 degrees to its left."
+        },
+        {
+          "name": "turn_right",
+          "args": [],
+          "returns": null,
+          "description": "Turns the character 90 degrees to its right."
+        },
+        {
+          "name": "can_move",
+          "args": [],
+          "returns": "boolean",
+          "description": "Says whether the cell ahead of the character is free."
+        },
+        {
+          "name": "can_turn_left",
+          "args": [],
+          "returns": "boolean",
+          "description": "Says whether the cell to the character's left is free."
+        },
+        {
+          "name": "can_turn_right",
+          "args": [],
+          "returns": "boolean",
+          "description": "Says whether the cell to the character's right is free."
+        }
+      ],
+      "scenarios": [
+        {
+          "slug": "first-maze",
+          "name": "The first maze",
+          "description": "Reach the green cell.",
+          "initial": {
+            "grid": [
+              [
+                2,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                1,
+                0,
+                1,
+                0,
+                1,
+                1
+              ],
+              [
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                1,
+                1,
+                0,
+                1,
+                1
+              ],
+              [
+                0,
+                0,
+                1,
+                0,
+                0,
+                1,
+                0
+              ],
+              [
+                1,
+                1,
+                1,
+                1,
+                0,
+                1,
+                1
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                3
+              ]
+            ],
+            "row": 0,
+            "col": 0,
+            "direction": "down"
+          }
+        },
+        {
+          "slug": "straight-down",
+          "name": "Straight down",
+          "description": "Reach the green cell.",
+          "initial": {
+            "grid": [
+              [
+                1,
+                1,
+                1,
+                1,
+                2,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1,
+                1,
+                0,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1,
+                1,
+                0,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1,
+                1,
+                0,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1,
+                1,
+                0,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1,
+                1,
+                0,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1,
+                1,
+                3,
+                1,
+                1
+              ]
+            ],
+            "row": 0,
+            "col": 4,
+            "direction": "down"
+          }
+        },
+        {
+          "slug": "left-turn",
+          "name": "A left turn",
+          "description": "Reach the green cell.",
+          "initial": {
+            "grid": [
+              [
+                2,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                3
+              ],
+              [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ]
+            ],
+            "row": 0,
+            "col": 0,
+            "direction": "down"
+          }
+        },
+        {
+          "slug": "right-turn",
+          "name": "A right turn",
+          "description": "Reach the green cell.",
+          "initial": {
+            "grid": [
+              [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2
+              ],
+              [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                0
+              ],
+              [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                0
+              ],
+              [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                0
+              ],
+              [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                0
+              ],
+              [
+                3,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ]
+            ],
+            "row": 0,
+            "col": 8,
+            "direction": "down"
+          }
+        },
+        {
+          "slug": "forks",
+          "name": "Forks and fire",
+          "description": "Reach the green cell.",
+          "initial": {
+            "grid": [
+              [
+                2,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                0,
+                1,
+                1,
+                1,
+                0,
+                0,
+                0,
+                0,
+                3
+              ],
+              [
+                0,
+                1,
+                1,
+                1,
+                0,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                0,
+                1,
+                1,
+                1,
+                0,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                1,
+                4,
+                1,
+                1,
+                4,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                1,
+                4,
+                4,
+                4,
+                4,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1,
+                1,
+                4,
+                1,
+                1,
+                1,
+                1
+              ]
+            ],
+            "row": 0,
+            "col": 0,
+            "direction": "down"
+          }
+        },
+        {
+          "slug": "dead-ends",
+          "name": "Dead ends",
+          "description": "Reach the green cell.",
+          "initial": {
+            "grid": [
+              [
+                1,
+                1,
+                1,
+                2,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1,
+                0,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1,
+                0,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                1,
+                4,
+                4,
+                0,
+                1,
+                1,
+                0,
+                1,
+                1
+              ],
+              [
+                1,
+                4,
+                1,
+                0,
+                1,
+                1,
+                0,
+                1,
+                1
+              ],
+              [
+                1,
+                4,
+                4,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1
+              ],
+              [
+                1,
+                1,
+                1,
+                0,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                3,
+                0,
+                0,
+                0,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1,
+                0,
+                1,
+                1,
+                1,
+                1,
+                1
+              ]
+            ],
+            "row": 0,
+            "col": 3,
+            "direction": "down"
+          }
+        },
+        {
+          "slug": "winding",
+          "name": "A winding maze",
+          "description": "Reach the green cell.",
+          "initial": {
+            "grid": [
+              [
+                2,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                0,
+                1,
+                1,
+                0,
+                0,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                0,
+                1,
+                1,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1
+              ],
+              [
+                0,
+                1,
+                1,
+                0,
+                0,
+                1,
+                0,
+                1,
+                1
+              ],
+              [
+                0,
+                1,
+                1,
+                1,
+                0,
+                1,
+                0,
+                1,
+                1
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                1
+              ],
+              [
+                1,
+                4,
+                1,
+                1,
+                0,
+                1,
+                1,
+                0,
+                1
+              ],
+              [
+                1,
+                4,
+                4,
+                4,
+                0,
+                1,
+                0,
+                0,
+                1
+              ],
+              [
+                1,
+                1,
+                1,
+                1,
+                3,
+                1,
+                1,
+                1,
+                1
+              ]
+            ],
+            "row": 0,
+            "col": 0,
+            "direction": "down"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "space-invaders",
+      "title": "Space Invaders",
+      "blurb": "Move a laser cannon and shoot down the aliens above it.",
+      "functions": [
+        {
+          "name": "move_left",
+          "args": [],
+          "returns": null,
+          "description": "Moves the laser cannon one position to the left."
+        },
+        {
+          "name": "move_right",
+          "args": [],
+          "returns": null,
+          "description": "Moves the laser cannon one position to the right."
+        },
+        {
+          "name": "shoot",
+          "args": [],
+          "returns": null,
+          "description": "Fires the laser upwards."
+        },
+        {
+          "name": "is_alien_above",
+          "args": [],
+          "returns": "boolean",
+          "description": "Says whether an alien is above the laser cannon."
+        }
+      ],
+      "scenarios": [
+        {
+          "slug": "one-row",
+          "name": "One row",
+          "description": "Shoot down all four aliens.",
+          "initial": {
+            "aliens": [
+              [
+                0,
+                1,
+                0,
+                1,
+                0,
+                0,
+                1,
+                0,
+                0,
+                1,
+                0
+              ]
+            ],
+            "position": 0
+          }
+        },
+        {
+          "slug": "two-rows",
+          "name": "Two rows",
+          "description": "Shoot down every alien.",
+          "initial": {
+            "aliens": [
+              [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0,
+                1,
+                0,
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                1,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0
+              ]
+            ],
+            "position": 0
+          }
+        },
+        {
+          "slug": "sparse",
+          "name": "A sparse fleet",
+          "description": "Shoot down every alien.",
+          "initial": {
+            "aliens": [
+              [
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            ],
+            "position": 0
+          }
+        },
+        {
+          "slug": "crowded",
+          "name": "A crowded fleet",
+          "description": "Shoot down every alien.",
+          "initial": {
+            "aliens": [
+              [
+                1,
+                0,
+                1,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                0,
+                1,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "position": 0
+          }
+        },
+        {
+          "slug": "late-start",
+          "name": "A late start",
+          "description": "Shoot down every alien.",
+          "initial": {
+            "aliens": [
+              [
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0
+              ],
+              [
+                1,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                1,
+                0,
+                0
+              ]
+            ],
+            "position": 0
+          }
+        },
+        {
+          "slug": "zigzag",
+          "name": "A zigzag",
+          "description": "Shoot down every alien.",
+          "initial": {
+            "aliens": [
+              [
+                0,
+                1,
+                0,
+                1,
+                0,
+                1,
+                0,
+                1,
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                0,
+                1,
+                0,
+                1,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "position": 0
+          }
+        },
+        {
+          "slug": "stacks",
+          "name": "Stacked aliens",
+          "description": "Shoot down every alien.",
+          "initial": {
+            "aliens": [
+              [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0,
+                1,
+                0,
+                0,
+                1,
+                0
+              ],
+              [
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                0,
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                1,
+                0,
+                0,
+                1,
+                1,
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "position": 0
+          }
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "slug": "solve-the-maze",
+      "world": "maze",
+      "title": "Solve the maze",
+      "blurb": "Walk one fixed maze by giving the character each instruction.",
+      "functions": [
+        "move",
+        "turn_left",
+        "turn_right"
+      ],
+      "stub": [
+        "move",
+        "move",
+        "turn_left"
+      ],
+      "tasks": [
+        {
+          "slug": "solve-the-maze",
+          "name": "Solve the maze",
+          "scenarios": [
+            "first-maze"
+          ]
+        }
+      ],
+      "instructions": "# Solve the maze\n\nYour program controls the character in the maze.\nWrite the instructions that take it from the blue cell to the green cell.\nThe first three instructions are already there.\n\nYou have three functions:\n\n- `move` moves the character one cell forward.\n- `turn_left` turns the character 90 degrees to its left.\n- `turn_right` turns the character 90 degrees to its right.\n\nThe run stops with an error if the character walks into a wall or off the edge of the maze.\nThe run ends as soon as the character reaches the green cell.\n\nThe library tab shows how each function is spelled in your language.\n"
+    },
+    {
+      "slug": "solve-any-maze",
+      "world": "maze",
+      "title": "Solve any maze",
+      "blurb": "Write one program that finds its way through every maze.",
+      "functions": [
+        "move",
+        "turn_left",
+        "turn_right",
+        "can_move",
+        "can_turn_left",
+        "can_turn_right"
+      ],
+      "stub": [],
+      "tasks": [
+        {
+          "slug": "follow-a-corridor",
+          "name": "Follow a corridor",
+          "scenarios": [
+            "straight-down",
+            "left-turn",
+            "right-turn"
+          ]
+        },
+        {
+          "slug": "solve-any-maze",
+          "name": "Solve any maze",
+          "scenarios": [
+            "forks",
+            "dead-ends",
+            "winding"
+          ]
+        }
+      ],
+      "instructions": "# Solve any maze\n\nWrite one program that takes the character from the blue cell to the green cell in every maze.\nThe same program runs against six mazes, so it can't rely on knowing the route.\n\nYou have three functions that act:\n\n- `move` moves the character one cell forward.\n- `turn_left` turns the character 90 degrees to its left.\n- `turn_right` turns the character 90 degrees to its right.\n\nYou have three functions that look:\n\n- `can_move` says whether the cell ahead is free.\n- `can_turn_left` says whether the cell to the character's left is free.\n- `can_turn_right` says whether the cell to the character's right is free.\n\nWalls, fire and the edge of the maze all count as blocked.\nThe run stops with an error if the character walks into any of them.\nThe run ends as soon as the character reaches the green cell, so your program can loop forever.\n\nThe library tab shows how each function is spelled in your language.\n"
+    },
+    {
+      "slug": "shoot-the-aliens",
+      "world": "space-invaders",
+      "title": "Shoot the aliens",
+      "blurb": "Shoot down one fixed row of aliens.",
+      "functions": [
+        "move_right",
+        "shoot"
+      ],
+      "stub": [
+        "move_right"
+      ],
+      "tasks": [
+        {
+          "slug": "shoot-the-aliens",
+          "name": "Shoot the aliens",
+          "scenarios": [
+            "one-row"
+          ]
+        }
+      ],
+      "instructions": "# Shoot the aliens\n\nYour program controls the laser cannon at the bottom of the screen.\nLook at where the aliens are, then write the moves and shots that destroy them all.\nThe first move is already there.\n\nYou have two functions:\n\n- `move_right` moves the laser cannon one position to the right.\n- `shoot` fires the laser upwards.\n\nThe run stops with an error in three cases:\n\n- You shoot when no alien is above the cannon, because wasting ammo is not allowed.\n- You shoot twice without moving, because the cannon overheats.\n- You move off the right edge of the screen.\n\nThe run ends as soon as the last alien is shot.\n\nThe library tab shows how each function is spelled in your language.\n"
+    },
+    {
+      "slug": "scan-and-shoot",
+      "world": "space-invaders",
+      "title": "Scan and shoot",
+      "blurb": "Write one program that clears every fleet of aliens.",
+      "functions": [
+        "move_left",
+        "move_right",
+        "shoot",
+        "is_alien_above"
+      ],
+      "stub": [],
+      "tasks": [
+        {
+          "slug": "clear-the-fleets",
+          "name": "Clear the fleets",
+          "scenarios": [
+            "two-rows",
+            "sparse",
+            "crowded",
+            "late-start",
+            "zigzag"
+          ]
+        },
+        {
+          "slug": "stacked-aliens",
+          "name": "Stacked aliens",
+          "bonus": true,
+          "scenarios": [
+            "stacks"
+          ]
+        }
+      ],
+      "instructions": "# Scan and shoot\n\nWrite one program that shoots down every alien in each fleet.\nThe same program runs against several fleets, so it can't rely on knowing where the aliens are.\n\nYou have four functions:\n\n- `move_left` moves the laser cannon one position to the left.\n- `move_right` moves the laser cannon one position to the right.\n- `shoot` fires the laser upwards and destroys the lowest alien in that column.\n- `is_alien_above` says whether an alien is above the laser cannon.\n\nThe run stops with an error if you shoot when no alien is above the cannon, or if you move off either edge of the screen.\nThe run ends as soon as the last alien is shot, so your program can loop forever.\n\nThe library tab shows how each function is spelled in your language.\n\n## Bonus task\n\nIn the last fleet, some columns hold more than one alien.\nShoot them all down too.\n"
+    }
+  ],
+  "languages": [
+    {
+      "slug": "8th",
+      "title": "8th",
+      "main": "main.8th",
+      "host": "engine",
+      "editor": {
+        "keywords": "if else then repeat again while until break loop times var true false null dup drop swap over rot nip tuck not",
+        "comment": "\\"
+      },
+      "library_files": {
+        "maze": "maze.8th",
+        "space-invaders": "space-invaders.8th"
+      }
+    },
+    {
+      "slug": "abap",
+      "title": "ABAP",
+      "main": "zcl_main.clas.abap",
+      "host": "engine",
+      "editor": {
+        "keywords": "CLASS ENDCLASS DEFINITION IMPLEMENTATION PUBLIC PRIVATE PROTECTED SECTION FINAL CREATE INTERFACES METHODS METHOD ENDMETHOD IMPORTING RETURNING VALUE TYPE DATA IF ELSEIF ELSE ENDIF WHILE ENDWHILE DO TIMES ENDDO LOOP AT INTO ENDLOOP CASE WHEN ENDCASE EXIT CONTINUE RETURN AND OR NOT IS INITIAL abap_true abap_false",
+        "comment": "\""
+      },
+      "library_files": {
+        "maze": "zcl_maze.clas.abap",
+        "space-invaders": "zcl_space_invaders.clas.abap"
+      }
+    },
+    {
+      "slug": "arm64-assembly",
+      "title": "Arm64 Assembly",
+      "main": "main.s",
+      "host": "engine",
+      "editor": {
+        "keywords": "mov movz movk mvn add adds sub subs mul madd msub udiv sdiv neg and ands orr eor lsl lsr asr cmp cmn tst b bl br blr ret cbz cbnz tbz tbnz beq bne blt ble bgt bge blo bls bhi bhs bcc bcs bmi bpl eq ne lt le gt ge lo ls hi hs cc cs mi pl ldr ldrb ldrh ldrsw ldrsb str strb strh ldp stp adr adrp csel cset csinc cinc svc nop text data rodata bss section globl global macro endm string asciz ascii byte hword word quad align equ",
+        "comment": "//",
+        "indent": "        "
+      },
+      "library_files": {
+        "maze": "maze.c",
+        "space-invaders": "space_invaders.c"
+      }
+    },
+    {
+      "slug": "arturo",
+      "title": "Arturo",
+      "main": "main.art",
+      "host": "engine",
+      "editor": {
+        "keywords": "function if unless else switch case when loop while until return break continue do try throw import export let var ensure true false null maybe and? or? not? print",
+        "comment": ";",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "maze.art",
+        "space-invaders": "space-invaders.art"
+      }
+    },
+    {
+      "slug": "awk",
+      "title": "AWK",
+      "main": "main.awk",
+      "host": "engine",
+      "editor": {
+        "keywords": "BEGIN END BEGINFILE ENDFILE function func return if else while for do break continue next nextfile exit delete in getline print printf switch case default",
+        "comment": "#"
+      },
+      "library_files": {
+        "maze": "maze.awk",
+        "space-invaders": "space_invaders.awk"
+      }
+    },
+    {
+      "slug": "ballerina",
+      "title": "Ballerina",
+      "main": "main.bal",
+      "host": "engine",
+      "editor": {
+        "keywords": "import public function returns return int float decimal string boolean var final const if else while foreach in match check checkpanic panic trap is true false break continue type record object class new map error",
+        "comment": "//",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "maze.bal",
+        "space-invaders": "space_invaders.bal"
+      }
+    },
+    {
+      "slug": "bash",
+      "title": "Bash",
+      "main": "main.sh",
+      "host": "engine",
+      "editor": {
+        "keywords": "if then elif else fi while until for do done function source return true false in",
+        "comment": "#"
+      },
+      "library_files": {
+        "maze": "maze.sh",
+        "space-invaders": "space_invaders.sh"
+      }
+    },
+    {
+      "slug": "batch",
+      "title": "Batch",
+      "main": "main.bat",
+      "host": "engine",
+      "editor": {
+        "keywords": "call if else not exist defined errorlevel equ neq lss leq gtr geq for in do goto set setlocal endlocal enabledelayedexpansion echo exit shift rem pause CALL IF ELSE NOT EXIST DEFINED ERRORLEVEL EQU NEQ LSS LEQ GTR GEQ FOR IN DO GOTO SET SETLOCAL ENDLOCAL ECHO EXIT SHIFT REM",
+        "comment": "::"
+      },
+      "library_files": {
+        "maze": "maze.bat",
+        "space-invaders": "space_invaders.bat"
+      }
+    },
+    {
+      "slug": "c",
+      "title": "C",
+      "main": "main.c",
+      "host": "engine",
+      "editor": {
+        "keywords": "include define int char void bool const static struct for while do if else switch case default return true false break continue sizeof NULL",
+        "comment": "//",
+        "indent": "   "
+      },
+      "library_files": {
+        "maze": "maze.h",
+        "space-invaders": "space_invaders.h"
+      }
+    },
+    {
+      "slug": "cairo",
+      "title": "Cairo",
+      "main": "main.cairo",
+      "host": "engine",
+      "editor": {
+        "keywords": "use mod fn let mut const struct enum impl trait pub of ref for while loop if else match in return true false break continue as self crate super type",
+        "comment": "//",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "maze.cairo",
+        "space-invaders": "space_invaders.cairo"
+      }
+    },
+    {
+      "slug": "cfml",
+      "title": "CFML",
+      "main": "main.cfs",
+      "host": "engine",
+      "editor": {
+        "keywords": "include function return var if else while do for in switch case default break continue try catch finally throw true false null new component public private static required any numeric string boolean void array struct",
+        "comment": "//",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "maze.cfs",
+        "space-invaders": "space_invaders.cfs"
+      }
+    },
+    {
+      "slug": "chapel",
+      "title": "Chapel",
+      "main": "main.chpl",
+      "host": "engine",
+      "editor": {
+        "keywords": "use import module proc iter var const param config type record class new for forall coforall in while do if then else select when otherwise return yield break continue true false nil try catch throw throws begin cobegin on int bool string real writeln",
+        "comment": "//"
+      },
+      "library_files": {
+        "maze": "Maze.chpl",
+        "space-invaders": "SpaceInvaders.chpl"
+      }
+    },
+    {
+      "slug": "clojure",
+      "title": "Clojure",
+      "main": "main.clj",
+      "host": "engine",
+      "editor": {
+        "keywords": "ns require refer def defn fn let if when cond case else do loop recur dotimes doseq for while true false nil and or not",
+        "comment": ";"
+      },
+      "library_files": {
+        "maze": "maze.clj",
+        "space-invaders": "space_invaders.clj"
+      }
+    },
+    {
+      "slug": "cobol",
+      "title": "COBOL",
+      "main": "main.cob",
+      "host": "engine",
+      "editor": {
+        "keywords": "IDENTIFICATION ENVIRONMENT DATA PROCEDURE DIVISION SECTION PROGRAM ID WORKING STORAGE LOCAL LINKAGE PIC PICTURE VALUE VALUES OCCURS TIMES INDEXED BY BINARY COMP CALL RETURNING USING REFERENCE CONTENT PERFORM UNTIL VARYING FROM THRU THROUGH END IF THEN ELSE EVALUATE WHEN OTHER TRUE FALSE MOVE TO SET ADD SUBTRACT MULTIPLY DIVIDE GIVING COMPUTE INTO DISPLAY ACCEPT STRING UNSTRING INSPECT INITIALIZE CONTINUE EXIT PARAGRAPH GO GOBACK STOP RUN NOT AND OR IS EQUAL GREATER LESS THAN ZERO ZEROS SPACE SPACES FUNCTION COPY",
+        "comment": "*>",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "maze.cob",
+        "space-invaders": "space_invaders.cob"
+      }
+    },
+    {
+      "slug": "coffeescript",
+      "title": "CoffeeScript",
+      "main": "main.coffee",
+      "host": "engine",
+      "editor": {
+        "keywords": "require if else unless then while until loop for in of by when break continue return switch class extends new this super try catch finally throw do and or not is isnt true false yes no on off null undefined typeof delete",
+        "comment": "#"
+      },
+      "library_files": {
+        "maze": "maze.coffee",
+        "space-invaders": "space_invaders.coffee"
+      }
+    },
+    {
+      "slug": "common-lisp",
+      "title": "Common Lisp",
+      "main": "main.lisp",
+      "host": "engine",
+      "editor": {
+        "keywords": "defpackage defun defmacro defvar defparameter defconstant lambda let flet labels setf setq if when unless cond case progn loop while do dotimes dolist return and or not t nil",
+        "comment": ";"
+      },
+      "library_files": {
+        "maze": "maze.lisp",
+        "space-invaders": "space-invaders.lisp"
+      }
+    },
+    {
+      "slug": "cpp",
+      "title": "C++",
+      "main": "main.cpp",
+      "host": "engine",
+      "editor": {
+        "keywords": "include define int char void bool auto const constexpr static struct class namespace using public private template typename for while do if else switch case default return true false break continue new delete nullptr this try catch throw",
+        "comment": "//",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "maze.h",
+        "space-invaders": "space_invaders.h"
+      }
+    },
+    {
+      "slug": "crystal",
+      "title": "Crystal",
+      "main": "main.cr",
+      "host": "engine",
+      "editor": {
+        "keywords": "require def end if elsif else unless while until loop do times each return true false nil break next case when then begin rescue ensure class struct module",
+        "comment": "#"
+      },
+      "library_files": {
+        "maze": "maze.cr",
+        "space-invaders": "space_invaders.cr"
+      }
+    },
+    {
+      "slug": "csharp",
+      "title": "C#",
+      "main": "Program.cs",
+      "host": "engine",
+      "editor": {
+        "keywords": "using static void int bool string var for foreach in while if else return true false new break continue",
+        "comment": "//"
+      },
+      "library_files": {
+        "maze": "Maze.cs",
+        "space-invaders": "SpaceInvaders.cs"
+      }
+    },
+    {
+      "slug": "d",
+      "title": "D",
+      "main": "main.d",
+      "host": "engine",
+      "editor": {
+        "keywords": "module import void bool int uint long ulong size_t float double char string auto const immutable enum struct class interface alias static final private public for foreach in while do if else switch case default return true false null break continue new this try catch finally throw assert",
+        "comment": "//",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "maze.d",
+        "space-invaders": "space_invaders.d"
+      }
+    },
+    {
+      "slug": "dart",
+      "title": "Dart",
+      "main": "main.dart",
+      "host": "engine",
+      "editor": {
+        "keywords": "import void var final const int double bool String List Map for in while do if else switch case return true false null break continue class new async await",
+        "comment": "//"
+      },
+      "library_files": {
+        "maze": "maze.dart",
+        "space-invaders": "space_invaders.dart"
+      }
+    },
+    {
+      "slug": "dyalog-apl",
+      "title": "Dyalog APL",
+      "main": "Main.apln",
+      "host": "engine",
+      "editor": {
+        "keywords": "Namespace EndNamespace If ElseIf Else EndIf While EndWhile Repeat EndRepeat Until For In EndFor Select Case CaseList EndSelect Trap EndTrap AndIf OrIf Return Leave Continue",
+        "comment": "⍝",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "Maze.apln",
+        "space-invaders": "SpaceInvaders.apln"
+      }
+    },
+    {
+      "slug": "elixir",
+      "title": "Elixir",
+      "main": "main.exs",
+      "host": "engine",
+      "editor": {
+        "keywords": "defmodule def defp do end fn if else unless cond case when for with import require alias true false nil and or not in",
+        "comment": "#"
+      },
+      "library_files": {
+        "maze": "maze.ex",
+        "space-invaders": "space_invaders.ex"
+      }
+    },
+    {
+      "slug": "elm",
+      "title": "Elm",
+      "main": "Main.elm",
+      "host": "engine",
+      "editor": {
+        "keywords": "module import exposing as port type alias if then else case of let in True False",
+        "comment": "--",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "Maze.elm",
+        "space-invaders": "SpaceInvaders.elm"
+      }
+    },
+    {
+      "slug": "emacs-lisp",
+      "title": "Emacs Lisp",
+      "main": "main.el",
+      "host": "engine",
+      "editor": {
+        "keywords": "require provide defun defmacro defvar defconst lambda let let* setq if when unless cond pcase progn while dotimes dolist catch throw and or not t nil",
+        "comment": ";"
+      },
+      "library_files": {
+        "maze": "maze.el",
+        "space-invaders": "space-invaders.el"
+      }
+    },
+    {
+      "slug": "erlang",
+      "title": "Erlang",
+      "main": "main.erl",
+      "host": "engine",
+      "editor": {
+        "keywords": "module export include import define fun case of if receive after when try catch throw end begin and or not andalso orelse div rem true false",
+        "comment": "%",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "maze.hrl",
+        "space-invaders": "space_invaders.hrl"
+      }
+    },
+    {
+      "slug": "euphoria",
+      "title": "Euphoria",
+      "main": "main.ex",
+      "host": "engine",
+      "editor": {
+        "keywords": "and as break by case constant continue do else elsedef elsif elsifdef end entry enum exit export fallthru for function global goto if ifdef include label loop namespace not or override procedure public retry return routine switch then to type until while with without xor atom integer object sequence",
+        "comment": "--",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "maze.e",
+        "space-invaders": "space_invaders.e"
+      }
+    },
+    {
+      "slug": "factor",
+      "title": "Factor",
+      "main": "main.factor",
+      "host": "engine",
+      "editor": {
+        "keywords": "USING USE FROM IN SYMBOL CONSTANT if when unless cond case loop while until times each map filter reduce call dup drop swap over rot nip dip keep bi tri and or not t f",
+        "comment": "! "
+      },
+      "library_files": {
+        "maze": "maze/maze.factor",
+        "space-invaders": "space-invaders/space-invaders.factor"
+      }
+    },
+    {
+      "slug": "fortran",
+      "title": "Fortran",
+      "main": "main.f90",
+      "host": "engine",
+      "editor": {
+        "keywords": "program module use only implicit none contains subroutine function result call return end integer real logical character complex type class parameter dimension allocatable intent in out inout optional if then else elseif select case default do while exit cycle stop print write read allocate deallocate true false and or not eqv neqv",
+        "comment": "!"
+      },
+      "library_files": {
+        "maze": "maze.f90",
+        "space-invaders": "space_invaders.f90"
+      }
+    },
+    {
+      "slug": "free-pascal",
+      "title": "Free Pascal",
+      "main": "main.pas",
+      "host": "engine",
+      "editor": {
+        "keywords": "program unit uses interface implementation begin end var const type procedure function array of record class set if then else case for to downto do while repeat until with try except finally raise exit break continue and or not xor div mod shl shr in is as nil true false True False Integer Boolean String Char Double Result",
+        "comment": "//"
+      },
+      "library_files": {
+        "maze": "Maze.pas",
+        "space-invaders": "SpaceInvaders.pas"
+      }
+    },
+    {
+      "slug": "fsharp",
+      "title": "F#",
+      "main": "Program.fs",
+      "host": "engine",
+      "editor": {
+        "keywords": "open let for in do while if then elif else true false not rec fun",
+        "comment": "//"
+      },
+      "library_files": {
+        "maze": "Maze.fs",
+        "space-invaders": "SpaceInvaders.fs"
+      }
+    },
+    {
+      "slug": "futhark",
+      "title": "Futhark",
+      "main": "main.fut",
+      "host": "engine",
+      "editor": {
+        "keywords": "import open local module type def entry let in if then else loop for while do match case with assert true false",
+        "comment": "--"
+      },
+      "library_files": {
+        "maze": "maze.fut",
+        "space-invaders": "space_invaders.fut"
+      }
+    },
+    {
+      "slug": "gdscript",
+      "title": "GDScript",
+      "main": "main.gd",
+      "host": "engine",
+      "editor": {
+        "keywords": "and as assert await break breakpoint class class_name const continue elif else enum extends false for func if in is match not null or pass preload return self signal static super true var void when while bool int float String Array Dictionary print",
+        "comment": "#",
+        "indent": "\t"
+      },
+      "library_files": {
+        "maze": "maze.gd",
+        "space-invaders": "space_invaders.gd"
+      }
+    },
+    {
+      "slug": "gleam",
+      "title": "Gleam",
+      "main": "main.gleam",
+      "host": "engine",
+      "editor": {
+        "keywords": "import pub fn let assert case if use as type opaque const todo panic echo True False Nil",
+        "comment": "//"
+      },
+      "library_files": {
+        "maze": "maze.gleam",
+        "space-invaders": "space_invaders.gleam"
+      }
+    },
+    {
+      "slug": "go",
+      "title": "Go",
+      "main": "main.go",
+      "host": "engine",
+      "editor": {
+        "keywords": "package import func for if else switch case default return var const range true false nil break continue",
+        "comment": "//",
+        "indent": "\t"
+      },
+      "library_files": {
+        "maze": "maze/maze.go",
+        "space-invaders": "spaceinvaders/spaceinvaders.go"
+      }
+    },
+    {
+      "slug": "groovy",
+      "title": "Groovy",
+      "main": "Main.groovy",
+      "host": "engine",
+      "editor": {
+        "keywords": "import static def var class interface trait enum extends implements void int long double boolean String for while do if else switch case default in as instanceof return true false null new break continue try catch finally throw final private public",
+        "comment": "//",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "Maze.groovy",
+        "space-invaders": "SpaceInvaders.groovy"
+      }
+    },
+    {
+      "slug": "harbour",
+      "title": "Harbour",
+      "main": "main.prg",
+      "host": "engine",
+      "editor": {
+        "keywords": "procedure function return local static private public memvar field if elseif else endif iif do while enddo for to step next each in descend exit loop switch case otherwise endswitch endcase begin sequence recover using always end break with object endwith request announce init nil and or not",
+        "comment": "//",
+        "indent": "   "
+      },
+      "library_files": {
+        "maze": "maze.prg",
+        "space-invaders": "space_invaders.prg"
+      }
+    },
+    {
+      "slug": "haskell",
+      "title": "Haskell",
+      "main": "Main.hs",
+      "host": "engine",
+      "editor": {
+        "keywords": "module import qualified as hiding where let in do if then else case of data type newtype class instance deriving forall infix infixl infixr True False otherwise",
+        "comment": "--"
+      },
+      "library_files": {
+        "maze": "Maze.hs",
+        "space-invaders": "SpaceInvaders.hs"
+      }
+    },
+    {
+      "slug": "idris",
+      "title": "Idris",
+      "main": "Main.idr",
+      "host": "engine",
+      "editor": {
+        "keywords": "module import public export private namespace open where let in do if then else case of data record interface implementation mutual total partial covering forall rewrite with impossible auto default using parameters infix infixl infixr prefix True False",
+        "comment": "--",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "Maze.idr",
+        "space-invaders": "SpaceInvaders.idr"
+      }
+    },
+    {
+      "slug": "j",
+      "title": "J",
+      "main": "main.ijs",
+      "host": "engine",
+      "editor": {
+        "keywords": "if do else elseif end while whilst for select case fcase try catch catchd catcht throw return break continue assert",
+        "comment": "NB."
+      },
+      "library_files": {
+        "maze": "maze.ijs",
+        "space-invaders": "spaceInvaders.ijs"
+      }
+    },
+    {
+      "slug": "java",
+      "title": "Java",
+      "main": "Main.java",
+      "host": "engine",
+      "editor": {
+        "keywords": "import static public private class void int boolean String var for while if else return true false null new break continue final",
+        "comment": "//"
+      },
+      "library_files": {
+        "maze": "exercism/Maze.java",
+        "space-invaders": "exercism/SpaceInvaders.java"
+      }
+    },
+    {
+      "slug": "javascript",
+      "title": "JavaScript",
+      "main": "main.js",
+      "host": "browser",
+      "editor": {
+        "keywords": "function const let var for of in while if else return true false null undefined new break continue",
+        "comment": "//"
+      },
+      "library_files": {
+        "maze": "maze.d.ts",
+        "space-invaders": "space_invaders.d.ts"
+      }
+    },
+    {
+      "slug": "jq",
+      "title": "jq",
+      "main": "main.jq",
+      "host": "engine",
+      "editor": {
+        "keywords": "def if then elif else end as reduce foreach try catch label import include and or not empty error input inputs limit first last range recurse while until repeat select map null true false",
+        "comment": "#"
+      },
+      "library_files": {
+        "maze": "maze.jq",
+        "space-invaders": "space_invaders.jq"
+      }
+    },
+    {
+      "slug": "julia",
+      "title": "Julia",
+      "main": "main.jl",
+      "host": "engine",
+      "editor": {
+        "keywords": "function end if elseif else while for in do begin let return break continue true false nothing struct mutable module using import export const local global try catch finally macro include",
+        "comment": "#",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "maze.jl",
+        "space-invaders": "space_invaders.jl"
+      }
+    },
+    {
+      "slug": "kotlin",
+      "title": "Kotlin",
+      "main": "Main.kt",
+      "host": "engine",
+      "editor": {
+        "keywords": "fun val var for while do if else when in is return true false null break continue class object import package",
+        "comment": "//",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "Maze.kt",
+        "space-invaders": "SpaceInvaders.kt"
+      }
+    },
+    {
+      "slug": "lean",
+      "title": "Lean",
+      "main": "Main.lean",
+      "host": "engine",
+      "editor": {
+        "keywords": "import open namespace section end def theorem structure inductive class instance where deriving private partial unsafe mutual abbrev fun let have do if then else match with for in while repeat unless return break continue try catch finally throw mut true false",
+        "comment": "--"
+      },
+      "library_files": {
+        "maze": "Maze.lean",
+        "space-invaders": "SpaceInvaders.lean"
+      }
+    },
+    {
+      "slug": "lfe",
+      "title": "LFE",
+      "main": "main.lfe",
+      "host": "engine",
+      "editor": {
+        "keywords": "defmodule export import from rename defun defmacro defrecord lambda match-lambda let let* flet fletrec letrec if cond case when progn receive after try catch funcall fun list tuple cons quote andalso orelse and or not true false",
+        "comment": ";"
+      },
+      "library_files": {
+        "maze": "maze.lfe",
+        "space-invaders": "space-invaders.lfe"
+      }
+    },
+    {
+      "slug": "lua",
+      "title": "Lua",
+      "main": "main.lua",
+      "host": "engine",
+      "editor": {
+        "keywords": "and break do else elseif end false for function goto if in local nil not or repeat return then true until while require",
+        "comment": "--"
+      },
+      "library_files": {
+        "maze": "maze.lua",
+        "space-invaders": "space_invaders.lua"
+      }
+    },
+    {
+      "slug": "mips",
+      "title": "MIPS Assembly",
+      "main": "main.mips",
+      "host": "engine",
+      "editor": {
+        "keywords": "add addi addiu addu sub subu mul mult multu div divu rem mfhi mflo and andi or ori xor xori nor not neg negu abs sll srl sra sllv srlv srav rol ror slt slti sltiu sltu seq sne sge sgt sle lui li la move lw sw lb lbu sb lh lhu sh beq bne blt ble bgt bge bltu bleu bgtu bgeu beqz bnez bltz blez bgtz bgez b j jal jr jalr syscall nop text data globl word half byte space ascii asciiz align eqv macro end_macro include",
+        "comment": "#",
+        "indent": "        "
+      },
+      "library_files": {
+        "maze": "maze.mips",
+        "space-invaders": "space_invaders.mips"
+      }
+    },
+    {
+      "slug": "moonscript",
+      "title": "MoonScript",
+      "main": "main.moon",
+      "host": "engine",
+      "editor": {
+        "keywords": "import from require export local class extends new super with if else elseif unless then switch when for in while do return break continue using and or not true false nil",
+        "comment": "--"
+      },
+      "library_files": {
+        "maze": "maze.moon",
+        "space-invaders": "space_invaders.moon"
+      }
+    },
+    {
+      "slug": "nim",
+      "title": "Nim",
+      "main": "main.nim",
+      "host": "engine",
+      "editor": {
+        "keywords": "import from proc func template var let const type object for in while if elif else case of return result discard true false nil break continue and or not block when echo int bool string seq",
+        "comment": "#"
+      },
+      "library_files": {
+        "maze": "maze.nim",
+        "space-invaders": "space_invaders.nim"
+      }
+    },
+    {
+      "slug": "nushell",
+      "title": "Nushell",
+      "main": "main.nu",
+      "host": "engine",
+      "editor": {
+        "keywords": "def let mut const if else match for in while loop break continue return try catch use export do true false null and or not",
+        "comment": "#"
+      },
+      "library_files": {
+        "maze": "maze.nu",
+        "space-invaders": "space-invaders.nu"
+      }
+    },
+    {
+      "slug": "objective-c",
+      "title": "Objective-C",
+      "main": "main.m",
+      "host": "engine",
+      "editor": {
+        "keywords": "import include define int long char float double void BOOL NSInteger NSUInteger id instancetype const static struct enum typedef for in while do if else switch case default return YES NO nil NULL self super break continue sizeof @interface @implementation @end @property @protocol @class @selector @autoreleasepool @try @catch @finally @throw",
+        "comment": "//",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "Maze.h",
+        "space-invaders": "SpaceInvaders.h"
+      }
+    },
+    {
+      "slug": "ocaml",
+      "title": "OCaml",
+      "main": "main.ml",
+      "host": "engine",
+      "editor": {
+        "keywords": "open let rec and in fun function match with when if then else begin end for to downto do done while try raise type of module struct sig val mutable ref not true false",
+        "comment": "(*"
+      },
+      "library_files": {
+        "maze": "maze.ml",
+        "space-invaders": "space_invaders.ml"
+      }
+    },
+    {
+      "slug": "odin",
+      "title": "Odin",
+      "main": "main.odin",
+      "host": "engine",
+      "editor": {
+        "keywords": "package import proc struct enum union map bit_set distinct using defer return if else when for in not_in do switch case break continue fallthrough or_else or_return or_break or_continue cast transmute auto_cast foreign dynamic context true false nil int uint f32 f64 bool string rune",
+        "comment": "//",
+        "indent": "\t"
+      },
+      "library_files": {
+        "maze": "maze/maze.odin",
+        "space-invaders": "space_invaders/space_invaders.odin"
+      }
+    },
+    {
+      "slug": "perl5",
+      "title": "Perl",
+      "main": "main.pl",
+      "host": "engine",
+      "editor": {
+        "keywords": "use strict warnings my our local sub return if elsif else unless while until for foreach do last next redo and or not print say",
+        "comment": "#",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "Maze.pm",
+        "space-invaders": "SpaceInvaders.pm"
+      }
+    },
+    {
+      "slug": "pharo-smalltalk",
+      "title": "Pharo",
+      "main": "main.st",
+      "host": "engine",
+      "editor": {
+        "keywords": "self super true false nil thisContext ifTrue ifFalse ifNil ifNotNil and or not whileTrue whileFalse repeat timesRepeat to do collect select reject detect inject into value yourself",
+        "comment": "\"",
+        "indent": "\t"
+      },
+      "library_files": {
+        "maze": "Maze.class.st",
+        "space-invaders": "SpaceInvaders.class.st"
+      }
+    },
+    {
+      "slug": "phix",
+      "title": "Phix",
+      "main": "main.exw",
+      "host": "engine",
+      "editor": {
+        "keywords": "and as break by case catch constant continue default do else elsif end enum exit fallthrough for forward function global if include not or procedure return switch then to try type until while with without xor atom bool integer number object sequence string true false",
+        "comment": "--",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "maze.e",
+        "space-invaders": "space_invaders.e"
+      }
+    },
+    {
+      "slug": "php",
+      "title": "PHP",
+      "main": "main.php",
+      "host": "engine",
+      "editor": {
+        "keywords": "php declare require require_once include function fn use return if elseif else while do for foreach as switch case default match break continue true false null new class static public private echo print int bool string void array",
+        "comment": "//",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "maze.php",
+        "space-invaders": "space_invaders.php"
+      }
+    },
+    {
+      "slug": "pony",
+      "title": "Pony",
+      "main": "main.pony",
+      "host": "engine",
+      "editor": {
+        "keywords": "actor class primitive struct trait interface type use new fun be let var embed if then else elseif end while do for in repeat until match try with recover consume return break continue error as is isnt not and or xor this true false None iso trn ref val box tag Env Bool String I64 USize",
+        "comment": "//"
+      },
+      "library_files": {
+        "maze": "maze/maze.pony",
+        "space-invaders": "space_invaders/space_invaders.pony"
+      }
+    },
+    {
+      "slug": "powershell",
+      "title": "PowerShell",
+      "main": "main.ps1",
+      "host": "engine",
+      "editor": {
+        "keywords": "function param if elseif else switch while do until for foreach in break continue return try catch finally throw exit true false null",
+        "comment": "#",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "maze.ps1",
+        "space-invaders": "space-invaders.ps1"
+      }
+    },
+    {
+      "slug": "prolog",
+      "title": "Prolog",
+      "main": "main.pl",
+      "host": "engine",
+      "editor": {
+        "keywords": "is mod rem div true false fail halt not forall between member findall repeat call catch throw module use_module dynamic discontiguous initialization",
+        "comment": "%",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "maze.pl",
+        "space-invaders": "space_invaders.pl"
+      }
+    },
+    {
+      "slug": "purescript",
+      "title": "PureScript",
+      "main": "Main.purs",
+      "host": "engine",
+      "editor": {
+        "keywords": "module import as hiding where let in do ado if then else case of data type newtype class instance derive forall foreign infix infixl infixr true false otherwise",
+        "comment": "--"
+      },
+      "library_files": {
+        "maze": "Maze.purs",
+        "space-invaders": "SpaceInvaders.purs"
+      }
+    },
+    {
+      "slug": "pyret",
+      "title": "Pyret",
+      "main": "main.arr",
+      "host": "engine",
+      "editor": {
+        "keywords": "fun lam end if else when block for from ask then otherwise cases data check where is raises import include provide as type var rec shadow and or not true false nothing",
+        "comment": "#"
+      },
+      "library_files": {
+        "maze": "maze.arr",
+        "space-invaders": "space-invaders.arr"
+      }
+    },
+    {
+      "slug": "python",
+      "title": "Python",
+      "main": "main.py",
+      "host": "engine",
+      "editor": {
+        "keywords": "def if elif else while for in not and or return True False None from import break continue pass range",
+        "comment": "#"
+      },
+      "library_files": {
+        "maze": "maze.py",
+        "space-invaders": "space_invaders.py"
+      }
+    },
+    {
+      "slug": "r",
+      "title": "R",
+      "main": "main.R",
+      "host": "engine",
+      "editor": {
+        "keywords": "if else repeat while for in next break function return TRUE FALSE NULL NA Inf NaN source library",
+        "comment": "#"
+      },
+      "library_files": {
+        "maze": "maze.R",
+        "space-invaders": "space_invaders.R"
+      }
+    },
+    {
+      "slug": "racket",
+      "title": "Racket",
+      "main": "main.rkt",
+      "host": "engine",
+      "editor": {
+        "keywords": "require provide define lambda let let* letrec if when unless cond case else do for for/list begin set! and or not",
+        "comment": ";"
+      },
+      "library_files": {
+        "maze": "maze.rkt",
+        "space-invaders": "space-invaders.rkt"
+      }
+    },
+    {
+      "slug": "raku",
+      "title": "Raku",
+      "main": "main.raku",
+      "host": "engine",
+      "editor": {
+        "keywords": "use unit module class role grammar has method submethod sub multi my our constant state return if elsif else unless with without orwith while until loop repeat for given when default do gather take last next redo try die and or not xx True False Nil say put print note",
+        "comment": "#",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "Maze.rakumod",
+        "space-invaders": "SpaceInvaders.rakumod"
+      }
+    },
+    {
+      "slug": "reasonml",
+      "title": "ReasonML",
+      "main": "Main.re",
+      "host": "engine",
+      "editor": {
+        "keywords": "open include module let rec and fun switch if else while for in to downto try type of mutable ref external exception raise when as true false",
+        "comment": "//"
+      },
+      "library_files": {
+        "maze": "Maze.re",
+        "space-invaders": "SpaceInvaders.re"
+      }
+    },
+    {
+      "slug": "red",
+      "title": "Red",
+      "main": "main.red",
+      "host": "engine",
+      "editor": {
+        "keywords": "all any break case catch continue do does either else exit forall foreach forever func function has if loop not print probe quit reduce repeat return switch throw try unless until while true false none yes no on off",
+        "comment": ";",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "maze.red",
+        "space-invaders": "space-invaders.red"
+      }
+    },
+    {
+      "slug": "rescript",
+      "title": "ReScript",
+      "main": "Main.res",
+      "host": "engine",
+      "editor": {
+        "keywords": "open include module let rec and switch if else while for in to downto try catch type mutable external exception throw when as async await true false",
+        "comment": "//"
+      },
+      "library_files": {
+        "maze": "Maze.res",
+        "space-invaders": "SpaceInvaders.res"
+      }
+    },
+    {
+      "slug": "rexx",
+      "title": "Rexx",
+      "main": "main.rexx",
+      "host": "engine",
+      "editor": {
+        "keywords": "address arg call do drop else end exit expose forever if interpret iterate leave nop numeric options otherwise parse procedure pull push queue return say select signal then to by for trace until upper var value when while with",
+        "comment": "/*"
+      },
+      "library_files": {
+        "maze": "maze.rexx",
+        "space-invaders": "space_invaders.rexx"
+      }
+    },
+    {
+      "slug": "risc-v",
+      "title": "RISC-V Assembly",
+      "main": "main.S",
+      "host": "engine",
+      "editor": {
+        "keywords": "add addi sub neg mul mulh mulhu div divu rem remu and andi or ori xor xori not sll slli srl srli sra srai slt slti sltu sltiu seqz snez sltz sgtz lui auipc li la mv lw sw lb lbu sb lh lhu sh beq bne blt bge bltu bgeu bgt ble bgtu bleu beqz bnez bltz bgez blez bgtz j jal jalr jr call tail ret nop ecall text data rodata bss section globl global macro endm string asciz ascii byte half word align equ",
+        "comment": "/*",
+        "indent": "        "
+      },
+      "library_files": {
+        "maze": "maze.c",
+        "space-invaders": "space_invaders.c"
+      }
+    },
+    {
+      "slug": "roc",
+      "title": "Roc",
+      "main": "main.roc",
+      "host": "engine",
+      "editor": {
+        "keywords": "app platform package import as exposing if else match for in while var return break crash expect dbg and or True False Ok Err",
+        "comment": "#",
+        "indent": "\t"
+      },
+      "library_files": {
+        "maze": "Maze.roc",
+        "space-invaders": "SpaceInvaders.roc"
+      }
+    },
+    {
+      "slug": "ruby",
+      "title": "Ruby",
+      "main": "main.rb",
+      "host": "engine",
+      "editor": {
+        "keywords": "def end if elsif else unless while until loop do times each return true false nil require_relative break next",
+        "comment": "#"
+      },
+      "library_files": {
+        "maze": "maze.rb",
+        "space-invaders": "space_invaders.rb"
+      }
+    },
+    {
+      "slug": "rust",
+      "title": "Rust",
+      "main": "main.rs",
+      "host": "engine",
+      "editor": {
+        "keywords": "mod use fn let mut const static struct enum impl trait pub for while loop if else match in return true false break continue as ref move self",
+        "comment": "//",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "maze.rs",
+        "space-invaders": "space_invaders.rs"
+      }
+    },
+    {
+      "slug": "sather",
+      "title": "Sather",
+      "main": "main.sa",
+      "host": "engine",
+      "editor": {
+        "keywords": "class abstract external include is end private readonly attr shared const main new self SAME void if then elsif else case when typecase loop while until break yield return raise protect assert pre post invariant and or not true false bind out inout once builtin INT BOOL STR CHAR FLT FLTD ARRAY",
+        "comment": "--",
+        "indent": "   "
+      },
+      "library_files": {
+        "maze": "maze.sa",
+        "space-invaders": "space_invaders.sa"
+      }
+    },
+    {
+      "slug": "scala",
+      "title": "Scala",
+      "main": "Main.scala",
+      "host": "engine",
+      "editor": {
+        "keywords": "def val var for while do if then else match case yield return true false null import object class end",
+        "comment": "//"
+      },
+      "library_files": {
+        "maze": "Maze.scala",
+        "space-invaders": "SpaceInvaders.scala"
+      }
+    },
+    {
+      "slug": "scheme",
+      "title": "Scheme",
+      "main": "main.scm",
+      "host": "engine",
+      "editor": {
+        "keywords": "import define lambda let let* letrec if when unless cond case else do begin set! and or not define-syntax syntax-rules quote",
+        "comment": ";"
+      },
+      "library_files": {
+        "maze": "maze.scm",
+        "space-invaders": "space-invaders.scm"
+      }
+    },
+    {
+      "slug": "sml",
+      "title": "Standard ML",
+      "main": "main.sml",
+      "host": "engine",
+      "editor": {
+        "keywords": "val fun fn let local in end if then else andalso orelse case of while do open structure struct signature sig functor datatype type exception raise handle rec and as op infix infixr nonfix true false not",
+        "comment": "(*"
+      },
+      "library_files": {
+        "maze": "maze.sml",
+        "space-invaders": "space_invaders.sml"
+      }
+    },
+    {
+      "slug": "snobol4",
+      "title": "SNOBOL4",
+      "main": "main.sno",
+      "host": "engine",
+      "editor": {
+        "keywords": "END RETURN FRETURN NRETURN DEFINE DATA ARRAY TABLE OUTPUT INPUT IDENT DIFFER EQ NE LT LE GT GE LGT SIZE REMDR SPAN BREAK ANY NOTANY LEN POS RPOS TAB RTAB REM ARB ARBNO BAL FAIL FENCE ABORT SUCCEED REPLACE DUPL TRIM CONVERT INTEGER DATATYPE APPLY EVAL CODE",
+        "comment": "*",
+        "indent": "        "
+      },
+      "library_files": {
+        "maze": "maze.sno",
+        "space-invaders": "space_invaders.sno"
+      }
+    },
+    {
+      "slug": "sqlite",
+      "title": "SQLite",
+      "main": "main.sql",
+      "host": "engine",
+      "editor": {
+        "keywords": "SELECT FROM WHERE WITH RECURSIVE AS UNION ALL CASE WHEN THEN ELSE END AND OR NOT NULL IS IN EXISTS BETWEEN LIKE VALUES INSERT INTO UPDATE SET DELETE CREATE TABLE TEMP VIEW DROP IF GROUP ORDER BY HAVING LIMIT OFFSET JOIN ON LEFT DISTINCT TRUE FALSE select from where with recursive as union all case when then else end and or not null is in exists between like values insert into update set delete create table temp view drop if group order by having limit offset join on left distinct true false",
+        "comment": "--",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "maze.sql",
+        "space-invaders": "space_invaders.sql"
+      }
+    },
+    {
+      "slug": "swift",
+      "title": "Swift",
+      "main": "main.swift",
+      "host": "engine",
+      "editor": {
+        "keywords": "import func let var for in while repeat if else guard switch case default return true false nil break continue struct class enum extension protocol init self static private public throws try catch do defer where as is",
+        "comment": "//",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "Maze.swift",
+        "space-invaders": "SpaceInvaders.swift"
+      }
+    },
+    {
+      "slug": "tcl",
+      "title": "Tcl",
+      "main": "main.tcl",
+      "host": "engine",
+      "editor": {
+        "keywords": "proc if then elseif else while for foreach break continue return set unset incr expr puts source switch default list lindex lappend llength lmap string format dict array catch try on error finally throw namespace variable global upvar uplevel package require true false",
+        "comment": "#",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "maze.tcl",
+        "space-invaders": "space_invaders.tcl"
+      }
+    },
+    {
+      "slug": "typescript",
+      "title": "TypeScript",
+      "main": "main.ts",
+      "host": "engine",
+      "editor": {
+        "keywords": "import from export function const let var for of in while if else return true false null undefined new break continue type interface number string boolean void",
+        "comment": "//"
+      },
+      "library_files": {
+        "maze": "maze.ts",
+        "space-invaders": "space_invaders.ts"
+      }
+    },
+    {
+      "slug": "uiua",
+      "title": "Uiua",
+      "main": "main.ua",
+      "host": "engine",
+      "editor": {
+        "keywords": "repeat do switch try each rows table fold reduce scan dip gap both fork bracket on by pop dup flip not",
+        "comment": "#"
+      },
+      "library_files": {
+        "maze": "maze.ua",
+        "space-invaders": "space_invaders.ua"
+      }
+    },
+    {
+      "slug": "unison",
+      "title": "Unison",
+      "main": "main.u",
+      "host": "engine",
+      "editor": {
+        "keywords": "ability structural unique type where handle with cases match if then else do let use namespace forall true false",
+        "comment": "--"
+      },
+      "library_files": {
+        "maze": "maze.u",
+        "space-invaders": "spaceInvaders.u"
+      }
+    },
+    {
+      "slug": "vbnet",
+      "title": "Visual Basic",
+      "main": "Program.vb",
+      "host": "engine",
+      "editor": {
+        "keywords": "Module Sub Function End Dim As Integer Boolean String For Each In To Step Next While Do Loop Until If Then Else ElseIf Return Exit Continue True False Not And Or AndAlso OrElse New Imports Select Case",
+        "comment": "'",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "Maze.vb",
+        "space-invaders": "SpaceInvaders.vb"
+      }
+    },
+    {
+      "slug": "vimscript",
+      "title": "Vim script",
+      "main": "main.vim",
+      "host": "engine",
+      "editor": {
+        "keywords": "function endfunction abort return call let unlet const if elseif else endif while endwhile for in endfor break continue try catch finally endtry throw echo echon echomsg execute source range dict v:true v:false v:null",
+        "comment": "\""
+      },
+      "library_files": {
+        "maze": "maze.vim",
+        "space-invaders": "space_invaders.vim"
+      }
+    },
+    {
+      "slug": "vlang",
+      "title": "V",
+      "main": "main.v",
+      "host": "engine",
+      "editor": {
+        "keywords": "module import pub fn mut const struct enum interface type union shared static return if else for in is as match or break continue defer go spawn select lock rlock unsafe assert goto none true false nil int i8 i16 i32 i64 u8 u16 u32 u64 f32 f64 bool string rune voidptr",
+        "comment": "//",
+        "indent": "\t"
+      },
+      "library_files": {
+        "maze": "maze/maze.v",
+        "space-invaders": "space_invaders/space_invaders.v"
+      }
+    },
+    {
+      "slug": "wasm",
+      "title": "WebAssembly",
+      "main": "main.wat",
+      "host": "engine",
+      "editor": {
+        "keywords": "module func param result local global import export memory data table elem type start mut block loop if then else end br br_if br_table return call call_indirect drop select unreachable nop i32 i64 f32 f64 funcref externref get set tee const load store load8_u load8_s store8 add sub mul div_s div_u rem_s rem_u and or xor shl shr_s shr_u eq ne eqz lt_s lt_u gt_s gt_u le_s le_u ge_s ge_u size grow copy fill",
+        "comment": ";;"
+      },
+      "library_files": {
+        "maze": "maze.mjs",
+        "space-invaders": "space_invaders.mjs"
+      }
+    },
+    {
+      "slug": "wren",
+      "title": "Wren",
+      "main": "main.wren",
+      "host": "engine",
+      "editor": {
+        "keywords": "as break class construct continue else false for foreign if import in is null return static super this true var while",
+        "comment": "//"
+      },
+      "library_files": {
+        "maze": "maze.wren",
+        "space-invaders": "space_invaders.wren"
+      }
+    },
+    {
+      "slug": "x86-64-assembly",
+      "title": "x86-64 Assembly",
+      "main": "main.asm",
+      "host": "engine",
+      "editor": {
+        "keywords": "mov movzx movsx movsxd lea add sub inc dec neg mul imul div idiv cdq cqo and or xor not shl shr sar rol ror cmp test jmp je jne jz jnz jl jle jg jge jb jbe ja jae js jns jc jnc call ret push pop leave nop xchg cmove cmovne cmovl cmovle cmovg cmovge sete setne setl setle setg setge rep movsb stosb lodsb syscall section global extern default rel db dw dd dq resb resw resd resq equ times byte word dword qword text data rodata bss include define macro endmacro",
+        "comment": ";",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "maze.c",
+        "space-invaders": "space_invaders.c"
+      }
+    },
+    {
+      "slug": "yamlscript",
+      "title": "YAMLScript",
+      "main": "main.ys",
+      "host": "engine",
+      "editor": {
+        "keywords": "defn fn load use ns if when when-not cond case condp else do loop recur each for while let try catch throw and or not true false nil say print",
+        "comment": "#"
+      },
+      "library_files": {
+        "maze": "maze.ys",
+        "space-invaders": "space-invaders.ys"
+      }
+    },
+    {
+      "slug": "zig",
+      "title": "Zig",
+      "main": "main.zig",
+      "host": "engine",
+      "editor": {
+        "keywords": "const var fn pub return if else while for switch break continue defer errdefer try catch orelse and or true false null undefined unreachable comptime inline struct enum union error test",
+        "comment": "//",
+        "indent": "    "
+      },
+      "library_files": {
+        "maze": "maze.zig",
+        "space-invaders": "space_invaders.zig"
+      }
+    }
+  ]
+}
