@@ -27,23 +27,27 @@ Add `-local` to run on your own machine, as the page's **Run locally** does:
 go run ./cmd/engine examples -local LANG
 ```
 
+Every engine command reads the languages, projects, world scripts and generated files from the checkout it was started in.
+To read another checkout, pass `-files <the checkout's folder>`.
+
 ## The parts
 
 | Part | What it does | Written in | Where |
 |---|---|---|---|
-| Engine | Hosts a world for one run on a server or a student's machine. It creates the pipes, starts and stops the student's code, runs the world's rules inside itself, and writes the record of the run. | Go, with the goja JavaScript engine inside | `engine/`, `cmd/engine/` |
+| Engine | Hosts a world for one run on a server or a student's machine. It creates the pipes, starts and stops the student's code, runs the world's rules inside itself, and writes the record of the run. It is the only part written in Go. | Go, with the goja JavaScript engine inside | `engine/`, `cmd/engine/` |
 | Interop | The few lines that pass a function call from the student's code to the engine and return the reply. | Each language | `languages/<language>/` |
 | World: rules | A world's functions, state and rules. Plain logic with no access to the page. | TypeScript | `worlds/<world>/rules.ts` |
 | World: scenarios | Starting states for a world, and the checks that decide a pass. | TypeScript | `worlds/<world>/scenarios/` |
-| World: animator | Turns a world's events into what is drawn. It runs only in the browser. | TypeScript and CSS | `worlds/<world>/animator.ts` |
-| Core | What the engine, the browser host and the player share: what a world is, the record of a run, the session that drives a world through one scenario and judges it, and the timeline that turns the record into frames with times. | TypeScript | `core/` |
+| World: animator | Turns a world's events into what is drawn. It runs only in the browser. | TypeScript and CSS | `worlds/<world>/animator.ts`, listed in `worlds/animators.ts` |
+| Core | Code shared by the engine, the browser host and the player. It defines what a world is, what an animator is, and the record of a run. It also holds the session that drives a world through one scenario and judges it. | TypeScript | `core/` |
+| Browser host | Does the engine's job for JavaScript, inside the page. It runs the student's code in a web worker and reports each line. The website loads it with the worlds. | TypeScript | `browser/` |
 | Project | Instructions, a stub, the functions it offers, and tasks that group scenarios. The same for every language. | Markdown and JSON | `projects/<project>/` |
-| Playground | A page that stands in for the website: the player (timeline, scrubber, highlighted line, variables, output, error tooltips) and the browser host, which runs JavaScript in the page. | TypeScript, served by Go | `playground/`, `cmd/playground/` |
-| Build | Bundles each world for the engine, and writes each world's library in each language. | Go, with esbuild inside | `cmd/build/`, `bundler/` |
+| Playground | A page that stands in for the website: the player (timeline, scrubber, highlighted line, variables, output, error tooltips), and a server that runs each language through the engine. | TypeScript, run by Node | `playground/` |
+| Build | Bundles each world for the engine and the browser. For each language, it writes each world's library and each project's starter file. | TypeScript, with esbuild inside | `build/` |
 
 ## How a run works in the engine
 
-1. The engine writes the language's interop layer and the world's library into the folder that holds the student's code.
+1. The engine copies the language's interop layer and the world's library from `generated/libraries/<world>/<language>/` into the folder that holds the student's code.
 2. The engine builds the program once, for a language that needs a build.
    If the language's test runner has `bin/build-program.sh`, the engine calls it with the folder.
    Otherwise, if the language's `config.json` has a `build` command, the engine runs that.
@@ -74,30 +78,45 @@ The worker drives the world through the same session code as the engine, so the 
 
 The worker also does what a test runner does for another language, and has all three features.
 JavaScript has no hook that reports each line, so the worker rewrites the student's code before it runs it.
-`playground/javascript/instrument.ts` parses the code with Acorn, which is kept in `playground/vendor/acorn/`, and puts a call in front of each statement.
+`browser/javascript/instrument.ts` parses the code with Acorn, which is kept in `browser/vendor/acorn/`, and puts a call in front of each statement.
 Each call names its line and gives the tracer a way to read every variable the line can see.
 Every call goes on the line it reports, so an error or a print still has the student's line number.
-`playground/javascript/tracer.ts` turns the calls into the record: it tells the session when a line starts, and which line set each variable.
+`browser/javascript/tracer.ts` turns the calls into the record: it tells the session when a line starts, and which line set each variable.
 If the code doesn't parse, the worker runs it as it was written, so the syntax error is the browser's own.
 
-`go test ./playground/javascript/` runs the programs in `testdata/traces.txt` through the rewriting, and compares what each one records.
-After a change that should alter a trace, run it with `-update` and read the diff.
+`npm test` runs the programs in `browser/javascript/testdata/traces.txt` through the rewriting, and compares what each one records with the trace written under it.
+After a change that should alter a trace, run `UPDATE=1 npm test` and read the diff.
 
 ## Developing a world
 
 A world's rules, scenarios and animator are TypeScript.
 The playground bundles them on every request, so an edit shows up when you reload the page or press "Run code".
-For a language that runs in the engine, the playground also bundles the rules afresh for each run.
+For a language that runs in the engine, the playground also builds the rules and the language's library afresh for each run, and gives them to the engine with `-files`.
 
-The engine outside the playground uses the scripts in `dist/worlds/`.
-After changing a world, run:
+The engine outside the playground uses the scripts in `dist/worlds/` and the files in `generated/`.
+After changing a world, a project, or a language's templates or files, run:
 
 ```
-go run ./cmd/build
+npm run build
 ```
 
 It rewrites `dist/` and `generated/`.
 CI fails if either is out of date.
+
+The build writes these files:
+
+| Files | What they are |
+|---|---|
+| `dist/worlds/<world>.js` | Each world's rules and scenarios, for the engine |
+| `dist/browser/` | What a page loads: `index.js` with every world's rules and drawing code and the browser host, the worker, and each world's stylesheet and images |
+| `generated/libraries/<world>/<language>/` | Everything a student's folder gets apart from their own file, such as `maze.rb` and `interop.rb` |
+| `generated/starters/<project>/<language>/` | The file a student starts from |
+| `generated/catalog.json` | Each world with its scenarios and their starting states, each project, and each language with its library's file in each world |
+
+Each language's templates use the syntax of Go's templates.
+`build/template.ts` reads that syntax.
+It fails with an error on any syntax it doesn't support, such as a template function it doesn't implement.
+`npm test` checks `build/template.ts` against examples of that syntax.
 
 A world's rules have three limits, so that they run the same in the engine and in a browser:
 
@@ -156,7 +175,8 @@ The record has no depth and no times, and it makes no choice about how a run is 
 
 ### From the record to frames
 
-`core/timeline.ts` turns the list into frames, which are the steps a student moves between, and it is the only place that does.
+`playground/timeline.ts` turns `lines_executed` into frames, which are the steps a student moves between.
+No other file in this repo does this.
 
 - Every call to the world is a frame.
 - A run of a line that makes no call, or one call, is one frame.
@@ -257,7 +277,8 @@ So for a language with `"test_runner": true` in its `config.json`, the engine on
 
 1. It builds itself for Linux with `go build`, once, and keeps the binary in your cache folder.
    Each checkout of the repo keeps its own binary, so two checkouts at different commits can run at the same time.
-   This step needs the engine to be started from inside the repo, as `go run ./cmd/engine`, `go run ./cmd/playground` and `go test ./...` are.
+   This step needs the engine to start from inside the repo.
+   `go run ./cmd/engine`, `npm start` and `go test ./...` all start it from there.
 2. It creates a container from the image named `worlds/<slug>-test-runner`, with the network and memory limit that production gives that test runner.
    Production's tooling invoker reads them from its `tools.json`, and `engine/tools.json` is a copy of that file, so copy it again from https://github.com/exercism/tooling-invoker whenever it changes there.
    A test runner with no entry there gets no network and 3 GB, as it does in production.
@@ -265,7 +286,8 @@ So for a language with `"test_runner": true` in its `config.json`, the engine on
    That network reaches no other machine.
    If `WORLDS_IMAGE_PREFIX` is set, its value replaces `worlds` in that name.
    With `WORLDS_IMAGE_PREFIX=worlds-lines`, the engine runs `worlds-lines/python-test-runner`, so a build from one branch can sit beside another branch's build.
-   It copies three things into it: the Linux engine, the student's folder at `/solution`, and a copy of `languages/`, `projects/` and each world's script.
+   It copies three things into the container: the Linux engine, the student's folder at `/solution`, and a copy of the files the engine reads.
+   That copy holds `languages/`, `projects/`, each world's script and the language's library for the world.
    The container shares no folder with your machine, because Docker Desktop on a Mac sometimes hung on a shared folder when several containers used one at the same time.
    So whatever the program writes to `/solution` stays in the container.
 3. It starts the container.
@@ -345,7 +367,7 @@ Adding one changes no other file.
 3. Add `languages/<slug>/README.md`.
    It says where the test runner's scripts are, whether the runner has a build script, which features it has, and anything a student or a maintainer would trip over in this language.
 4. Add an example solution for each project in `projects/<project>/.meta/examples/<slug>/`.
-5. Run `go run ./cmd/build`, which writes the language's libraries to `generated/<world>/<slug>/`.
+5. Run `npm run build`, which writes the language's libraries to `generated/libraries/<world>/<slug>/` and its starter files to `generated/starters/<project>/<slug>/`.
    It changes nothing in `dist/` or in another language's folder.
 6. Build the image, as above.
 7. Run `go run ./cmd/engine examples <slug>`, which runs every project's example in the language through its image.
@@ -386,15 +408,28 @@ To watch the run, start the playground on the folder.
 It runs the code in the folder each time you press "Run code".
 
 ```
-go run ./cmd/playground -folder ~/my-maze
+npm start -- -folder ~/my-maze
 ```
 
 ## Using the worlds from the website
 
+The website takes the worlds and the projects from this repo, and nothing else.
+The player, which plays the record of a run, belongs to the website.
+
 The website imports this repo as the package `@exercism/worlds`.
-`package.json` makes `web/index.ts` the package's entry, which exports the record of a run, the timeline, each world's rules and animator, the browser host and the player.
-The package also exports the browser's worker as `@exercism/worlds/worker.js`, and each world's stylesheet and images under `@exercism/worlds/worlds/`.
-`go run ./cmd/build` writes the worker to `dist/browser/worker.js`.
+`package.json` makes `browser/index.ts` the package's entry.
+It exports:
+
+- `worlds` holds each world's rules and scenarios, keyed by the world's slug.
+- `animators` holds each world's drawing code, keyed by the world's slug.
+- `runInBrowser` is the browser host.
+  It runs a student's JavaScript against a project's scenarios and returns the record.
+- The types of the record of a run come from `core/result.ts`, such as `RunResult` and `LineExecuted`.
+- The types of a world and of its drawing code come from `core/world.ts` and `core/animator.ts`, such as `CreateAnimator`.
+
+To load the worlds at a commit without the package, a page loads the files in `dist/browser/` at that commit.
+`dist/browser/index.js` is `browser/index.ts` bundled as a module, `dist/browser/worker.js` is the browser host's worker, and `dist/browser/worlds/<world>/` holds each world's `animator.css` and its images.
+The website reads the rest at that commit: `generated/catalog.json`, each project's `instructions.md`, and the files in `generated/libraries/` and `generated/starters/`.
 
 In development, the website's page at `/temp/worlds` gets each project and each run from the playground's API.
 The API answers the playground's own page and `http://local.exercism.io:3020`, which is the website in development.
@@ -409,9 +444,9 @@ A project is data only.
 To add a scenario, add it to the world's `scenarios/`, then name it in a project's task.
 
 To add a function to a world, add it to `functions` in the world's `rules.ts` and handle it in `call`.
-Then run `go run ./cmd/build`, which rewrites the library for every language.
+Then run `npm run build`, which rewrites the library for every language.
 
-To add a world, add its folder under `worlds/`, then list it in `worlds/index.ts` and its animator in `playground/animators.ts`.
+To add a world, add its folder under `worlds/`, then list it in `worlds/index.ts` and its animator in `worlds/animators.ts`.
 
 To add a language, add its folder under `languages/`.
 "Adding a language that runs this way" above has the steps for a language that runs in its test runner's image.

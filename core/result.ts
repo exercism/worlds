@@ -93,8 +93,7 @@ export interface ScenarioResult {
   initial: unknown;
   // One entry for each run of a line, in order. With the executed_lines
   // feature there is an entry for every line that ran. Without it there is an
-  // entry for each world call. The record has no times: core/timeline.ts works
-  // those out.
+  // entry for each world call. The record has no times: the player works them out.
   lines_executed: LineExecuted[];
   // What the program wrote to its error output, as it came.
   stderr?: string;

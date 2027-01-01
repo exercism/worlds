@@ -1,6 +1,6 @@
 // Plays one scenario's record on a timeline that can be paused and moved to any time.
 //
-// core/timeline.ts turns the record into frames and gives each its time. The world's animator turns each
+// timeline.ts turns the record into frames and gives each its time. The world's animator turns each
 // call into animations. Every animation is created paused, and the player sets
 // the same time on all of them, so scrubbing backwards works.
 

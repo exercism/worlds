@@ -30,7 +30,10 @@ export class Engine {
   }
 
   async build(): Promise<void> {
-    await run("go", ["build", "-o", this.binary, "./cmd/engine"], { cwd: this.repo });
+    await run("go", ["build", "-o", this.binary, "./cmd/engine"], { cwd: this.repo }).catch((error: NodeJS.ErrnoException & { stderr?: string }) => {
+      if (error.code === "ENOENT") throw new Error("the page needs Go to build the engine. Install Go 1.26 or later from https://go.dev/dl/, then start the page again");
+      throw new Error(`the engine didn't build:\n${error.stderr ?? error.message}`);
+    });
   }
 
   remove(): void {

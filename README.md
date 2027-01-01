@@ -10,9 +10,10 @@ If you'd like to see the full potential of what a language can achieve, check Ja
 
 ## Setting it up
 
-You need two things installed:
+You need three things installed:
 
-- [Go](https://go.dev/dl/) 1.26 or later.
+- [Go](https://go.dev/dl/) 1.26 or later, for the engine that runs your code.
+- [Node.js](https://nodejs.org/) 22 or later, for the page and the build.
 - Either the language runtime you want to test, or [Docker](https://docs.docker.com/get-docker/).
   Twelve languages only run via Docker, and they are listed under "Languages that only run via Docker" below.
 
@@ -42,11 +43,13 @@ The `all-features` branch gives you the test runner with every feature it has so
 
 ```
 cd worlds
-go run ./cmd/playground
+npm install
+npm start
 ```
 
-The first start takes about a minute, because Go builds everything.
-Leave this command running.
+Run `npm install` the first time, and again after a `git pull` that changes `package.json`.
+The first start takes about a minute, because Go builds the engine.
+Leave `npm start` running.
 
 ### 3. Open the page
 
