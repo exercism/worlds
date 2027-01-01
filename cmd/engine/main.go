@@ -25,9 +25,10 @@ test and examples run each language in its test runner's Docker image. With -loc
 run it on this machine, through the checkout of its test runner beside the worlds repo.
 -runners <folder> names another folder that holds the checkouts.
 
-Every command reads the worlds, projects and languages from the checkout of the worlds
-repo that it was started in. -files <folder> names another checkout, or a folder laid out
-as one after npm run build.
+Every command reads the worlds, projects and languages from the files built into the
+engine, which npm run build packed into engine/files.zip. -files <folder> reads them from
+a checkout of the worlds repo in their place, or from a folder laid out as one after
+npm run build.
 `
 
 func main() {
@@ -48,7 +49,7 @@ func main() {
 
 // parse reads the command's flags, then the catalog from the folder that -files names.
 func parse(flags *flag.FlagSet, args []string) (*engine.Catalog, error) {
-	files := flags.String("files", "", "a checkout of the worlds repo to read in place of the one the engine was started in")
+	files := flags.String("files", "", "a checkout of the worlds repo to read in place of the files built into the engine")
 	flags.Parse(args)
 	return engine.Open(*files)
 }

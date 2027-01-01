@@ -27,8 +27,10 @@ Add `-local` to run on your own machine, as the page's **Run locally** does:
 go run ./cmd/engine examples -local LANG
 ```
 
-Every engine command reads the languages, projects, world scripts and generated files from the checkout it was started in.
-To read another checkout, pass `-files <the checkout's folder>`.
+Every engine command reads the languages, projects, world scripts and generated files from the copy built into the engine.
+`npm run build` packs them into `engine/files.zip`, and Go builds that file into the engine, so one engine file has everything for its commit and runs from any folder.
+To read them from a folder in their place, pass `-files <the folder>`, such as `-files .` for the checkout you are in.
+The folder is laid out as the repo is after `npm run build`.
 
 ## The parts
 
@@ -93,15 +95,15 @@ A world's rules, scenarios and animator are TypeScript.
 The playground bundles them on every request, so an edit shows up when you reload the page or press "Run code".
 For a language that runs in the engine, the playground also builds the rules and the language's library afresh for each run, and gives them to the engine with `-files`.
 
-The engine outside the playground uses the scripts in `dist/worlds/` and the files in `generated/`.
-After changing a world, a project, or a language's templates or files, run:
+The engine outside the playground uses the files built into it, which come from `engine/files.zip`.
+After changing a world, a project, or a language's `config.json`, templates or files, run:
 
 ```
 npm run build
 ```
 
-It rewrites `dist/` and `generated/`.
-CI fails if either is out of date.
+It rewrites `dist/`, `generated/` and `engine/files.zip`.
+CI fails if any of them is out of date.
 
 The build writes these files:
 
@@ -112,6 +114,7 @@ The build writes these files:
 | `generated/libraries/<world>/<language>/` | Everything a student's folder gets apart from their own file, such as `maze.rb` and `interop.rb` |
 | `generated/starters/<project>/<language>/` | The file a student starts from |
 | `generated/catalog.json` | Each world with its scenarios and their starting states, each project, and each language with its library's file in each world |
+| `engine/files.zip` | Every file the engine reads: each language's `config.json`, `projects/`, `dist/worlds/`, `generated/libraries/` and `generated/starters/`, stored uncompressed so the same files always give the same archive |
 
 Each language's templates use the syntax of Go's templates.
 `build/template.ts` reads that syntax.

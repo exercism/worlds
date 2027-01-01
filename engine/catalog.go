@@ -4,6 +4,9 @@
 package engine
 
 import (
+	"archive/zip"
+	"bytes"
+	_ "embed"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -118,16 +121,23 @@ type Catalog struct {
 	worlds    map[string]*World
 }
 
-// Open reads the catalog from a checkout of the repo. With no folder, it reads the checkout that the engine was started from.
+// files.zip holds every file the engine reads, as npm run build wrote them, so
+// that one engine file carries everything for its commit of the repo.
+//
+//go:embed files.zip
+var builtInFiles []byte
+
+// Open reads the catalog from a folder laid out as the repo is after a build.
+// With no folder, it reads the files built into the engine.
 func Open(folder string) (*Catalog, error) {
-	if folder == "" {
-		repo, err := checkout()
-		if err != nil {
-			return nil, err
-		}
-		folder = repo
+	if folder != "" {
+		return Load(os.DirFS(folder))
 	}
-	return Load(os.DirFS(folder))
+	files, err := zip.NewReader(bytes.NewReader(builtInFiles), int64(len(builtInFiles)))
+	if err != nil {
+		return nil, fmt.Errorf("the engine's built-in files are unreadable: %w", err)
+	}
+	return Load(files)
 }
 
 // Load reads a catalog from files laid out as the repo is after a build.

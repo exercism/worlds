@@ -11,9 +11,9 @@ import (
 	"testing"
 )
 
-// repo reads the catalog from this checkout, as the build left it.
+// repo reads the catalog from the files built into the engine, as the build left them.
 func repo(t *testing.T) *Catalog {
-	catalog, err := Load(os.DirFS(".."))
+	catalog, err := Open("")
 	if err != nil {
 		t.Fatal(err)
 	}
