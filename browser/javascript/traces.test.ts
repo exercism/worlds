@@ -21,7 +21,7 @@ const tracesFile = join(import.meta.dirname, "testdata", "traces.txt");
 // far the clock moves with each line, and a run is stopped after ten seconds.
 async function tracer(): Promise<(code: string, seconds: number) => string> {
   const context: { Testing?: { trace(code: string, seconds: number): string } } = {};
-  runInNewContext(await testScript(root, "playground/javascript/testing.ts", "Testing"), context);
+  runInNewContext(await testScript(root, "browser/javascript/testing.ts", "Testing"), context);
   return (code, seconds) => context.Testing!.trace(code, seconds);
 }
 

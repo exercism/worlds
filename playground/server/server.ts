@@ -129,7 +129,7 @@ export async function serve(options: Options): Promise<void> {
       } else if (path === "/app.js") {
         await sendScript(response, () => browserModule(repo, "playground/app.ts"));
       } else if (path === "/worker.js") {
-        await sendScript(response, () => workerScript(repo, "playground/worker.ts"));
+        await sendScript(response, () => workerScript(repo, "browser/worker.ts"));
       } else if (path.startsWith("/worlds/")) {
         sendWorldFile(response, repo, path.slice("/worlds/".length));
       } else {

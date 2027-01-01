@@ -20,7 +20,7 @@ export interface BrowserRun {
   functions: string[];
   tasks: TaskConfig[];
   code: string;
-  // Where the page serves the worker's script, which `go run ./cmd/build` writes to dist/browser/worker.js.
+  // Where the page serves the worker's script, which `npm run build` writes to dist/browser/worker.js.
   workerUrl?: string;
 }
 

@@ -1,0 +1,57 @@
+.world-space-invaders {
+  background-color: #222;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.05), black);
+}
+
+.world-space-invaders .laser {
+  --laser-width: 20%;
+  position: absolute;
+  bottom: 2%;
+  width: var(--laser-width);
+  aspect-ratio: 200 / 115;
+  transform: translateX(-50%);
+  background: url("images/laser.svg") center / cover;
+  z-index: 20;
+}
+
+.world-space-invaders .alien {
+  --alien-width: 8%;
+  position: absolute;
+  width: var(--alien-width);
+  aspect-ratio: 200 / 160;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  filter: invert(1);
+}
+
+.world-space-invaders .alien div {
+  background-size: cover;
+}
+
+.world-space-invaders .alien .tl {
+  background-image: url("images/a1-tl.svg");
+}
+
+.world-space-invaders .alien .tr {
+  background-image: url("images/a1-tr.svg");
+}
+
+.world-space-invaders .alien .bl {
+  background-image: url("images/a1-bl.svg");
+}
+
+.world-space-invaders .alien .br {
+  background-image: url("images/a1-br.svg");
+}
+
+.world-space-invaders .shot {
+  position: absolute;
+  top: 85%;
+  opacity: 0;
+  width: 3px;
+  height: 15px;
+  background-color: white;
+  transform: translateX(-50%);
+  z-index: 10;
+}

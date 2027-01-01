@@ -2,15 +2,12 @@
 // editor page (timeline, scrubber, highlighted line, error tooltips), and the
 // browser host that runs JavaScript in the page.
 
-import { NO_FEATURES, type RunError, type RunResult, type ScenarioResult, type TaskConfig } from "../core/result";
+import { animators, NO_FEATURES, runInBrowser, type RunError, type RunResult, type ScenarioResult, type TaskConfig, worlds } from "../browser";
 import { startSession } from "../core/session";
-import { worlds } from "../worlds";
-import { animators } from "./animators";
-import { runInBrowser } from "./browser-host";
 import { Editor, type EditorLanguage } from "./editor";
 import { renderMarkdown } from "./markdown";
-import { type Frame, outputAt, variablesAt } from "../core/timeline";
 import { Player } from "./player";
+import { type Frame, outputAt, variablesAt } from "./timeline";
 
 interface ProjectInfo {
   slug: string;

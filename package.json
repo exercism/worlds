@@ -4,14 +4,13 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./web/index.ts",
-    "./worker.js": "./dist/browser/worker.js",
-    "./worlds/*": "./worlds/*"
+    ".": "./browser/index.ts",
+    "./browser/*": "./dist/browser/*"
   },
   "scripts": {
     "start": "tsx playground/server/main.ts",
     "build": "tsx build/main.ts",
-    "test": "tsx --test \"build/**/*.test.ts\" \"playground/**/*.test.ts\"",
+    "test": "tsx --test \"build/**/*.test.ts\" \"browser/**/*.test.ts\"",
     "typecheck": "tsc -p ."
   },
   "devDependencies": {

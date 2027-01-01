@@ -1,22 +1,32 @@
-// Writes the files that are made from others. dist/ gets each world's script
-// for the engine and the browser's worker. generated/ gets each world's library
+// Writes the files that are made from others. dist/worlds/ gets each world's
+// script for the engine. dist/browser/ gets what a page loads: the worlds and
+// the browser host as a module, the worker, and each world's stylesheet and
+// images. generated/ gets each world's library
 // in each language, each project's starter file in each language, and
 // catalog.json, which lists the worlds, projects and languages. With --check
 // it writes nothing, and fails if either folder is out of date.
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
-import { workerScript } from "./bundle";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, sep } from "node:path";
+import { browserModule, workerScript } from "./bundle";
 import { bundleCatalog } from "./catalog";
 import { catalogFile, library, starter } from "./generate";
 
 const OUTPUTS = ["dist", "generated"];
 
-export async function built(root: string): Promise<Record<string, string>> {
-  const files: Record<string, string> = {};
+export async function built(root: string): Promise<Record<string, string | Buffer>> {
+  const files: Record<string, string | Buffer> = {};
   const { catalog, scripts } = await bundleCatalog(root);
   for (const [world, script] of Object.entries(scripts)) files[`dist/worlds/${world}.js`] = script;
-  files["dist/browser/worker.js"] = await workerScript(root, "playground/worker.ts");
+  files["dist/browser/worker.js"] = await workerScript(root, "browser/worker.ts");
+  files["dist/browser/index.js"] = await browserModule(root, "browser/index.ts", false);
+  for (const world of Object.keys(scripts)) {
+    for (const name of readdirSync(join(root, "worlds", world), { recursive: true, encoding: "utf8" }).sort()) {
+      if (name === "animator.css" || (name.startsWith(`images${sep}`) && statSync(join(root, "worlds", world, name)).isFile())) {
+        files[`dist/browser/worlds/${world}/${name.split(sep).join("/")}`] = readFileSync(join(root, "worlds", world, name));
+      }
+    }
+  }
 
   for (const world of catalog.worlds) {
     for (const language of catalog.languages) {
@@ -52,7 +62,7 @@ async function main(): Promise<void> {
   }
 
   const stale = Object.entries(files)
-    .filter(([name, content]) => !existsSync(join(root, name)) || readFileSync(join(root, name), "utf8") !== content)
+    .filter(([name, content]) => !existsSync(join(root, name)) || !readFileSync(join(root, name)).equals(Buffer.from(content)))
     .map(([name]) => name);
   for (const dir of OUTPUTS) {
     if (!existsSync(join(root, dir))) continue;

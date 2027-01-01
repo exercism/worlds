@@ -27,9 +27,10 @@ export function engineScript(root: string, world: string): Promise<string> {
   });
 }
 
-// Bundle a page's script, with everything it imports, as a module.
-export function browserModule(root: string, entry: string): Promise<string> {
-  return build({ entryPoints: [join(root, entry)], format: "esm", target: "es2022", sourcemap: "inline" });
+// Bundle a page's script, with everything it imports, as a module. A module
+// served while it is being written has its source map inside it.
+export function browserModule(root: string, entry: string, sourcemap = true): Promise<string> {
+  return build({ entryPoints: [join(root, entry)], format: "esm", target: "es2022", sourcemap: sourcemap ? "inline" : false });
 }
 
 // Bundle a web worker's script. It is a plain script and not a module, so that

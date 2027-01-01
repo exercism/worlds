@@ -6,7 +6,7 @@
 
 import type { CreateAnimator } from "../core/animator";
 import type { LineExecuted } from "../core/result";
-import { buildTimeline, frameAt, type Frame, type Timeline } from "../core/timeline";
+import { buildTimeline, frameAt, type Frame, type Timeline } from "./timeline";
 
 const TAIL = 350;
 

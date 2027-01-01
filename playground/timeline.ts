@@ -14,7 +14,7 @@
 // Time follows Jiki's clock: it moves on by a tick for each frame that is a
 // line, and by the length of its animation for each call to the world.
 
-import type { CallEvent, LineExecuted, RunError, RunEvent } from "./result";
+import type { CallEvent, LineExecuted, RunError, RunEvent } from "../core/result";
 
 export const DEFAULT_TICK = 40;
 
