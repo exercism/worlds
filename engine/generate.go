@@ -96,23 +96,6 @@ func render(name, source string, data templateData) (string, error) {
 	return out.String(), nil
 }
 
-// Generated returns the contents of the generated/ folder: each world's library in each language.
-func (c *Catalog) Generated() (map[string]string, error) {
-	files := map[string]string{}
-	for _, w := range c.Worlds() {
-		for _, language := range c.Languages {
-			library, err := c.Library(w, language)
-			if err != nil {
-				return nil, err
-			}
-			for name, content := range library {
-				files[path.Join("generated", w.Slug, language.Slug, name)] = content
-			}
-		}
-	}
-	return files, nil
-}
-
 func WriteFiles(dir string, files map[string]string) error {
 	for name, content := range files {
 		target := filepath.Join(dir, filepath.FromSlash(name))

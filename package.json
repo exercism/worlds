@@ -7,5 +7,16 @@
     ".": "./web/index.ts",
     "./worker.js": "./dist/browser/worker.js",
     "./worlds/*": "./worlds/*"
+  },
+  "scripts": {
+    "build": "tsx build/main.ts",
+    "test": "tsx --test \"build/**/*.test.ts\"",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "esbuild": "0.28.2",
+    "tsx": "4.23.18",
+    "typescript": "5.9.3"
   }
 }

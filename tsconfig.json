@@ -8,5 +8,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["core", "worlds", "playground", "web"]
+  "include": ["build", "core", "worlds", "playground", "web"]
 }
